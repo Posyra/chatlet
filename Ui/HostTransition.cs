@@ -15,6 +15,7 @@ internal sealed class HostTransition(Window host) : IDisposable
     private IDisposable? _lease, _zoomLease;
     private ScaleTransform? _scale;
     private double _baseline;
+    private bool _leaving;
 
     public void Mask()
     {
@@ -39,6 +40,7 @@ internal sealed class HostTransition(Window host) : IDisposable
         Reset();
         if (!host.IsVisible || mode == MotionChoice.Off || duration == 0) { complete?.Invoke(); return; }
         Start(opening ? .08 : 1, mode == MotionChoice.Full);
+        _leaving = !opening;
         void Apply(double t)
         {
             var p = opening ? t : 1 - t;
@@ -52,8 +54,14 @@ internal sealed class HostTransition(Window host) : IDisposable
         _clock.Start(mode == MotionChoice.Reduced ? 84 : duration, Apply);
     }
 
+    public void FinishExit()
+    {
+        if (_leaving) _clock.Complete();
+    }
+
     public void Reset()
     {
+        _leaving = false;
         _clock.Cancel();
         _lease?.Dispose(); _lease = null;
         _opacity?.Dispose(); _opacity = null;

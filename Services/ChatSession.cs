@@ -204,10 +204,13 @@ internal sealed partial class ChatSession : IDisposable
         if (_disposed) return;
         using var framework = AssemblyLoadContext.EnterContextualReflection(null);
         if (action is not (Intent.Settings or Intent.Framelet) && _shell?.IsComposing == true) return;
-        CancelPending();
-        _tracker.Consume();
         try
         {
+            // A second compact action can arrive before the main window finishes fading out.
+            // Keep the pending hide unless the second action explicitly returns to full chat.
+            if (action is not (Intent.Full or Intent.History or Intent.Insights or Intent.File)) _transition.FinishExit();
+            CancelPending();
+            _tracker.Consume();
             switch (action)
             {
                 case Intent.Full: Native(true); break;

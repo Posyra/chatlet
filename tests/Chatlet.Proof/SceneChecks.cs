@@ -166,6 +166,24 @@ internal static class SceneChecks
             chatSettings.AlwaysStartNewChat = originalNew;
             picker.Cancel = false;
         }
+        var interrupted = bridge.Manager.CreateChat(false);
+        interrupted.Input.Draft.Text = "Do not resurrect this window";
+        bridge.Run(Intent.Full);
+        s.Motion = MotionChoice.Full;
+        await Pump(host, 8);
+        bridge.Run(Intent.Expand);
+        bridge.Run(Intent.Hide);
+        await Pump(host, 20);
+        check(!shell.IsVisible && !chat.IsVisible && chat.Opacity == 1 && interrupted == bridge.Current &&
+            interrupted.Input.Draft.Text == "Do not resurrect this window", "hiding during the main window fade cannot bring full chat back");
+        bridge.Run(Intent.Full);
+        await Pump(host, 5);
+        bridge.Run(Intent.Expand);
+        bridge.Run(Intent.Full);
+        await Pump(host, 20);
+        check(!shell.IsVisible && chat.IsVisible && chat.Opacity == 1 && interrupted == bridge.Current && offline.Requests == requests,
+            "reversing the handoff immediately restores exactly one visible full chat");
+        chat.Hide();
         bridge.Manager.CreateChat(false);
     }
 }
