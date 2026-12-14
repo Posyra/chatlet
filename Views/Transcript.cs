@@ -22,7 +22,9 @@ namespace Posyra.Chatlet.Views;
 /// <summary>A bounded projection. Each active text span keeps the same host Markdown renderer as tokens arrive.</summary>
 internal sealed class Transcript : Panel, IDisposable
 {
-    public double DocumentHeight => _scroll.Extent.Height;
+    // A ScrollViewer's extent can grow with its own viewport. Measuring the child
+    // avoids a positive feedback loop between the window budget and the next layout.
+    public double DocumentHeight => _stack.DesiredSize.Height;
     public event Action? ExtentChanged;
     private readonly ChatBridge _bridge;
     private readonly Kit _kit;
@@ -46,6 +48,8 @@ internal sealed class Transcript : Panel, IDisposable
         var compact = bridge.Settings.Density == DensityChoice.Compact;
         _stack.Spacing = compact ? 9 : 17;
         _stack.Margin = compact ? new Thickness(12, 4, 12, 5) : new Thickness(16, 7, 16, 10);
+        _stack.VerticalAlignment = VerticalAlignment.Top;
+        _stack.SizeChanged += ContentChanged;
         _scroll = Scroll(_stack).Named("Feed");
         _scroll.ScrollChanged += ScrollChanged;
         _scroll.AddHandler(PointerWheelChangedEvent, Wheel, RoutingStrategies.Tunnel, true);
@@ -151,6 +155,8 @@ internal sealed class Transcript : Panel, IDisposable
         if (args.Delta.Y > 0 && _scroll.Offset.Y > 0) _follow = false;
     }
 
+    private void ContentChanged(object? sender, SizeChangedEventArgs args) => ExtentChanged?.Invoke();
+
     private void ScrollChanged(object? sender, ScrollChangedEventArgs e)
     {
         var remaining = _scroll.Extent.Height - _scroll.Offset.Y - _scroll.Viewport.Height;
@@ -196,6 +202,7 @@ internal sealed class Transcript : Panel, IDisposable
     public void Dispose()
     {
         _isDisposed = true;
+        _stack.SizeChanged -= ContentChanged;
         _scroll.ScrollChanged -= ScrollChanged;
         Clear();
     }

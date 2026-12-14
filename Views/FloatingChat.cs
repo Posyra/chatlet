@@ -1,0 +1,325 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Platform;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Posyra.Chatlet.Core;
+using Posyra.Chatlet.Services;
+using Posyra.Chatlet.Ui;
+using static Posyra.Chatlet.Core.Tr;
+
+namespace Posyra.Chatlet.Views;
+
+/// <summary>The compact modes share one platform window, independent of the host’s persisted placement and pin state.</summary>
+internal sealed partial class FloatingChat : Window, IDisposable
+{
+    public ViewChoice Mode { get; private set; } = ViewChoice.Bubble;
+    public bool IsOpen => IsVisible && !_hiding;
+    public bool IsComposing => _bubble?.IsComposing == true;
+    public Task Completion => Task.WhenAll(_pending);
+    private readonly ChatBridge _bridge;
+    private readonly ChatletSettings _s;
+    private readonly FloatingStage _stage;
+    private readonly List<Task> _pending = [];
+    private BubbleView? _bubble;
+    private Capsule? _capsule;
+    private Kit _kit;
+    private Desktop _desktop;
+    private bool _hiding, _disposed, _reflow, _afterMotion, _rebuilding, _hasDeferredStyle;
+    private Guid _shownChat;
+    private readonly DispatcherTimer _idle = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
+    private IDisposable? _blur, _hover, _unpeek;
+    private long _lastInput;
+
+    public FloatingChat(ChatBridge bridge)
+    {
+        _bridge = bridge;
+        _s = bridge.Settings;
+        _kit = Kit.For(_s);
+        _stage = new FloatingStage(this);
+        Name = "ChatletWindow";
+        Title = Tr.Title;
+        WindowDecorations = WindowDecorations.None;
+        TransparencyLevelHint = [WindowTransparencyLevel.Transparent];
+        Background = Brushes.Transparent;
+        ShowInTaskbar = false;
+        CanResize = false;
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        SizeToContent = SizeToContent.Manual;
+        Configure();
+        _idle.Tick += Idle;
+        Activated += ActivatedWindow;
+        Deactivated += Blur;
+        Screens.Changed += DisplaysChanged;
+        PointerEntered += Entered;
+        PointerExited += Left;
+        AddHandler(PointerPressedEvent, Pressed, RoutingStrategies.Tunnel, true);
+        AddHandler(PointerMovedEvent, Moved, RoutingStrategies.Tunnel, true);
+        AddHandler(PointerReleasedEvent, Released, RoutingStrategies.Tunnel, true);
+        AddHandler(KeyDownEvent, Keys, RoutingStrategies.Tunnel);
+        PointerCaptureLost += CaptureLost;
+    }
+
+    private void Configure()
+    {
+        RequestedThemeVariant = _kit.Theme;
+        Topmost = _s.IsAlwaysOnTop;
+        _stage.Style(_kit, _s.HasShadow);
+    }
+
+    public void Present(ViewChoice mode, AnchorChoice? anchor, PixelPoint? pointer, bool activate, bool animate = true)
+    {
+        if (_disposed) return;
+        StopDelays();
+        _lastInput = Environment.TickCount64;
+        var opening = !IsVisible;
+        var wasHiding = _hiding;
+        var entered = Mode != mode || opening;
+        _hiding = false;
+        Mode = mode;
+        _shownChat = _bridge.Current.Data.Metadata.Id;
+        if (!_kit.Matches(_s)) ResetStyle();
+        Configure();
+        if (mode == ViewChoice.Bubble)
+        {
+            if (_bubble is null)
+            {
+                _bubble = new BubbleView(_bridge, _kit);
+                _bubble.SizeRequested += QueueReflow;
+            }
+            _bubble.Refresh();
+            _capsule?.SetPeek(false);
+        }
+        else
+        {
+            _bubble?.CloseMenu();
+            _capsule ??= new Capsule(_bridge, _kit);
+            _capsule.Refresh();
+        }
+        _stage.Bind(_bubble, _capsule);
+        var previous = _stage.Target;
+        var saved = _s.ShouldRememberPosition ? Core.Dock.Parse(_s.SavedPosition) : null;
+        var host = _bridge.Host;
+        var hostPosition = host.Position;
+        var hostSize = host.ClientSize;
+        var forChat = Desktop.For(Screens, hostPosition, pointer);
+        var rect = new PixelRect(hostPosition.X, hostPosition.Y, forChat.Px(hostSize.Width), forChat.Px(hostSize.Height));
+        if (opening && anchor is null) anchor = _s.ManualAnchor;
+        var location = anchor switch
+        {
+            AnchorChoice.Last when saved is { } dock => dock.Display,
+            AnchorChoice.Chat => rect.Center,
+            null => previous.Position,
+            _ => pointer
+        };
+        _desktop = Desktop.For(Screens, location, pointer ?? rect.Center);
+        var size = Desired(_desktop);
+        var position = anchor is { } placement
+            ? _desktop.Locate(size, _s.EdgeMargin, placement, pointer, _s.PointerGap, saved, rect)
+            : _desktop.Resize(previous.Position, previous.Size, size, _s.EdgeMargin);
+        var next = Frame(position, size);
+        SurfaceFrame? initial = null;
+        if (opening)
+        {
+            _stage.Place(_desktop, next with { Alpha = 0 });
+            ShowActivated = activate && mode == ViewChoice.Bubble;
+            Show();
+            initial = _kit.Motion.Mode == MotionChoice.Full
+                ? next.Inset(_desktop, mode == ViewChoice.Bubble ? .925 : .86, pointer)
+                : next with { Alpha = 0 };
+        }
+        else if (wasHiding) initial = _stage.Painted;
+        Move(next, animate ? entered ? _s.Duration : 145 : 0, initial);
+        if (mode == ViewChoice.Bubble && activate)
+        {
+            Activate();
+            if (_s.ShouldFocusInput) Dispatcher.UIThread.Post(FocusComposer, DispatcherPriority.Loaded);
+        }
+        if (mode == ViewChoice.Capsule && IsActive) _capsule?.Focus();
+        SyncIdle();
+    }
+
+    private SurfaceFrame Frame(PixelPoint position, Size size)
+    {
+        var folded = Mode == ViewChoice.Capsule;
+        var radius = folded ? _capsule?.IsPeeking == true ? 17 : size.Height * .5 : _s.CornerRadius;
+        return new(position, size, radius, (folded ? _s.CapsuleOpacity : _s.BubbleOpacity) / 100d, folded ? 1 : 0);
+    }
+
+    private Size Desired(Desktop screen)
+    {
+        if (Mode == ViewChoice.Capsule)
+        {
+            var size = _capsule?.IsPeeking == true ? new Size(Math.Max(270, _s.CapsuleWidth), 111) :
+                _s.CapsuleStyle == CapsuleChoice.Orb ? new Size(46, 46) : new Size(_s.CapsuleWidth, _s.Density == DensityChoice.Compact ? 42 : 46);
+            return screen.Fit(size, _s.EdgeMargin);
+        }
+        var fit = screen.Fit(new Size(_s.BubbleWidth, _s.BubbleHeight), _s.EdgeMargin);
+        if (_bubble is null || !_s.IsAutoHeight) return fit;
+        var h = _bubble.PreferredHeight(fit.Height);
+        return new(fit.Width, Math.Ceiling(h));
+    }
+
+    private void Move(SurfaceFrame next, int duration, SurfaceFrame? initial = null)
+    {
+        _stage.To(_desktop, next, _kit.Motion.Mode, duration, Arrived, initial);
+    }
+
+    private void Arrived()
+    {
+        if (_disposed || _hiding) return;
+        if (Mode == ViewChoice.Bubble) ReleaseCapsule();
+        else ReleaseBubble();
+        _stage.Bind(_bubble, _capsule);
+        if (_afterMotion) { _afterMotion = false; QueueReflow(); }
+    }
+
+    public void Refresh()
+    {
+        if (_disposed || !IsOpen) return;
+        if (_shownChat != _bridge.Current.Data.Metadata.Id)
+        {
+            _shownChat = _bridge.Current.Data.Metadata.Id;
+            _capsule?.SetPeek(false);
+            _bubble?.CloseMenu();
+        }
+        if (Mode == ViewChoice.Bubble) _bubble?.Refresh();
+        else _capsule?.Refresh();
+        if (_hasDeferredStyle && !IsComposing) Rebuild();
+        QueueReflow();
+    }
+
+    public void Rebuild()
+    {
+        if (_disposed || _rebuilding) return;
+        if (IsComposing) { _hasDeferredStyle = true; return; }
+        _hasDeferredStyle = false;
+        _rebuilding = true;
+        try
+        {
+            var focused = _bubble?.IsKeyboardFocusWithin == true;
+            ResetStyle();
+            if (IsOpen) Present(Mode, null, null, focused, false);
+        }
+        finally { _rebuilding = false; }
+    }
+
+    private void ResetStyle()
+    {
+        _stage.Cancel();
+        ReleaseBubble();
+        ReleaseCapsule();
+        _stage.Bind(null, null);
+        _kit = Kit.For(_s);
+        Title = Tr.Title;
+    }
+
+    public void UpdateSettings()
+    {
+        if (_disposed) return;
+        Topmost = _s.IsAlwaysOnTop;
+        SyncIdle();
+        Refresh();
+    }
+
+    private void QueueReflow()
+    {
+        if (!IsOpen || _disposed || _reflow) return;
+        _reflow = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            _reflow = false;
+            if (!IsOpen || _disposed || _gesture is not null) return;
+            if (_stage.Moving) { _afterMotion = true; return; }
+            var old = _stage.Target;
+            var size = Desired(_desktop);
+            var position = _desktop.Resize(old.Position, old.Size, size, _s.EdgeMargin);
+            var frame = Frame(position, size);
+            if (frame != old) Move(frame, Math.Min(165, _s.Duration));
+        }, DispatcherPriority.Loaded);
+    }
+
+    public void Dismiss(bool animate, Action? after = null)
+    {
+        if (_disposed || !IsVisible) { after?.Invoke(); return; }
+        StopDelays();
+        _hiding = true;
+        _gesture = null;
+        _bubble?.CloseMenu();
+        _idle.Stop();
+        var origin = _stage.Painted;
+        var target = _kit.Motion.Mode == MotionChoice.Full ? origin.Inset(_desktop, .959, null) : origin with { Alpha = 0 };
+        _stage.To(_desktop, target, _kit.Motion.Mode, animate ? Math.Min(140, _s.Duration / 2) : 0, () =>
+        {
+            if (!_hiding || _disposed) return;
+            Hide();
+            ReleaseBubble();
+            ReleaseCapsule();
+            _stage.Bind(null, null);
+            _hiding = false;
+            after?.Invoke();
+        });
+    }
+
+    private void FocusComposer()
+    {
+        if (!_disposed && IsOpen && Mode == ViewChoice.Bubble) _bubble?.FocusEditor();
+    }
+
+    private void ReleaseBubble()
+    {
+        if (_bubble is null) return;
+        _bubble.SizeRequested -= QueueReflow;
+        _bubble.Dispose();
+        _pending.RemoveAll(t => t.IsCompleted);
+        if (_bubble.Completion is { IsCompleted: false } task) _pending.Add(task);
+        _bubble = null;
+    }
+
+    private void ReleaseCapsule()
+    {
+        _capsule?.Dispose();
+        _capsule = null;
+    }
+
+    private void DisplaysChanged(object? sender, EventArgs args)
+    {
+        if (_disposed || !IsOpen) return;
+        _gesture = null;
+        var point = _stage.Target.Position;
+        _desktop = Desktop.For(Screens, point);
+        var size = Desired(_desktop);
+        _stage.Place(_desktop, Frame(_desktop.TravelFor(size, _s.EdgeMargin).Clamp(point), size));
+        Arrived();
+    }
+
+    protected override void OnClosing(WindowClosingEventArgs args)
+    {
+        if (!_disposed && args.CloseReason is not (WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown))
+        {
+            args.Cancel = true;
+            _bridge.Run(Intent.Hide);
+        }
+        base.OnClosing(args);
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        Screens.Changed -= DisplaysChanged;
+        StopDelays();
+        _idle.Stop();
+        _idle.Tick -= Idle;
+        _stage.Cancel();
+        _gesture = null;
+        ReleaseBubble();
+        ReleaseCapsule();
+        _stage.Bind(null, null);
+        Content = null;
+        Close();
+    }
+}
