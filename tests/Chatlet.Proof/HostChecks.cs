@@ -23,11 +23,13 @@ internal static class HostChecks
             foreach (var diagnostic in imported.Diagnostics) Console.WriteLine(diagnostic);
             return;
         }
+        check(HubChecks.Registered(host), "the installed package owns one sidebar route");
         CheckSettings(host, check);
         using (var flow = new RoutingChecks()) await flow.RunAsync(host, output, check);
         await host.DrainUIAsync();
         var disabled = await host.ModManager.SetEnabledAsync(Id, false);
         check(disabled.Status == ModOperationStatus.Applied && !host.ModManager.IsRestartRequired, $"deactivate without restart ({disabled.Status})");
+        check(!HubChecks.Registered(host), "deactivation removes the sidebar route");
         var chat = host.Services.GetRequiredService<ChatWindow>();
         check(chat.IsVisible && chat.Opacity == 1 && RoutingChecks.Entry(chat) is null, "disabling with the bubble open restores full chat and removes its title action");
         foreach (var diagnostic in disabled.Diagnostics) Console.WriteLine(diagnostic);

@@ -5,6 +5,8 @@ using Posyra.Chatlet.Services;
 using CommunityToolkit.Mvvm.Messaging;
 using Everywhere.I18N;
 using Everywhere.Messages;
+using Everywhere.ViewModels;
+using Posyra.Chatlet.Views;
 using Everywhere.Modding.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -20,6 +22,8 @@ public sealed class ChatletMod : IMod, IAsyncDisposable
     private ChatSession? _session;
     private IClassicDesktopStyleApplicationLifetime? _desktop;
     private ShowcaseMount? _showcase;
+    private Hub? _hub;
+    private IAsyncDisposable? _route;
 
     public async ValueTask InitializeAsync(IModContext context, CancellationToken cancellationToken)
     {
@@ -37,7 +41,12 @@ public sealed class ChatletMod : IMod, IAsyncDisposable
             _session.Start();
             _desktop = Avalonia.Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime;
             if (_desktop is not null) _desktop.Exit += Exiting;
-            _showcase = new ShowcaseMount(context, logger, _preferences.Settings);
+            if (context.Services.GetService<MainViewModel>() is { } main)
+            {
+                _hub = new Hub(context.ModId, _session, () => main.NavigateTo(MainViewNavigateMessage.ToMod(context.ModId)));
+                _route = main.RegisterNavigationItem(_hub);
+                _showcase = new ShowcaseMount(context, logger, _preferences.Settings);
+            }
             WeakReferenceMessenger.Default.Register<ChatletMod, LocaleChangedMessage>(this,
                 static (mod, _) => Dispatcher.UIThread.Post(mod.Relocalize));
         });
@@ -47,10 +56,15 @@ public sealed class ChatletMod : IMod, IAsyncDisposable
     {
         if (_context is not { Stopping.IsCancellationRequested: false }) return;
         _session?.Relocalize();
+        _hub?.Rebuild();
         _showcase?.Relocalize();
     }
 
-    private void Exiting(object? sender, ControlledApplicationLifetimeExitEventArgs args) => _session?.Stop(true);
+    private void Exiting(object? sender, ControlledApplicationLifetimeExitEventArgs args)
+    {
+        _hub?.Dispose();
+        _session?.Stop(true);
+    }
 
     public async ValueTask DisposeAsync()
     {
@@ -65,11 +79,15 @@ public sealed class ChatletMod : IMod, IAsyncDisposable
                     using var framework = AssemblyLoadContext.EnterContextualReflection(null);
                     if (_desktop is not null) _desktop.Exit -= Exiting;
                     _desktop = null;
+                    _hub?.Dispose();
+                    _hub = null;
                     _session?.Dispose();
                     if (_session is not null) await _session.Completion;
                     _session = null;
                     if (_showcase is not null) await _showcase.DisposeAsync();
                     _showcase = null;
+                    if (_route is not null) await _route.DisposeAsync();
+                    _route = null;
                     Brand.Release();
                 });
         }
