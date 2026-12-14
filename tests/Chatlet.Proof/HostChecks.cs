@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using System.Runtime.CompilerServices;
 using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Everywhere.Configuration;
 using Everywhere.I18N;
 using Everywhere.Modding;
@@ -46,6 +47,9 @@ internal static class HostChecks
         }
         if (disabled.Status != ModOperationStatus.Applied && Environment.GetEnvironmentVariable("CHATLET_TEST_UI_GRAPH") == "failure")
             await ReportAsync();
+        check(lifetime.Scroller.Parent is null && lifetime.Scroller.GetVisualParent() is null && lifetime.Scroller.Content is null &&
+            !lifetime.Shell.IsAlive && !lifetime.Editor.IsAlive, "a framework-retained ScrollViewer cannot keep the transcript, editor or window alive");
+        GC.KeepAlive(lifetime.Scroller);
         check(!HubChecks.Registered(host), "deactivation removes the sidebar route");
         var chat = host.Services.GetRequiredService<ChatWindow>();
         check(chat.IsVisible && chat.Opacity == 1 && RoutingChecks.Entry(chat) is null, "disabling with the bubble open restores full chat and removes its title action");
@@ -61,13 +65,13 @@ internal static class HostChecks
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static async Task<(WeakReference Shell, WeakReference Editor, WeakReference Entry)> ExerciseAsync(
+    private static async Task<(WeakReference Shell, WeakReference Editor, WeakReference Entry, ScrollViewer Scroller)> ExerciseAsync(
         IModTestContext host, string output, Action<bool,string> check)
     {
         using var flow = new RoutingChecks();
         await flow.RunAsync(host, output, check);
         return (new(flow.Bubble), new(Tools.Find<ChatTextEditor>(flow.Bubble!, "Editor")),
-            new(RoutingChecks.Entry(host.Services.GetRequiredService<ChatWindow>())));
+            new(RoutingChecks.Entry(host.Services.GetRequiredService<ChatWindow>())), Tools.Find<ScrollViewer>(flow.Bubble!, "Feed")!);
     }
 
     private static async Task ReportAsync()

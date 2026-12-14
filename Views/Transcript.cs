@@ -204,7 +204,13 @@ internal sealed class Transcript : Panel, IDisposable
         _isDisposed = true;
         _stack.SizeChanged -= ContentChanged;
         _scroll.ScrollChanged -= ScrollChanged;
+        _scroll.RemoveHandler(PointerWheelChangedEvent, Wheel);
         Clear();
+        // A desktop theme may retain the last scrollbar template through shared grid
+        // definitions. Sever both directions even if its framework ScrollViewer survives.
+        _scroll.Content = null;
+        _scroll.ClearValue(KeyboardNavigation.TabOnceActiveElementProperty);
+        Children.Clear();
     }
 
     internal static string Short(string value, int max)

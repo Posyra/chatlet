@@ -308,6 +308,10 @@ internal sealed class Composer : Border, IDisposable
         _assistant.ItemsSource = null;
         _attachments.ItemsSource = null;
         _attachments.RemoveCommand = null;
+        _rows.SizeChanged -= Reflow;
+        _strip.Content = null;
+        _strip.ClearValue(KeyboardNavigation.TabOnceActiveElementProperty);
+        _rows.Children.Remove(_strip);
         _draft = null;
     }
 }
