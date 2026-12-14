@@ -136,6 +136,8 @@
   <data name="Chatlet_HasAssistantPicker" xml:space="preserve"><value>显示助手选择器</value></data>
   <data name="Chatlet_HasAttachmentMenu" xml:space="preserve"><value>显示附件菜单</value></data>
   <data name="Chatlet_HasTurnActions" xml:space="preserve"><value>显示复制和引用操作</value></data>
+  <data name="Chatlet_HasRetry" xml:space="preserve"><value>允许重新生成最近一次文字回答</value></data>
+  <data name="Chatlet_HasVersions" xml:space="preserve"><value>切换最近回答的不同版本</value></data>
   <data name="Chatlet_EnterMode" xml:space="preserve"><value>发送快捷键</value></data>
   <data name="Chatlet_HasQuickPrompts" xml:space="preserve"><value>显示快捷追问</value></data>
   <data name="Chatlet_HasQuickPrompts_Help" xml:space="preserve"><value>点按只填入草稿，不会发送。留空使用当前语言的默认内容。</value></data>

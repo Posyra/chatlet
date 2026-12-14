@@ -129,6 +129,8 @@ internal static class CompanionChecks
         check(sent != draft && shell.IsVisible && !chat.IsVisible && sent.Data.SelectedTurns.Count == 1 && Find<Button>(shell, "Usage")?.IsEffectivelyVisible == true &&
               transport.Requests == 1 && transport.Received?.Contents.OfType<Microsoft.Extensions.AI.DataContent>().SingleOrDefault()?.MediaType == "image/png" &&
               TurnContent.Read(sent.Data.SelectedTurns[^1]).Answer() == OfflineModel.Answer, "the image sent by Framelet reaches one vision request, then opens a bubble");
+        check(Find<Button>(shell, "Retry")?.IsEffectivelyVisible != true,
+            "a direct Framelet image question never offers plain text regeneration");
         Click(shell, Find<Button>(shell, "Usage")!);
         await Pump(host, 24);
         check(chat.IsVisible && !shell.IsVisible && Insights()?.IsChecked == true && manager.Current == sent &&

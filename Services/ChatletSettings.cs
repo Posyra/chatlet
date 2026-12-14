@@ -350,6 +350,14 @@ public sealed partial class ChatletSettings : ObservableObject
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Chat)]
     public bool HasTurnActions { get; set => SetProperty(ref field, value); } = true;
 
+    [DynamicLocaleKey(LocaleKey.Chatlet_HasRetry)]
+    [SettingsItem(Group = LocaleKey.Chatlet_Group_Chat)]
+    public bool HasRetry { get; set => SetProperty(ref field, value); } = true;
+
+    [DynamicLocaleKey(LocaleKey.Chatlet_HasVersions)]
+    [SettingsItem(Group = LocaleKey.Chatlet_Group_Chat)]
+    public bool HasVersions { get; set => SetProperty(ref field, value); } = true;
+
     [DynamicLocaleKey(LocaleKey.Chatlet_EnterMode)]
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Chat)]
     public EnterChoice EnterMode { get; set => SetProperty(ref field, Enum.IsDefined(value) ? value : EnterChoice.System); } = EnterChoice.System;

@@ -17,6 +17,7 @@ using Everywhere.Messages;
 using Everywhere.Modding.Testing;
 using Everywhere.Views;
 using Microsoft.Extensions.DependencyInjection;
+using Posyra.Chatlet.Core;
 using static Posyra.Chatlet.Proof.Tools;
 
 namespace Posyra.Chatlet.Proof;
@@ -105,7 +106,7 @@ internal sealed class RoutingChecks : IDisposable
         await Wait(host, () => shell.IsVisible && !chat.IsVisible, "toolbar opens bubble");
         await Wait(host, () => !selectedChat.IsBusy, "toolbar answer", 18000);
         await Pump(host,23);
-        var selectedAnswer = Core.TurnContent.Read(selectedChat.Data.SelectedTurns[^1]);
+        var selectedAnswer = TurnContent.Read(selectedChat.Data.SelectedTurns[^1]);
         check(accepted && selectedChat != blank && blank.Input.Draft.Text == "A draft that must survive." &&
             selectedAnswer.Answer() == OfflineModel.Answer && transport.Requests == before + 1,
             $"selection admission displays the real host reply exactly once (requests {transport.Requests - before}, result {selectedAnswer.Answer().Length} chars, error {selectedAnswer.Error is not null})");
@@ -132,8 +133,35 @@ internal sealed class RoutingChecks : IDisposable
         finally { transport.Hold = false; }
         await Wait(host, () => !selectedChat.IsBusy, "follow-up finish", 18000);
         await Pump(host, 10);
-        check(Core.TurnContent.Read(selectedChat.Data.SelectedTurns[^1]).Answer() == OfflineModel.Answer,
+        check(TurnContent.Read(selectedChat.Data.SelectedTurns[^1]).Answer() == OfflineModel.Answer,
             "a response started in the bubble finishes in the same native thread");
+        KeyPress(chat,Key.B,primary | KeyModifiers.Shift);
+        await Pump(host,24);
+        var redo = shell.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible &&
+            Avalonia.Automation.AutomationProperties.GetAutomationId(b) == "Chatlet.Retry");
+        transport.Response = "A different answer to the existing question.";
+        var requestCount = transport.Requests;
+        selectedChat.Input.Draft.Text = "Keep this for later";
+        await Pump(host);
+        Click(shell,redo);
+        await Wait(host, () => transport.Requests > requestCount && !selectedChat.IsBusy, "native branch retry", 18000);
+        await Pump(host,14);
+        var turns = selectedChat.Data.SelectedTurns;
+        check(turns.Count == 2 && transport.Requests == requestCount + 1 && TurnContent.Read(turns[^1]).Answer() == transport.Response &&
+            selectedChat.Input.Draft.Text == "Keep this for later", "regeneration adds one alternate answer without replacing the draft or starting a new turn");
+        Button Version(string which) => shell.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible &&
+            Avalonia.Automation.AutomationProperties.GetAutomationId(b) == "Chatlet.Version." + which);
+        Click(shell,Version("Previous"));
+        await Pump(host,12);
+        check(TurnContent.Read(selectedChat.Data.SelectedTurns[^1]).Answer() == OfflineModel.Answer,
+            "the previous answer uses the host’s selected branch");
+        Click(shell,Version("Next"));
+        await Pump(host,12);
+        check(TurnContent.Read(selectedChat.Data.SelectedTurns[^1]).Answer() == transport.Response && transport.Requests == requestCount + 1,
+            "browsing a generated answer again makes no model requests");
+        transport.Response = OfflineModel.Answer;
+        KeyPress(shell, Key.B, primary | KeyModifiers.Shift);
+        await Pump(host,23);
         var shot = chats.CreateChat(true);
         shot.Input.Draft.Text = "What is in this picture?";
         await Pump(host);

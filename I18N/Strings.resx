@@ -136,6 +136,8 @@
   <data name="Chatlet_HasAssistantPicker" xml:space="preserve"><value>Show assistant picker</value></data>
   <data name="Chatlet_HasAttachmentMenu" xml:space="preserve"><value>Show attachment menu</value></data>
   <data name="Chatlet_HasTurnActions" xml:space="preserve"><value>Show copy and quote actions</value></data>
+  <data name="Chatlet_HasRetry" xml:space="preserve"><value>Offer regeneration for the latest text reply</value></data>
+  <data name="Chatlet_HasVersions" xml:space="preserve"><value>Switch between versions of the latest reply</value></data>
   <data name="Chatlet_EnterMode" xml:space="preserve"><value>Send shortcut</value></data>
   <data name="Chatlet_HasQuickPrompts" xml:space="preserve"><value>Show quick follow-ups</value></data>
   <data name="Chatlet_HasQuickPrompts_Help" xml:space="preserve"><value>Click to draft without sending. Leave blank to use translated defaults.</value></data>

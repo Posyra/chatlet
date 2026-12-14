@@ -222,6 +222,7 @@ internal sealed class TurnView : StackPanel, IDisposable
     private readonly StackPanel _replies = Col(4);
     private readonly StackPanel _figures = Col(6);
     private readonly StackPanel _actions;
+    private readonly ReplyChoices _choices;
     private readonly Button _details, _copy, _quote;
     private readonly Signal _signal;
     private readonly TextBlock _state;
@@ -249,7 +250,8 @@ internal sealed class TurnView : StackPanel, IDisposable
         _state.MaxLines = 3;
         _state.TextTrimming = TextTrimming.CharacterEllipsis;
         _signal = new Signal(kit);
-        _actions = Row(3, _copy, _quote, _details);
+        _choices = new ReplyChoices(bridge, kit);
+        _actions = Row(3, _choices, _copy, _quote, _details);
         var status = Columns("Auto,*", 4, _signal, _state);
         Children.AddRange([_question, _replies, _figures, status, _actions]);
         _status = status;
@@ -260,7 +262,11 @@ internal sealed class TurnView : StackPanel, IDisposable
     public void Display(ChatTurn turn, bool live)
     {
         var revision = turn.Revision;
-        if (_version == revision && _live == live) return;
+        if (_version == revision && _live == live && _content is not null)
+        {
+            UpdateActions(turn, _content);
+            return;
+        }
         _version = revision;
         _live = live;
         var next = TurnContent.Read(turn);
@@ -309,8 +315,14 @@ internal sealed class TurnView : StackPanel, IDisposable
         _status.IsVisible = !string.IsNullOrEmpty(_state.Text);
         _copy.IsVisible = _quote.IsVisible = _bridge.Settings.HasTurnActions && next.Replies.Count > 0;
         _details.IsVisible = hasError || next.HasTools || next.IsIncomplete || next.Images.Count > 0 || next.Replies.Count == 0 && !busy;
-        _actions.IsVisible = _copy.IsVisible || _details.IsVisible;
         _content = next;
+        UpdateActions(turn, next);
+    }
+
+    private void UpdateActions(ChatTurn turn, TurnContent next)
+    {
+        _choices.Update(turn, next);
+        _actions.IsVisible = _copy.IsVisible || _details.IsVisible || _choices.IsVisible;
     }
 
     private void MakeQuestion(TurnContent content)
@@ -340,6 +352,7 @@ internal sealed class TurnView : StackPanel, IDisposable
     public void Dispose()
     {
         _signal.Pause();
+        _choices.Clear();
         foreach (var renderer in _renderers) renderer.Source = null;
         _content = null;
     }
