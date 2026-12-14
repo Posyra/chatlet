@@ -29,6 +29,12 @@ void Check(bool isOk, string name)
 
 try
 {
+    if (args.Contains("--native-window"))
+    {
+        NativeChecks.Run(Check);
+        Console.WriteLine($"{checks} native checks, {failures} failures");
+        return failures == 0 ? 0 : 1;
+    }
     var version = typeof(ChatletMod).Assembly.GetName().Version!.ToString(3);
     var zip = Path.GetFullPath(Environment.GetEnvironmentVariable("CHATLET_PROOF_PACKAGE") ??
         $"bin/Release/net11.0/{PackageChecks.ModId}-{version}.zip");
