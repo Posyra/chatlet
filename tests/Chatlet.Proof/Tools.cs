@@ -11,6 +11,18 @@ namespace Posyra.Chatlet.Proof;
 
 internal static class Tools
 {
+    // The headless backend has no desktop compositor. Keep supplying real render ticks
+    // while an asynchronous disable closes an active window, just as during interaction.
+    public static async Task<T> WithRendering<T>(Task<T> operation)
+    {
+        while (!operation.IsCompleted)
+        {
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            await Task.WhenAny(operation, Task.Delay(16));
+        }
+        return await operation;
+    }
+
     public static async Task Wait(IModTestContext host, Func<bool> ready, string what, int timeout = 5000)
     {
         var clock = Stopwatch.StartNew();

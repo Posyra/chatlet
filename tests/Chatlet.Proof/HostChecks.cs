@@ -32,10 +32,17 @@ internal static class HostChecks
         // Leave the input callback's stack and flush its queued layout and render work.
         // The live, focused floating window remains open for the entire disable call.
         await Tools.Pump(host, 4);
-        var disabled = await host.ModManager.SetEnabledAsync(Id, false);
+        var disabled = await Tools.WithRendering(host.ModManager.SetEnabledAsync(Id, false));
         check(disabled.Status == ModOperationStatus.Applied && !host.ModManager.IsRestartRequired, $"deactivate without restart ({disabled.Status})");
         if (disabled.Status != ModOperationStatus.Applied)
+        {
             Console.WriteLine($"Retained after disable: shell={lifetime.Shell.IsAlive}, editor={lifetime.Editor.IsAlive}, entry={lifetime.Entry.IsAlive}");
+            await Tools.Pump(host, 60);
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+            Console.WriteLine($"Retained one second later: shell={lifetime.Shell.IsAlive}, editor={lifetime.Editor.IsAlive}, entry={lifetime.Entry.IsAlive}");
+        }
         check(!HubChecks.Registered(host), "deactivation removes the sidebar route");
         var chat = host.Services.GetRequiredService<ChatWindow>();
         check(chat.IsVisible && chat.Opacity == 1 && RoutingChecks.Entry(chat) is null, "disabling with the bubble open restores full chat and removes its title action");

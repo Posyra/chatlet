@@ -71,7 +71,7 @@ internal static class CompanionChecks
         await LoadAsync(host, zip, check);
         await ExerciseAsync(host, output, check);
         await Pump(host,10);
-        var stopped = await host.ModManager.SetEnabledAsync(HostChecks.Id, false);
+        var stopped = await WithRendering(host.ModManager.SetEnabledAsync(HostChecks.Id, false));
         foreach (var message in stopped.Diagnostics) Console.WriteLine(message);
         await Pump(host);
         check(stopped.Status == ModOperationStatus.Applied && StillMounted(host) && host.Mods.IsAvailable(ChatBridge.FrameletId) && host.Mods.IsAvailable(ChatBridge.InsightsId),
