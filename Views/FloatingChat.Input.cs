@@ -193,7 +193,7 @@ internal sealed partial class FloatingChat
             _blur = null;
             if (_disposed || !IsOpen || IsActive || _s.IsPinned || Mode != ViewChoice.Bubble || _bubble?.HasPopup == true ||
                 IsComposing || _bridge.Model.IsPickingFiles || _gesture is not null || _bridge.HasRequest || _s.OnBlur == BlurChoice.Keep) return;
-            _bridge.Run(_s.OnBlur == BlurChoice.Fold ? Intent.Fold : Intent.Hide);
+            _bridge.Run(_s.OnBlur == BlurChoice.Fold ? Intent.AutoFold : Intent.Hide);
         }, TimeSpan.FromMilliseconds(Math.Max(1, _s.BlurDelay)));
     }
 
@@ -208,7 +208,7 @@ internal sealed partial class FloatingChat
         if (!IsOpen || _disposed || _s.IdleSeconds == 0 || Mode != ViewChoice.Bubble || _s.IsPinned) { _idle.Stop(); return; }
         if (_bridge.Current.IsBusy || _bridge.Current.Input.HasContent || _gesture is not null || IsPointerOver || IsComposing ||
             _bubble?.HasPopup == true || _bridge.HasRequest) { _lastInput = Environment.TickCount64; return; }
-        if (Environment.TickCount64 - _lastInput >= _s.IdleSeconds * 1000L) _bridge.Run(Intent.Fold);
+        if (Environment.TickCount64 - _lastInput >= _s.IdleSeconds * 1000L) _bridge.Run(Intent.AutoFold);
     }
 
     private void Entered(object? sender, PointerEventArgs args)

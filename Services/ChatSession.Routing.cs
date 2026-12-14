@@ -109,7 +109,7 @@ internal sealed partial class ChatSession
         }, DispatcherPriority.Loaded);
     }
 
-    private void Route(Scene scene)
+    private void Route(Scene scene, bool resume = false)
     {
         var view = _s.Resolve(scene, Bridge.NeedsFull);
         if (view == ViewChoice.Full)
@@ -119,7 +119,7 @@ internal sealed partial class ChatSession
             return;
         }
         var anchor = _shell?.IsOpen == true ? (AnchorChoice?)null : _s.Anchor;
-        Compact(view, false, anchor);
+        Compact(view, false, anchor, resume: resume);
     }
 
     private void Added(Scene scene)
@@ -200,8 +200,8 @@ internal sealed partial class ChatSession
         try
         {
             if (suppressed) return;
-            if (scene is { } accepted && _s.IsAutomatic) Route(accepted);
-            else if (previous is { } mode) Compact(mode, false, null);
+            if (scene is { } accepted && _s.IsAutomatic) Route(accepted, previous is not null);
+            else if (previous is { } mode) Compact(mode, false, null, resume: true);
             else if (scene.HasValue && !_host.IsVisible) Native(false);
         }
         catch (Exception error) when (error is not OutOfMemoryException) { Fallback(error); }
@@ -233,6 +233,6 @@ internal sealed partial class ChatSession
         _fileOrigin = null;
         if (origin != Bridge.Manager.CaptureNavigationSnapshot() || !_host.IsVisible || Bridge.NeedsFull) return;
         _tracker.Consume();
-        Compact(ViewChoice.Bubble, false, AnchorChoice.Last);
+        Compact(ViewChoice.Bubble, false, AnchorChoice.Last, resume: true);
     }
 }

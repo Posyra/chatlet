@@ -59,6 +59,11 @@ internal static class StageChecks
         await Pump(host,14);
         check(floating.Position != old && Core.Dock.Parse(s.SavedPosition).HasValue, $"header drag stores a dock ({old} to {floating.Position})");
         var moved = floating.Position;
+        floating.Dismiss(false);
+        floating.Present(ViewChoice.Bubble, null, null, true, resume: true);
+        await Pump(host,32);
+        check(floating.Position == moved && floating.ClientSize == expanded, "a canceled picker resumes the exact location even with a different manual anchor");
+        editor = Find<ChatTextEditor>(floating,"Editor");
         s.IsLocked = true;
         floating.MouseDown(p, MouseButton.Left);
         floating.MouseMove(p + new Point(40, 28), RawInputModifiers.LeftMouseButton);
@@ -107,7 +112,11 @@ internal static class StageChecks
         floating.Present(ViewChoice.Capsule, null, null, false);
         await Pump(host,12);
         check(floating.IsOpen && dismissals == 0, "an interrupted dismissal cannot hide the replacement");
-        floating.Dismiss(false);
+        floating.Dismiss(true, () => dismissals++);
+        s.Palette = PaletteChoice.Peach;
+        floating.Rebuild();
+        await Pump(host,12);
+        check(!floating.IsVisible && dismissals == 1, "a color change while fading out cannot leave a transparent window behind");
         check(!floating.IsVisible && native.Position == chatPosition && native.ClientSize == chatSize,
             "folding, dragging and resizing never mutate the main chat placement");
         check(Shortcuts.Parse("Ctrl+Shift+B")?.Key == Key.B && Shortcuts.Parse("Command+Alt+b")?.Modifiers == (KeyModifiers.Meta | KeyModifiers.Alt) &&

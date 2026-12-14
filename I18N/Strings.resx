@@ -19,7 +19,7 @@
   <data name="Chatlet_ViewChoice_Remember" xml:space="preserve"><value>Last manual choice</value></data>
   <data name="Chatlet_AnchorChoice_Pointer" xml:space="preserve"><value>Near the pointer</value></data>
   <data name="Chatlet_AnchorChoice_Last" xml:space="preserve"><value>Last position</value></data>
-  <data name="Chatlet_AnchorChoice_Chat" xml:space="preserve"><value>At the chat window</value></data>
+  <data name="Chatlet_AnchorChoice_Chat" xml:space="preserve"><value>Beside full chat</value></data>
   <data name="Chatlet_AnchorChoice_TopLeft" xml:space="preserve"><value>Top left</value></data>
   <data name="Chatlet_AnchorChoice_TopRight" xml:space="preserve"><value>Top right</value></data>
   <data name="Chatlet_AnchorChoice_BottomLeft" xml:space="preserve"><value>Bottom left</value></data>

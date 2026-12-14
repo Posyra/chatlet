@@ -40,6 +40,11 @@ internal static class CoreChecks
             FollowUp.Append(new string('a',99999), "x") is null, "prompts append without trim, truncation or submission");
         check(Dock.Parse("10,14,NaN,1") is null && Dock.Parse("0,1,1.1,2") is null && Dock.Parse("1,2,0.2,0.9") == new Dock(new(1,2),.2,.9),
             "dock persistence is invariant and rejects invalid coordinates");
+        var desktop = new Desktop(new(0,0,1600,900), 1);
+        var bubble = new Size(380,340);
+        check(desktop.Locate(bubble, 16, AnchorChoice.Chat, null, 18, null, new(50, 50, 700, 700)).X == 768 &&
+            desktop.Locate(bubble, 16, AnchorChoice.Chat, null, 18, null, new(700, 50, 800, 700)).X == 302,
+            "chat-relative placement prefers an unobstructed side before overlapping the old frame");
         foreach (var scale in new[] { 1, 1.25, 1.5, 1.75, 2, 3 })
         {
             var rng = new Random(412);

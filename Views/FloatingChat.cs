@@ -28,6 +28,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
     private Capsule? _capsule;
     private Kit _kit;
     private Desktop _desktop;
+    private SurfaceFrame? _lastVisible;
     private bool _hiding, _disposed, _reflow, _afterMotion, _rebuilding, _hasDeferredStyle;
     private Guid _shownChat;
     private readonly DispatcherTimer _idle = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
@@ -70,7 +71,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
         _stage.Style(_kit, _s.HasShadow);
     }
 
-    public void Present(ViewChoice mode, AnchorChoice? anchor, PixelPoint? pointer, bool activate, bool animate = true)
+    public void Present(ViewChoice mode, AnchorChoice? anchor, PixelPoint? pointer, bool activate, bool animate = true, bool resume = false)
     {
         if (_disposed) return;
         StopDelays();
@@ -100,14 +101,15 @@ internal sealed partial class FloatingChat : Window, IDisposable
             _capsule.Refresh();
         }
         _stage.Bind(_bubble, _capsule);
-        var previous = _stage.Target;
+        var previous = resume && opening && _lastVisible.HasValue ? _lastVisible.Value : _stage.Target;
         var saved = _s.ShouldRememberPosition ? Core.Dock.Parse(_s.SavedPosition) : null;
         var host = _bridge.Host;
         var hostPosition = host.Position;
         var hostSize = host.ClientSize;
         var forChat = Desktop.For(Screens, hostPosition, pointer);
         var rect = new PixelRect(hostPosition.X, hostPosition.Y, forChat.Px(hostSize.Width), forChat.Px(hostSize.Height));
-        if (opening && anchor is null) anchor = _s.ManualAnchor;
+        if (resume && opening && _lastVisible.HasValue) anchor = null;
+        else if (opening && anchor is null) anchor = _s.ManualAnchor;
         var location = anchor switch
         {
             AnchorChoice.Last when saved is { } dock => dock.Display,
@@ -195,6 +197,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
     public void Rebuild()
     {
         if (_disposed || _rebuilding) return;
+        if (_hiding) _stage.Finish();
         if (IsComposing) { _hasDeferredStyle = true; return; }
         _hasDeferredStyle = false;
         _rebuilding = true;
@@ -246,6 +249,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
     {
         if (_disposed || !IsVisible) { after?.Invoke(); return; }
         StopDelays();
+        if (!_hiding) _lastVisible = _stage.Target;
         _hiding = true;
         _gesture = null;
         _bubble?.CloseMenu();

@@ -219,6 +219,7 @@ internal sealed partial class ChatSession : IDisposable
                     Native(true);
                     OpenDrawer(true);
                     break;
+                case Intent.AutoFold: Compact(ViewChoice.Capsule, false, null, false); break;
                 case Intent.Fold: Compact(ViewChoice.Capsule, true, null); break;
                 case Intent.Expand: Compact(ViewChoice.Bubble, true, null); break;
                 case Intent.Hide: _transition.Reset(); _shell?.Dismiss(true); break;
@@ -268,17 +269,17 @@ internal sealed partial class ChatSession : IDisposable
         }, DispatcherPriority.Loaded);
     }
 
-    private void Compact(ViewChoice mode, bool manual, AnchorChoice? anchor, bool activate = true)
+    private void Compact(ViewChoice mode, bool manual, AnchorChoice? anchor, bool activate = true, bool resume = false)
     {
         if (Bridge.NeedsFull || _windows.AnyModelDialogOpened(_host)) { Native(false); return; }
         var showing = _host.IsVisible;
         var reopen = _shell?.IsOpen != true;
         _shell ??= new FloatingChat(Bridge);
         var placement = anchor ?? (reopen ? _s.ManualAnchor : null);
-        var pointer = !_isolated && placement is AnchorChoice.Pointer or AnchorChoice.Last ? PointerLocation.Read() : null;
+        var pointer = !_isolated && !resume && placement is AnchorChoice.Pointer or AnchorChoice.Last ? PointerLocation.Read() : null;
         if (manual) _s.ManualView = mode;
         if (showing && !manual) HideHost();
-        _shell.Present(mode, placement, pointer, activate);
+        _shell.Present(mode, placement, pointer, activate, resume: resume);
         if (showing && manual && _host.IsVisible)
             _transition.Fade(false, Math.Min(140, _s.Duration / 2), MotionPreference.Resolve(_s.Motion), HideHost);
         if (activate && mode == ViewChoice.Bubble && !_shell.IsActive) _windows.BringToForeground(_shell);

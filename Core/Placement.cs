@@ -59,7 +59,13 @@ internal readonly record struct Desktop(PixelRect Work, double Scale)
         var travel = TravelFor(size, margin);
         if (anchor == AnchorChoice.Last && remembered is { } dock) return travel.At(dock.X, dock.Y);
         if (anchor == AnchorChoice.Chat && chat.Width > 0 && chat.Height > 0)
-            return travel.Clamp(new PixelPoint(chat.Center.X - Px(size.Width / 2), chat.Center.Y - Px(size.Height / 2)));
+        {
+            var y = chat.Center.Y - Px(size.Height / 2);
+            if (chat.Right + Px(gap) <= travel.Right) return travel.Clamp(new PixelPoint(chat.Right + Px(gap), y));
+            var left = chat.X - Px(gap + size.Width);
+            if (left >= travel.Left) return travel.Clamp(new PixelPoint(left, y));
+            return travel.Clamp(new PixelPoint(chat.Center.X - Px(size.Width / 2), y));
+        }
         if (anchor is AnchorChoice.Pointer or AnchorChoice.Last && pointer is { } near && Work.Contains(near))
         {
             var start = near.X + Px(gap);
