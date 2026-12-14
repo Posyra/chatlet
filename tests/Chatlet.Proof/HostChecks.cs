@@ -49,7 +49,7 @@ internal static class HostChecks
         var view = host.Services.GetRequiredService<IModSettingsRegistry>().CreateView(Id) as SettingsItemsControl;
         var groups = view?.ItemsSource?.OfType<SettingsGroupItem>().ToArray() ?? [];
         var items = groups.SelectMany(g => g.Children ?? []).ToArray();
-        check(groups.Length == 7 && items.Length >= 55, $"native settings expose {items.Length} options in {groups.Length} groups");
+        check(groups.Length == 7 && items.Length == 73, $"native settings expose {items.Length} options in {groups.Length} groups");
         check(items.All(item => item.HeaderKey is DynamicLocaleKey { Key: string key } &&
             LocaleManager.TryGetString(key, LocaleName.En, out var en) && !string.IsNullOrWhiteSpace(en) &&
             LocaleManager.TryGetString(key, LocaleName.ZhHans, out var zh) && !string.IsNullOrWhiteSpace(zh)), "every setting has English and Chinese copy");
