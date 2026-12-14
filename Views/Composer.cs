@@ -28,6 +28,7 @@ internal sealed class Composer : Border, IDisposable
 {
     public bool IsComposing => _editor.IsComposing;
     public Control Grip { get; }
+    public Button MenuAnchor => _more;
     public event Action? SizeRequested;
     private readonly ChatBridge _bridge;
     private readonly Kit _kit;
@@ -102,6 +103,7 @@ internal sealed class Composer : Border, IDisposable
         if (_minimal == minimal) return;
         _minimal = minimal;
         var compact = _bridge.Settings.Density == DensityChoice.Compact;
+        var restoreFocus = _editor.IsKeyboardFocusWithin;
         if (_editor.Parent is Panel panel) panel.Children.Remove(_editor);
         if (minimal)
         {
@@ -129,6 +131,7 @@ internal sealed class Composer : Border, IDisposable
         Background = minimal ? Brushes.Transparent : _kit.IsDark ? Brush("#2E343C") : Brush("#F3F6F8");
         Padding = minimal ? new Thickness(6, 4, 7, 6) : new Thickness(compact ? 4 : 6);
         Outline();
+        if (restoreFocus) FocusEditor();
     }
 
     private void FocusChanged(object? sender, AvaloniaPropertyChangedEventArgs change)
@@ -219,6 +222,8 @@ internal sealed class Composer : Border, IDisposable
                 ChatComposerPrimaryMode.Steer => (Glyph.CornerUpRight, Of("引导当前回复", "Steer")),
                 _ => (Glyph.ArrowUp, Of("发送", "Send"))
             };
+            if (_bridge.IsInsightCommand)
+                (icon, label) = (Glyph.ChartDonut, Of("在完整聊天中处理本地洞察命令", "Review the local insight command in full chat"));
             if (_glyph != icon)
             {
                 _glyph = icon;

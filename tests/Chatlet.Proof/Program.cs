@@ -44,6 +44,12 @@ try
     {
         Check(Dispatcher.UIThread.CheckAccess(), "isolated Everywhere UI thread");
         ChatThemes.Install(Application.Current!);
+        if (args.Contains("--companions"))
+        {
+            LocaleManager.CurrentLocale = args.Contains("--english") ? LocaleName.En : LocaleName.ZhHans;
+            await CompanionChecks.RunAsync(host, zip, output, Check);
+            return;
+        }
         CoreChecks.Run(Check);
         await TranscriptChecks.RunAsync(host, output, Check);
         await BubbleChecks.RunAsync(host, output, Check);

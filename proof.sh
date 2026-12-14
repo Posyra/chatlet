@@ -6,7 +6,12 @@ if ! command -v dotnet >/dev/null 2>&1 && [ -x "$HOME/.dotnet/dotnet" ]; then
 fi
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 for option in "$@"; do
-    if [ "$option" = --integration ] || [ "$option" = --bundle ]; then
+    case "$option" in
+        --companions|--examples|--walkthrough) python3 -m build.companions; break ;;
+    esac
+done
+for option in "$@"; do
+    if [ "$option" = --walkthrough ] || [ "$option" = --companions ] || [ "$option" = --examples ] || [ "$option" = --integration ] || [ "$option" = --bundle ]; then
         ./build.sh Release -t:EverywherePack -warnaserror
         break
     fi

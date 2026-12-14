@@ -52,21 +52,26 @@ internal sealed class ChatBridge(ChatWindow host, ChatletSettings settings, Func
         return true;
     }
 
+    // The companion only leases the host command for these exact forms. If the lease has not
+    // settled yet, make the draft visible in full chat for review instead of guessing its owner.
+    public bool IsInsightCommand => Model.ChatInputAreaText is "/context" or "/context overview" or "/context timeline" or
+        "/context browse" or "/context activity" or "/context agents" or "/context health" && HasInsights;
+
     public void Submit(bool alternate = false)
     {
         if (NeedsFull || Manager.CaptureNavigationSnapshot().WasSwitching) { Run(Intent.Full); return; }
-        if (alternate)
-        {
-            Execute(Model.SendMessageOppositeModeCommand, Model.ChatInputAreaText);
-            return;
-        }
-        // Keep a reversible local command installed by Context Insight local. Never guess a
-        // command from the text when its owner has not mounted a matching handler.
+        // An installed local handler must take precedence over either send gesture.
         var native = host.FindControl<ChatInputArea>("ChatInputArea");
         if (native?.Command is { } command && !ReferenceEquals(command, Model.SendMessageCommand))
         {
             if (native.Text == Model.ChatInputAreaText) Execute(command, native.Text);
             Run(Intent.Full);
+            return;
+        }
+        if (IsInsightCommand) { Run(Intent.Full); return; }
+        if (alternate)
+        {
+            Execute(Model.SendMessageOppositeModeCommand, Model.ChatInputAreaText);
             return;
         }
         Execute(Model.PrimaryComposerActionCommand);

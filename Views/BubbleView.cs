@@ -166,7 +166,7 @@ internal sealed class BubbleView : Panel, IDisposable
 
     public void FocusEditor() => _composer.FocusEditor();
     public void CloseMenu() => _menu.Hide();
-    public void ShowMenu() => OpenMenu(_more);
+    public void ShowMenu() => OpenMenu(IsMinimal ? _composer.MenuAnchor : _more);
     public void GoToEnd() => _feed.Jump();
 
     private void TogglePin()

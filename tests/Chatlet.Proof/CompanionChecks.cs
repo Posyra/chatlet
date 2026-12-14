@@ -1,0 +1,191 @@
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
+using System.Text.Json;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Platform;
+using Avalonia.VisualTree;
+using Everywhere.Chat;
+using Everywhere.Configuration;
+using Everywhere.Harness;
+using Everywhere.I18N;
+using Everywhere.Modding;
+using Everywhere.Modding.Testing;
+using Everywhere.ViewModels;
+using Everywhere.Views;
+using Microsoft.Extensions.DependencyInjection;
+using Posyra.Chatlet.Core;
+using Posyra.Chatlet.Services;
+using static Posyra.Chatlet.Proof.RoutingChecks;
+using static Posyra.Chatlet.Proof.Tools;
+
+namespace Posyra.Chatlet.Proof;
+
+/// <summary>Opt-in checks against two real, hash-pinned published packages in an empty test profile.</summary>
+internal static class CompanionChecks
+{
+    public static async Task LoadAsync(IModTestContext host, string zip, Action<bool,string> check, bool examples = false)
+    {
+        var services = host.Services;
+        var settings = services.GetRequiredService<Settings>();
+        settings.ChatWindow.AutomaticallyGenerateTitle = false;
+        settings.ChatWindow.WindowPinMode = ChatWindowPinMode.AlwaysPinned;
+        BubbleChecks.AddAssistant(settings, Tr.Of("海岸向导", "Coast Guide"));
+        await File.WriteAllTextAsync(Path.Combine(host.GetModDataDirectory(ChatBridge.InsightsId), "settings.json"),
+            """{"Version":"1.0.0","ShowSidebar":true,"AutoOpenSidebar":false,"EnableContextCommand":true}""");
+        if (!examples)
+            await File.WriteAllTextAsync(Path.Combine(host.GetModDataDirectory(HostChecks.Id), "settings.json"),
+                """{"Version":"1.0.0","FrameletDraftView":2,"ImageView":0,"FrameletSendView":1}""");
+        using var releases = JsonDocument.Parse(await File.ReadAllBytesAsync("tests/fixtures/companions.json"));
+        foreach (var pin in releases.RootElement.EnumerateArray())
+        {
+            var id = pin.GetProperty("id").GetString()!;
+            var version = pin.GetProperty("version").GetString()!;
+            var expected = pin.GetProperty("sha256").GetString()!;
+            var file = Path.GetFullPath($"artifacts/downloads/{id}-{version}.zip");
+            await using (var stream = File.OpenRead(file))
+            {
+                if (Convert.ToHexStringLower(await SHA256.HashDataAsync(stream)) != expected)
+                    throw new InvalidDataException("Unexpected companion release checksum for " + id);
+            }
+            await ImportAsync(id, file);
+        }
+        await ImportAsync(HostChecks.Id, zip);
+        await Pump(host, 10);
+        async Task ImportAsync(string id, string file)
+        {
+            var op = await host.ModManager.ImportZipAsync(file);
+            check(host.Mods.IsAvailable(id), $"{id} activated in one isolated host ({op.Status})");
+            if (host.Mods.IsAvailable(id)) return;
+            foreach (var diagnostic in op.Diagnostics) Console.WriteLine(diagnostic);
+            throw new InvalidOperationException(id + " did not start");
+        }
+    }
+
+    public static async Task RunAsync(IModTestContext host, string zip, string output, Action<bool,string> check)
+    {
+        await LoadAsync(host, zip, check);
+        await ExerciseAsync(host, output, check);
+        await Pump(host,10);
+        var stopped = await host.ModManager.SetEnabledAsync(HostChecks.Id, false);
+        foreach (var message in stopped.Diagnostics) Console.WriteLine(message);
+        await Pump(host);
+        check(stopped.Status == ModOperationStatus.Applied && StillMounted(host) && host.Mods.IsAvailable(ChatBridge.FrameletId) && host.Mods.IsAvailable(ChatBridge.InsightsId),
+            $"disabling Chatlet leaves both independent mods active and mounted ({stopped.Status})");
+        foreach (var id in new[] { HostChecks.Id, ChatBridge.FrameletId, ChatBridge.InsightsId })
+        {
+            var op = await host.ModManager.UninstallAsync(id);
+            check(op.Status == ModOperationStatus.Applied && !host.Mods.IsAvailable(id) && !host.ModManager.IsRestartRequired,
+                $"{id} uninstalls cleanly after joint usage ({op.Status})");
+            foreach (var diagnostic in op.Diagnostics) Console.WriteLine(diagnostic);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static bool StillMounted(IModTestContext host)
+    {
+        var chat = host.Services.GetRequiredService<ChatWindow>();
+        return Entry(chat) is null && chat.GetVisualDescendants().OfType<ToggleButton>().Any(t => t.Name == "ContextInsightOpen");
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static async Task ExerciseAsync(IModTestContext host, string output, Action<bool,string> check)
+    {
+        using var opened = new RoutingChecks();
+        var chat = host.Services.GetRequiredService<ChatWindow>();
+        var model = chat.ViewModel;
+        var main = host.Services.GetRequiredService<MainViewModel>();
+        var transport = (OfflineModel)host.Services.GetRequiredService<IModelSessionFactory>();
+        var primary = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
+        var manager = model.ChatContextManager;
+        var initial = manager.CreateChat(false);
+        initial.Input.Draft.Text = "Untouched";
+        chat.Show();
+        await Pump(host,5);
+        chat.SizeToContent = SizeToContent.Manual;
+        chat.PlatformImpl!.Resize(new Size(1110, 727), WindowResizeReason.User);
+        await Pump(host,20);
+        ToggleButton? Insights() => chat.GetVisualDescendants().OfType<ToggleButton>().SingleOrDefault(t => t.Name == "ContextInsightOpen");
+        check(Entry(chat) is not null && Insights() is not null && main.Items.Any(i => i.Tag as string == ChatBridge.FrameletId),
+            "the two title actions and Framelet’s route coexist");
+        await HandoffAsync(host, true, "Please describe the lighthouse.");
+        await Pump(host,24);
+        var draft = manager.Current;
+        var shell = opened.Bubble ?? throw new InvalidOperationException("Missing Chatlet window for Framelet");
+        check(shell.IsVisible && !chat.IsVisible && Find<Control>(shell, "Capsule") is not null && draft != initial && draft.Data.Metadata.IsTemporary &&
+            draft.Input.Draft.Text == "Please describe the lighthouse." && draft.Input.Draft.Attachments.Single() is FileAttachment { IsImage: true } &&
+            initial.Input.Draft.Text == "Untouched" && transport.Requests == 0, "Framelet’s real draft opens a capsule without sending or replacing old input");
+        KeyPress(shell, Key.M, primary | KeyModifiers.Shift);
+        await Pump(host,24);
+        check(Find<ChatTextEditor>(shell,"Editor")?.Text == draft.Input.Draft.Text && Find<ChatAttachmentItemsControl>(shell,"Attachments")?.ItemsSource?.Cast<object>().Count() == 1,
+            "opening a Framelet draft retains both the text and picture");
+        await HandoffAsync(host, false, "Where is the lighthouse?");
+        await Pump(host,24);
+        var sent = manager.Current;
+        check(sent != draft && shell.IsVisible && !chat.IsVisible && sent.Data.SelectedTurns.Count == 1 && Find<Button>(shell, "Usage")?.IsEffectivelyVisible == true &&
+              transport.Requests == 1 && transport.Received?.Contents.OfType<Microsoft.Extensions.AI.DataContent>().SingleOrDefault()?.MediaType == "image/png" &&
+              TurnContent.Read(sent.Data.SelectedTurns[^1]).Answer() == OfflineModel.Answer, "the image sent by Framelet reaches one vision request, then opens a bubble");
+        Click(shell, Find<Button>(shell, "Usage")!);
+        await Pump(host, 24);
+        check(chat.IsVisible && !shell.IsVisible && Insights()?.IsChecked == true && manager.Current == sent &&
+            chat.GetVisualDescendants().OfType<Control>().Any(c => c.Name == "ContextInsightDrawer" && c.IsEffectivelyVisible),
+            "clicking the bubble mark opens the real Context Insight drawer in the original thread");
+        Save((Control)chat.Content!,output,"companions");
+        KeyPress(chat, Key.B, primary | KeyModifiers.Shift);
+        await Pump(host,22);
+        var editor = Find<ChatTextEditor>(shell,"Editor")!;
+        editor.Text = "/context timeline";
+        await Pump(host, 8);
+        var native = chat.FindControl<ChatInputArea>("ChatInputArea")!;
+        check(native.Command != model.SendMessageCommand && native.Text == editor.Text, "Context Insight owns the optional exact command while the full chat is hidden");
+        check(Avalonia.Automation.AutomationProperties.GetName(Find<Button>(shell, "Send")!)?.Contains(Tr.Of("洞察", "insight")) == true,
+            "a local command changes the composer action before submission");
+        Click(shell, Find<Button>(shell, "Send")!);
+        await Pump(host,26);
+        check(chat.IsVisible && !shell.IsVisible && string.IsNullOrEmpty(model.ChatInputAreaText) && transport.Requests == 1 && sent.Data.SelectedTurns.Count == 1,
+            "a local /context command executes without a second model request");
+        KeyPress(chat, Key.B, primary | KeyModifiers.Shift);
+        await Pump(host,22);
+        editor = Find<ChatTextEditor>(shell, "Editor")!;
+        editor.Text = "/context overview";
+        await Pump(host,6);
+        {
+            var revealed = false;
+            var probe = new ChatBridge(chat, new ChatletSettings(), host.Mods.IsAvailable, intent => revealed = intent == Intent.Full);
+            probe.Submit(alternate: true);
+            await Pump(host,5);
+            check(revealed && string.IsNullOrEmpty(model.ChatInputAreaText) && transport.Requests == 1,
+                "even an alternate send gesture cannot forward a mounted local command to the provider");
+        }
+        editor.Text = "A normal draft";
+        await Pump(host);
+        KeyPress(shell, Key.B, primary | KeyModifiers.Shift);
+        await Pump(host,20);
+    }
+
+    // This test-only adapter calls the installed Framelet assembly to build and send the fixture.
+    // Chatlet.dll has no dependency on any third-party CLR type or reflection adapter.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    internal static async Task HandoffAsync(IModTestContext host, bool draft, string prompt)
+    {
+        var main = host.Services.GetRequiredService<MainViewModel>();
+        var assembly = main.Items.Single(i => i.Tag as string == ChatBridge.FrameletId).Route!.GetType().Assembly;
+        Type Get(string name) => assembly.GetType("Posyra.Framelet." + name, true)!;
+        var preferences = Activator.CreateInstance(Get("Services.FrameletSettings"))!;
+        var delivery = ActivatorUtilities.CreateInstance(host.Services, Get("Services.AskEverywhere"), preferences);
+        using var sample = (IDisposable)Get("Core.Pixels").GetMethod("Decode", [typeof(byte[])])!.Invoke(null, [File.ReadAllBytes("tests/fixtures/bay.png")])!;
+        var clip = Get("Core.Clip").GetMethod("Picture", BindingFlags.Public | BindingFlags.Static)!.Invoke(null, [sample, null]);
+        var assistant = host.Services.GetRequiredService<Settings>().Model.SelectedCustomAssistant!;
+        var question = Get("Services.Question").GetConstructors().Single();
+        var args = new object?[] { prompt, Enum.Parse(Get("Services.ChatTarget"), "Temporary"), draft, assistant.Id, null, false };
+        var request = question.Invoke(args[..question.GetParameters().Length]);
+        var call = (Task)delivery.GetType().GetMethod("HandOffAsync")!.Invoke(delivery, [clip, request, CancellationToken.None])!;
+        await call.WaitAsync(TimeSpan.FromSeconds(18));
+        await ((Task)delivery.GetType().GetMethod("DrainAsync")!.Invoke(delivery, null)!).WaitAsync(TimeSpan.FromSeconds(18));
+        await Wait(host, () => !host.Services.GetRequiredService<IChatContextManager>().Current.IsBusy, "Framelet analysis", 20000);
+    }
+}

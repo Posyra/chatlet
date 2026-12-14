@@ -13,6 +13,7 @@ from tempfile import TemporaryDirectory
 import zipfile
 
 from .catalog import verify_catalog
+from .companions import prepare as prepare_companions
 from .package import DIST, PROJECT, archive_name, read_version, sha256, stage_archive, verify_assets
 
 HOST_VERSION = '1.0.0-canary.20261214.40'
@@ -82,6 +83,9 @@ def run(host: Path, candidate: str | None) -> None:
             del env[key]
     suite = ['dotnet', PROOF / 'bin/Debug/net11.0/Chatlet.Proof.dll', 'proof-out']
     subprocess.run([*suite, '--integration', '--bundle'], env=env, check=True)
+    if sys.platform == 'linux' and os.getenv('GITHUB_ACTIONS') == 'true':
+        prepare_companions()
+        subprocess.run([*suite, '--companions'], env=env, check=True, timeout=150)
     # The platform checks run in a separate process, only on the disposable GitHub-hosted desktops.
     if os.getenv('GITHUB_ACTIONS') == 'true' and os.getenv('RUNNER_ENVIRONMENT') == 'github-hosted':
         for mode in ('--native-window',):
