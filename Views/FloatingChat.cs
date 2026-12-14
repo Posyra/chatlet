@@ -35,12 +35,12 @@ internal sealed partial class FloatingChat : Window, IDisposable
     private IDisposable? _blur, _hover, _unpeek;
     private long _lastInput;
 
-    public FloatingChat(ChatBridge bridge)
+    public FloatingChat(ChatBridge bridge, TimeProvider? time = null)
     {
         _bridge = bridge;
         _s = bridge.Settings;
         _kit = Kit.For(_s);
-        _stage = new FloatingStage(this);
+        _stage = new FloatingStage(this, time);
         Name = "ChatletWindow";
         Title = Tr.Title;
         WindowDecorations = WindowDecorations.None;

@@ -1,5 +1,4 @@
 // Adapted for Chatlet from Posyra/framelet under Apache-2.0.
-using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Threading;
 
@@ -11,21 +10,24 @@ internal sealed class FrameClock
     private readonly Control _anchor;
     private readonly bool _ownsSurface;
     private readonly DispatcherTimer _fallback = new(DispatcherPriority.Render);
-    private readonly Stopwatch _clock = new();
+    private readonly TimeProvider _time;
+    private long _epoch;
+    private double Elapsed => _time.GetElapsedTime(_epoch).TotalMilliseconds;
     private Action<double>? _apply;
     private int _duration;
     private int _generation;
     private double _lastFrame;
     public bool Moving => _apply is not null;
 
-    public FrameClock(Control anchor, bool ownsSurface = true)
+    public FrameClock(Control anchor, bool ownsSurface = true, TimeProvider? time = null)
     {
         _anchor = anchor;
+        _time = time ?? TimeProvider.System;
         _ownsSurface = ownsSurface;
         _fallback.Interval = TimeSpan.FromMilliseconds(ownsSurface ? 36 : 15);
         // Non-activating or occluded windows can stop receiving compositor frames.
         // Do not strand a reference at an intermediate scale in that case.
-        _fallback.Tick += (_, _) => { if (!_ownsSurface || _clock.Elapsed.TotalMilliseconds - _lastFrame >= 30) Tick(); };
+        _fallback.Tick += (_, _) => { if (!_ownsSurface || Elapsed - _lastFrame >= 30) Tick(); };
     }
 
     public void Start(int duration, Action<double> step)
@@ -39,7 +41,7 @@ internal sealed class FrameClock
         _duration = duration;
         _apply = step;
         _lastFrame = 0;
-        _clock.Restart();
+        _epoch = _time.GetTimestamp();
         _fallback.Start();
         // A hidden, externally owned window may never dispatch another animation frame.
         // Its queue has no cancellation API. Use our stoppable render timer for that case.
@@ -57,7 +59,7 @@ internal sealed class FrameClock
     private void Tick()
     {
         if (_apply is not { } apply) return;
-        _lastFrame = _clock.Elapsed.TotalMilliseconds;
+        _lastFrame = Elapsed;
         if (_lastFrame >= _duration || !_anchor.IsEffectivelyVisible) { Complete(); return; }
         var t = 1 - _lastFrame / _duration;
         apply(1 - t * t * t);
@@ -74,7 +76,6 @@ internal sealed class FrameClock
     {
         _generation++;
         _apply = null;
-        _clock.Stop();
         _fallback.Stop();
     }
 }

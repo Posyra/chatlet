@@ -20,6 +20,22 @@ namespace Posyra.Chatlet.Proof;
 
 internal static class StageChecks
 {
+    // Sample the real compositor at known points even if a busy runner takes longer to
+    // render one frame than the entire fold. Other checks still use real elapsed time.
+    private sealed class SampleClock : TimeProvider
+    {
+        private long? _sample;
+        private long _offset;
+        public override long GetTimestamp() => _sample ?? (base.GetTimestamp() + _offset);
+        public void Freeze() => _sample = GetTimestamp();
+        public void Step(int ms) => _sample = GetTimestamp() + ms * TimestampFrequency / 1000;
+        public void Resume()
+        {
+            _offset = GetTimestamp() - base.GetTimestamp();
+            _sample = null;
+        }
+    }
+
     private static bool ClearGutter(Control control, double scale)
     {
         var size = PixelSize.FromSize(control.Bounds.Size, scale);
@@ -60,7 +76,8 @@ internal static class StageChecks
         var fired = new List<Intent>();
         var bridge = new ChatBridge(native, s, _ => false, fired.Add);
         var root = bridge.Manager.CreateChat(true);
-        using var floating = new FloatingChat(bridge);
+        var clock = new SampleClock();
+        using var floating = new FloatingChat(bridge, clock);
         var chatPosition = native.Position;
         var chatSize = native.ClientSize;
         floating.Present(ViewChoice.Bubble, AnchorChoice.Center, null, true);
@@ -108,16 +125,22 @@ internal static class StageChecks
         floating.MouseUp(p, MouseButton.Left);
         s.IsLocked = false;
         check(floating.Position == moved, "locked drag preserves placement");
+        clock.Freeze();
         floating.Present(ViewChoice.Capsule, null, null, false);
-        await Pump(host,3);
-        check(Find<Control>(floating, "Capsule") is not null && Find<ChatTextEditor>(floating,"Editor") == editor,
+        clock.Step(52);
+        await Wait(host, () => Find<Control>(floating, "Capsule")?.Opacity is > 0 and < 1, "a partial capsule frame");
+        check(editor is not null && Find<ChatTextEditor>(floating,"Editor") == editor,
             "both real surfaces participate in the transition");
         for (var i=0; i<7; i++)
         {
             floating.Present(i % 2 == 0 ? ViewChoice.Bubble : ViewChoice.Capsule, null, null, true);
-            await Pump(host, 1);
+            clock.Step(35);
+            await Pump(host, 2);
         }
-        await Pump(host,27);
+        clock.Step(300);
+        await Wait(host, () => Find<Control>(floating, "Capsule") is null, "the last reversal to complete");
+        clock.Resume();
+        await Pump(host, 4);
         check(floating.ClientSize == expanded && floating.Position == moved && Find<ChatTextEditor>(floating,"Editor") == editor &&
             Find<Control>(floating,"Capsule") is null && root.Input.Draft.Text == "unsent draft", $"seven rapid reversals settle without resetting the draft, position or editor · {floating.ClientSize} vs {expanded}, {floating.Position} vs {moved} same editor {Find<ChatTextEditor>(floating,"Editor") == editor}");
         floating.Present(ViewChoice.Capsule, null, null, false);
@@ -133,7 +156,8 @@ internal static class StageChecks
         s.Motion = MotionChoice.Off;
         floating.Present(ViewChoice.Bubble, null, null, true);
         await Pump(host,15);
-        check(floating.ClientSize == expanded && root.Input.Draft.Text == "unsent draft", $"reopen restores current history and draft with animations disabled · {floating.ClientSize} vs {expanded} at {floating.Position}");
+        check(floating.ClientSize == expanded && root.Input.Draft.Text == "unsent draft" &&
+            Find<ChatTextEditor>(floating,"Editor") is { } renewed && renewed != editor, $"reopen restores current history and draft in a new editor with animations disabled · {floating.ClientSize} vs {expanded} at {floating.Position}");
         Save((Control)floating.Content!, output, "stage-after", 2);
         var resize = Find<Control>(floating, "Resize")!;
         var r = resize.TranslatePoint(new Point(8,8), floating)!.Value;

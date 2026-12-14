@@ -58,10 +58,10 @@ internal sealed class FloatingStage
     private Control? _bubble, _pill;
     private int _padding;
 
-    public FloatingStage(Window window)
+    public FloatingStage(Window window, TimeProvider? time = null)
     {
         _window = window;
-        _clock = new FrameClock(window);
+        _clock = new FrameClock(window, time: time);
         _paper = new Border { BorderThickness = new Thickness(1), ClipToBounds = true, Child = Layers };
         _sheet = new Panel { RenderTransform = _offset, Children = { _shadow, _paper } };
         _canvas.Children.Add(_sheet);
