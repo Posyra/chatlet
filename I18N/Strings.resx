@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Chatlet_Title" xml:space="preserve"><value>Chatlet</value></data>
+  <data name="Chatlet_ViewChoice_Full" xml:space="preserve"><value>Full chat</value></data>
+  <data name="Chatlet_ViewChoice_Bubble" xml:space="preserve"><value>Bubble</value></data>
+  <data name="Chatlet_ViewChoice_Capsule" xml:space="preserve"><value>Capsule</value></data>
+  <data name="Chatlet_ViewChoice_Remember" xml:space="preserve"><value>Last manual choice</value></data>
+  <data name="Chatlet_AnchorChoice_Pointer" xml:space="preserve"><value>Near the pointer</value></data>
+  <data name="Chatlet_AnchorChoice_Last" xml:space="preserve"><value>Last position</value></data>
+  <data name="Chatlet_AnchorChoice_Chat" xml:space="preserve"><value>At the chat window</value></data>
+  <data name="Chatlet_AnchorChoice_TopLeft" xml:space="preserve"><value>Top left</value></data>
+  <data name="Chatlet_AnchorChoice_TopRight" xml:space="preserve"><value>Top right</value></data>
+  <data name="Chatlet_AnchorChoice_BottomLeft" xml:space="preserve"><value>Bottom left</value></data>
+  <data name="Chatlet_AnchorChoice_BottomRight" xml:space="preserve"><value>Bottom right</value></data>
+  <data name="Chatlet_AnchorChoice_Center" xml:space="preserve"><value>Center</value></data>
+  <data name="Chatlet_BlurChoice_Keep" xml:space="preserve"><value>Keep visible</value></data>
+  <data name="Chatlet_BlurChoice_Fold" xml:space="preserve"><value>Fold to capsule</value></data>
+  <data name="Chatlet_BlurChoice_Hide" xml:space="preserve"><value>Hide Chatlet</value></data>
+  <data name="Chatlet_EdgeChoice_Snap" xml:space="preserve"><value>Snap</value></data>
+  <data name="Chatlet_EdgeChoice_Free" xml:space="preserve"><value>Move freely</value></data>
+  <data name="Chatlet_EdgeChoice_Fold" xml:space="preserve"><value>Snap and fold</value></data>
+  <data name="Chatlet_EscapeChoice_Fold" xml:space="preserve"><value>Fold, then hide</value></data>
+  <data name="Chatlet_EscapeChoice_Hide" xml:space="preserve"><value>Hide immediately</value></data>
+  <data name="Chatlet_EscapeChoice_Full" xml:space="preserve"><value>Return to full chat</value></data>
+  <data name="Chatlet_MotionChoice_System" xml:space="preserve"><value>System</value></data>
+  <data name="Chatlet_MotionChoice_Full" xml:space="preserve"><value>Full motion</value></data>
+  <data name="Chatlet_MotionChoice_Reduced" xml:space="preserve"><value>Gentle fades</value></data>
+  <data name="Chatlet_MotionChoice_Off" xml:space="preserve"><value>Off</value></data>
+  <data name="Chatlet_ThemeChoice_System" xml:space="preserve"><value>Follow Everywhere</value></data>
+  <data name="Chatlet_ThemeChoice_Light" xml:space="preserve"><value>Light</value></data>
+  <data name="Chatlet_ThemeChoice_Dark" xml:space="preserve"><value>Dark</value></data>
+  <data name="Chatlet_PaletteChoice_Mint" xml:space="preserve"><value>Mint</value></data>
+  <data name="Chatlet_PaletteChoice_Sky" xml:space="preserve"><value>Sky</value></data>
+  <data name="Chatlet_PaletteChoice_Iris" xml:space="preserve"><value>Iris</value></data>
+  <data name="Chatlet_PaletteChoice_Peach" xml:space="preserve"><value>Peach</value></data>
+  <data name="Chatlet_PaletteChoice_Amber" xml:space="preserve"><value>Amber</value></data>
+  <data name="Chatlet_PaletteChoice_Slate" xml:space="preserve"><value>Slate</value></data>
+  <data name="Chatlet_CapsuleChoice_Status" xml:space="preserve"><value>Status only</value></data>
+  <data name="Chatlet_CapsuleChoice_Topic" xml:space="preserve"><value>Title and status</value></data>
+  <data name="Chatlet_CapsuleChoice_Orb" xml:space="preserve"><value>Icon only</value></data>
+  <data name="Chatlet_EnterChoice_System" xml:space="preserve"><value>Follow chat settings</value></data>
+  <data name="Chatlet_EnterChoice_Enter" xml:space="preserve"><value>Enter sends</value></data>
+  <data name="Chatlet_EnterChoice_Modified" xml:space="preserve"><value>Ctrl / ⌘ + Enter sends</value></data>
+  <data name="Chatlet_DoubleAction_Fold" xml:space="preserve"><value>Toggle capsule</value></data>
+  <data name="Chatlet_DoubleAction_Full" xml:space="preserve"><value>Open full chat</value></data>
+  <data name="Chatlet_DoubleAction_Pin" xml:space="preserve"><value>Toggle pin</value></data>
+  <data name="Chatlet_DoubleAction_None" xml:space="preserve"><value>Do nothing</value></data>
+  <data name="Chatlet_Group_Routing" xml:space="preserve"><value>When to open a bubble</value></data>
+  <data name="Chatlet_IsAutomatic" xml:space="preserve"><value>Use scene rules</value></data>
+  <data name="Chatlet_IsAutomatic_Help" xml:space="preserve"><value>Manual switching stays available. Rules only change presentation and never submit a request.</value></data>
+  <data name="Chatlet_SelectionView" xml:space="preserve"><value>Selection toolbar question</value></data>
+  <data name="Chatlet_ScreenshotView" xml:space="preserve"><value>Everywhere screenshot</value></data>
+  <data name="Chatlet_FrameletSendView" xml:space="preserve"><value>Framelet · sent question</value></data>
+  <data name="Chatlet_FrameletDraftView" xml:space="preserve"><value>Framelet · draft</value></data>
+  <data name="Chatlet_ElementView" xml:space="preserve"><value>Interactive element picker</value></data>
+  <data name="Chatlet_ImageView" xml:space="preserve"><value>Other images</value></data>
+  <data name="Chatlet_FileView" xml:space="preserve"><value>File and text attachments</value></data>
+  <data name="Chatlet_ActivationView" xml:space="preserve"><value>Chat shortcut, tray and Home</value></data>
+  <data name="Chatlet_TemporaryView" xml:space="preserve"><value>Other temporary chats</value></data>
+  <data name="Chatlet_ResumeView" xml:space="preserve"><value>Resume a conversation</value></data>
+  <data name="Chatlet_FreshView" xml:space="preserve"><value>Empty chat</value></data>
+  <data name="Chatlet_ShouldPreviewSelection" xml:space="preserve"><value>Preview a selection before asking</value></data>
+  <data name="Chatlet_ShouldPreviewSelection_Help" xml:space="preserve"><value>Requires automatic selection attachments. Only previews a newly attached selection and never sends it.</value></data>
+  <data name="Chatlet_ShouldRouteImports" xml:space="preserve"><value>Also route imported files in an open full chat</value></data>
+  <data name="Chatlet_ShouldRouteImports_Help" xml:space="preserve"><value>Only newly added draft attachments count. Canceling a picker keeps the current view.</value></data>
+  <data name="Chatlet_Group_Position" xml:space="preserve"><value>Placement and docking</value></data>
+  <data name="Chatlet_Anchor" xml:space="preserve"><value>Position for automatic opens</value></data>
+  <data name="Chatlet_ManualAnchor" xml:space="preserve"><value>Position for manual opens</value></data>
+  <data name="Chatlet_ShouldRememberPosition" xml:space="preserve"><value>Remember where I drag</value></data>
+  <data name="Chatlet_ShouldRememberPosition_Help" xml:space="preserve"><value>Only desktop coordinates are saved. Turning this off clears them.</value></data>
+  <data name="Chatlet_Edge" xml:space="preserve"><value>When dragged to an edge</value></data>
+  <data name="Chatlet_SnapDistance" xml:space="preserve"><value>Snap distance</value></data>
+  <data name="Chatlet_EdgeMargin" xml:space="preserve"><value>Screen inset</value></data>
+  <data name="Chatlet_PointerGap" xml:space="preserve"><value>Pointer gap</value></data>
+  <data name="Chatlet_IsLocked" xml:space="preserve"><value>Lock dragging and manual resize</value></data>
+  <data name="Chatlet_Group_Window" xml:space="preserve"><value>Window behavior</value></data>
+  <data name="Chatlet_IsAlwaysOnTop" xml:space="preserve"><value>Keep the bubble above other windows</value></data>
+  <data name="Chatlet_IsPinned" xml:space="preserve"><value>Pin open</value></data>
+  <data name="Chatlet_IsPinned_Help" xml:space="preserve"><value>Pinning suspends blur and idle actions.</value></data>
+  <data name="Chatlet_OnBlur" xml:space="preserve"><value>When focus leaves</value></data>
+  <data name="Chatlet_BlurDelay" xml:space="preserve"><value>Delay after losing focus (ms)</value></data>
+  <data name="Chatlet_IdleSeconds" xml:space="preserve"><value>Fold when idle (seconds, 0 for off)</value></data>
+  <data name="Chatlet_IdleSeconds_Help" xml:space="preserve"><value>Paused while drafting, waiting for a reply or pointing at the bubble.</value></data>
+  <data name="Chatlet_ShouldFocusInput" xml:space="preserve"><value>Focus composer on open</value></data>
+  <data name="Chatlet_OnEscape" xml:space="preserve"><value>Escape action</value></data>
+  <data name="Chatlet_OnDoubleTap" xml:space="preserve"><value>Double-click the header</value></data>
+  <data name="Chatlet_HasTitleButton" xml:space="preserve"><value>Show the full chat title-bar button</value></data>
+  <data name="Chatlet_ShouldRevealRequests" xml:space="preserve"><value>Reveal requests in full chat</value></data>
+  <data name="Chatlet_ShouldRevealRequests_Help" xml:space="preserve"><value>Only while the bubble is open. Everywhere handles all questions and approvals.</value></data>
+  <data name="Chatlet_Group_Capsule" xml:space="preserve"><value>Folded capsule</value></data>
+  <data name="Chatlet_CapsuleStyle" xml:space="preserve"><value>Capsule content</value></data>
+  <data name="Chatlet_CapsuleStyle_Help" xml:space="preserve"><value>Defaults to status only. Temporary chat titles are always hidden.</value></data>
+  <data name="Chatlet_CapsuleWidth" xml:space="preserve"><value>Capsule width</value></data>
+  <data name="Chatlet_CapsuleOpacity" xml:space="preserve"><value>Capsule opacity (%)</value></data>
+  <data name="Chatlet_HasHoverPeek" xml:space="preserve"><value>Peek at the latest reply on hover</value></data>
+  <data name="Chatlet_HasHoverPeek_Help" xml:space="preserve"><value>Saved chats only. Move away to fold, or click the preview to continue.</value></data>
+  <data name="Chatlet_HoverDelay" xml:space="preserve"><value>Hover delay (ms)</value></data>
+  <data name="Chatlet_HasCompletionCue" xml:space="preserve"><value>Highlight the capsule when a reply finishes</value></data>
+  <data name="Chatlet_Group_Appearance" xml:space="preserve"><value>Appearance and motion</value></data>
+  <data name="Chatlet_Theme" xml:space="preserve"><value>Theme</value></data>
+  <data name="Chatlet_Palette" xml:space="preserve"><value>Accent</value></data>
+  <data name="Chatlet_BubbleWidth" xml:space="preserve"><value>Bubble width</value></data>
+  <data name="Chatlet_BubbleHeight" xml:space="preserve"><value>Expanded height</value></data>
+  <data name="Chatlet_IsAutoHeight" xml:space="preserve"><value>Shorten for small conversations</value></data>
+  <data name="Chatlet_IsAutoHeight_Help" xml:space="preserve"><value>Short replies and empty drafts take less space. Longer conversations scroll within your chosen height.</value></data>
+  <data name="Chatlet_CornerRadius" xml:space="preserve"><value>Corner radius</value></data>
+  <data name="Chatlet_BubbleOpacity" xml:space="preserve"><value>Bubble opacity (%)</value></data>
+  <data name="Chatlet_TextSize" xml:space="preserve"><value>Reply text size</value></data>
+  <data name="Chatlet_HasShadow" xml:space="preserve"><value>Soft shadow</value></data>
+  <data name="Chatlet_Motion" xml:space="preserve"><value>Motion</value></data>
+  <data name="Chatlet_Duration" xml:space="preserve"><value>Transition duration (ms)</value></data>
+  <data name="Chatlet_HasMessageMotion" xml:space="preserve"><value>Animate incoming messages</value></data>
+  <data name="Chatlet_HasActivityMotion" xml:space="preserve"><value>Animated activity dots</value></data>
+  <data name="Chatlet_Group_Chat" xml:space="preserve"><value>Reading and composing</value></data>
+  <data name="Chatlet_TurnCount" xml:space="preserve"><value>Recent turns to show</value></data>
+  <data name="Chatlet_TurnCount_Help" xml:space="preserve"><value>Uses only loaded turns on the active branch. Full history stays in the chat window.</value></data>
+  <data name="Chatlet_IsFollowEnabled" xml:space="preserve"><value>Follow replies until I scroll up</value></data>
+  <data name="Chatlet_ShowUserText" xml:space="preserve"><value>Show my questions</value></data>
+  <data name="Chatlet_ShowTopic" xml:space="preserve"><value>Show conversation title in the bubble</value></data>
+  <data name="Chatlet_HasContextMeter" xml:space="preserve"><value>Show usage and Context Insight shortcut</value></data>
+  <data name="Chatlet_HasAssistantPicker" xml:space="preserve"><value>Show assistant picker</value></data>
+  <data name="Chatlet_HasAttachmentMenu" xml:space="preserve"><value>Show attachment menu</value></data>
+  <data name="Chatlet_HasTurnActions" xml:space="preserve"><value>Show copy and quote actions</value></data>
+  <data name="Chatlet_EnterMode" xml:space="preserve"><value>Send shortcut</value></data>
+  <data name="Chatlet_HasQuickPrompts" xml:space="preserve"><value>Show quick follow-ups</value></data>
+  <data name="Chatlet_HasQuickPrompts_Help" xml:space="preserve"><value>Click to draft without sending. Leave blank to use translated defaults.</value></data>
+  <data name="Chatlet_Prompt1Name" xml:space="preserve"><value>Follow-up 1 · label</value></data>
+  <data name="Chatlet_Prompt1Text" xml:space="preserve"><value>Follow-up 1 · text</value></data>
+  <data name="Chatlet_Prompt2Name" xml:space="preserve"><value>Follow-up 2 · label</value></data>
+  <data name="Chatlet_Prompt2Text" xml:space="preserve"><value>Follow-up 2 · text</value></data>
+  <data name="Chatlet_Prompt3Name" xml:space="preserve"><value>Follow-up 3 · label</value></data>
+  <data name="Chatlet_Prompt3Text" xml:space="preserve"><value>Follow-up 3 · text</value></data>
+  <data name="Chatlet_Group_Keys" xml:space="preserve"><value>Keyboard</value></data>
+  <data name="Chatlet_ToggleKey" xml:space="preserve"><value>Toggle bubble and full chat</value></data>
+  <data name="Chatlet_ToggleKey_Help" xml:space="preserve"><value>Only active in full chat or Chatlet. Leave blank to disable.</value></data>
+  <data name="Chatlet_FoldKey" xml:space="preserve"><value>Fold or unfold the capsule</value></data>
+  <data name="Chatlet_GlobalKey" xml:space="preserve"><value>Global bubble shortcut</value></data>
+  <data name="Chatlet_GlobalKey_Help" xml:space="preserve"><value>Off by default. Try Ctrl+Alt+B where supported by the host and desktop. Avoid shortcuts assigned to other apps or mods.</value></data>
+</root>

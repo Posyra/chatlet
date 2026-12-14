@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Chatlet_Title" xml:space="preserve"><value>浮语</value></data>
+  <data name="Chatlet_ViewChoice_Full" xml:space="preserve"><value>完整聊天</value></data>
+  <data name="Chatlet_ViewChoice_Bubble" xml:space="preserve"><value>聊天气泡</value></data>
+  <data name="Chatlet_ViewChoice_Capsule" xml:space="preserve"><value>收起为胶囊</value></data>
+  <data name="Chatlet_ViewChoice_Remember" xml:space="preserve"><value>沿用上次手动选择</value></data>
+  <data name="Chatlet_AnchorChoice_Pointer" xml:space="preserve"><value>指针附近</value></data>
+  <data name="Chatlet_AnchorChoice_Last" xml:space="preserve"><value>上次停靠处</value></data>
+  <data name="Chatlet_AnchorChoice_Chat" xml:space="preserve"><value>完整聊天旁</value></data>
+  <data name="Chatlet_AnchorChoice_TopLeft" xml:space="preserve"><value>左上角</value></data>
+  <data name="Chatlet_AnchorChoice_TopRight" xml:space="preserve"><value>右上角</value></data>
+  <data name="Chatlet_AnchorChoice_BottomLeft" xml:space="preserve"><value>左下角</value></data>
+  <data name="Chatlet_AnchorChoice_BottomRight" xml:space="preserve"><value>右下角</value></data>
+  <data name="Chatlet_AnchorChoice_Center" xml:space="preserve"><value>屏幕中央</value></data>
+  <data name="Chatlet_BlurChoice_Keep" xml:space="preserve"><value>留在原处</value></data>
+  <data name="Chatlet_BlurChoice_Fold" xml:space="preserve"><value>收起为胶囊</value></data>
+  <data name="Chatlet_BlurChoice_Hide" xml:space="preserve"><value>隐藏浮语</value></data>
+  <data name="Chatlet_EdgeChoice_Snap" xml:space="preserve"><value>吸附</value></data>
+  <data name="Chatlet_EdgeChoice_Free" xml:space="preserve"><value>自由移动</value></data>
+  <data name="Chatlet_EdgeChoice_Fold" xml:space="preserve"><value>吸附并收起</value></data>
+  <data name="Chatlet_EscapeChoice_Fold" xml:space="preserve"><value>先收起，再隐藏</value></data>
+  <data name="Chatlet_EscapeChoice_Hide" xml:space="preserve"><value>直接隐藏</value></data>
+  <data name="Chatlet_EscapeChoice_Full" xml:space="preserve"><value>回到完整聊天</value></data>
+  <data name="Chatlet_MotionChoice_System" xml:space="preserve"><value>跟随系统</value></data>
+  <data name="Chatlet_MotionChoice_Full" xml:space="preserve"><value>完整动效</value></data>
+  <data name="Chatlet_MotionChoice_Reduced" xml:space="preserve"><value>轻柔淡入淡出</value></data>
+  <data name="Chatlet_MotionChoice_Off" xml:space="preserve"><value>关闭</value></data>
+  <data name="Chatlet_ThemeChoice_System" xml:space="preserve"><value>跟随 Everywhere</value></data>
+  <data name="Chatlet_ThemeChoice_Light" xml:space="preserve"><value>浅色</value></data>
+  <data name="Chatlet_ThemeChoice_Dark" xml:space="preserve"><value>深色</value></data>
+  <data name="Chatlet_PaletteChoice_Mint" xml:space="preserve"><value>薄荷青</value></data>
+  <data name="Chatlet_PaletteChoice_Sky" xml:space="preserve"><value>晴空蓝</value></data>
+  <data name="Chatlet_PaletteChoice_Iris" xml:space="preserve"><value>鸢尾紫</value></data>
+  <data name="Chatlet_PaletteChoice_Peach" xml:space="preserve"><value>蜜桃粉</value></data>
+  <data name="Chatlet_PaletteChoice_Amber" xml:space="preserve"><value>琥珀金</value></data>
+  <data name="Chatlet_PaletteChoice_Slate" xml:space="preserve"><value>石墨灰</value></data>
+  <data name="Chatlet_CapsuleChoice_Status" xml:space="preserve"><value>仅显示状态</value></data>
+  <data name="Chatlet_CapsuleChoice_Topic" xml:space="preserve"><value>对话标题与状态</value></data>
+  <data name="Chatlet_CapsuleChoice_Orb" xml:space="preserve"><value>仅显示图标</value></data>
+  <data name="Chatlet_EnterChoice_System" xml:space="preserve"><value>沿用聊天设置</value></data>
+  <data name="Chatlet_EnterChoice_Enter" xml:space="preserve"><value>回车发送</value></data>
+  <data name="Chatlet_EnterChoice_Modified" xml:space="preserve"><value>Ctrl / ⌘ + Enter 发送</value></data>
+  <data name="Chatlet_DoubleAction_Fold" xml:space="preserve"><value>切换气泡与胶囊</value></data>
+  <data name="Chatlet_DoubleAction_Full" xml:space="preserve"><value>打开完整聊天</value></data>
+  <data name="Chatlet_DoubleAction_Pin" xml:space="preserve"><value>切换固定状态</value></data>
+  <data name="Chatlet_DoubleAction_None" xml:space="preserve"><value>无操作</value></data>
+  <data name="Chatlet_Group_Routing" xml:space="preserve"><value>何时打开气泡</value></data>
+  <data name="Chatlet_IsAutomatic" xml:space="preserve"><value>按场景切换</value></data>
+  <data name="Chatlet_IsAutomatic_Help" xml:space="preserve"><value>关闭后仍能手动切换。规则只改变显示方式，不发起请求。</value></data>
+  <data name="Chatlet_SelectionView" xml:space="preserve"><value>划词工具栏提问</value></data>
+  <data name="Chatlet_ScreenshotView" xml:space="preserve"><value>Everywhere 截图</value></data>
+  <data name="Chatlet_FrameletSendView" xml:space="preserve"><value>帧贴 · 直接提问</value></data>
+  <data name="Chatlet_FrameletDraftView" xml:space="preserve"><value>帧贴 · 放入草稿</value></data>
+  <data name="Chatlet_ElementView" xml:space="preserve"><value>手动拾取窗口或控件</value></data>
+  <data name="Chatlet_ImageView" xml:space="preserve"><value>其他图片附件</value></data>
+  <data name="Chatlet_FileView" xml:space="preserve"><value>文件与文本附件</value></data>
+  <data name="Chatlet_ActivationView" xml:space="preserve"><value>聊天快捷键、托盘与主页</value></data>
+  <data name="Chatlet_TemporaryView" xml:space="preserve"><value>其他临时对话</value></data>
+  <data name="Chatlet_ResumeView" xml:space="preserve"><value>继续已有对话</value></data>
+  <data name="Chatlet_FreshView" xml:space="preserve"><value>空白对话</value></data>
+  <data name="Chatlet_ShouldPreviewSelection" xml:space="preserve"><value>仅划词时也预览气泡</value></data>
+  <data name="Chatlet_ShouldPreviewSelection_Help" xml:space="preserve"><value>需开启 Everywhere 自动附加选区。只展示已加入当前草稿的新选区，不自动发送。</value></data>
+  <data name="Chatlet_ShouldRouteImports" xml:space="preserve"><value>在完整聊天中添加图片或文件时也切换</value></data>
+  <data name="Chatlet_ShouldRouteImports_Help" xml:space="preserve"><value>仅匹配新加入草稿的附件。取消选择不会切换。</value></data>
+  <data name="Chatlet_Group_Position" xml:space="preserve"><value>位置与停靠</value></data>
+  <data name="Chatlet_Anchor" xml:space="preserve"><value>自动打开的位置</value></data>
+  <data name="Chatlet_ManualAnchor" xml:space="preserve"><value>手动打开的位置</value></data>
+  <data name="Chatlet_ShouldRememberPosition" xml:space="preserve"><value>记住拖动后的位置</value></data>
+  <data name="Chatlet_ShouldRememberPosition_Help" xml:space="preserve"><value>只保存屏幕坐标。关闭后清除已保存的位置。</value></data>
+  <data name="Chatlet_Edge" xml:space="preserve"><value>拖到屏幕边缘</value></data>
+  <data name="Chatlet_SnapDistance" xml:space="preserve"><value>吸附距离</value></data>
+  <data name="Chatlet_EdgeMargin" xml:space="preserve"><value>距屏幕边缘</value></data>
+  <data name="Chatlet_PointerGap" xml:space="preserve"><value>距指针距离</value></data>
+  <data name="Chatlet_IsLocked" xml:space="preserve"><value>锁定位置与手动缩放</value></data>
+  <data name="Chatlet_Group_Window" xml:space="preserve"><value>窗口行为</value></data>
+  <data name="Chatlet_IsAlwaysOnTop" xml:space="preserve"><value>气泡置顶</value></data>
+  <data name="Chatlet_IsPinned" xml:space="preserve"><value>离开后保持展开</value></data>
+  <data name="Chatlet_IsPinned_Help" xml:space="preserve"><value>固定后忽略失焦和空闲收起规则。</value></data>
+  <data name="Chatlet_OnBlur" xml:space="preserve"><value>切换到其他应用时</value></data>
+  <data name="Chatlet_BlurDelay" xml:space="preserve"><value>失焦等待时间（毫秒）</value></data>
+  <data name="Chatlet_IdleSeconds" xml:space="preserve"><value>空闲后收起（秒，0 关闭）</value></data>
+  <data name="Chatlet_IdleSeconds_Help" xml:space="preserve"><value>写草稿、等待回复或指针在气泡上时暂停。</value></data>
+  <data name="Chatlet_ShouldFocusInput" xml:space="preserve"><value>展开时聚焦输入框</value></data>
+  <data name="Chatlet_OnEscape" xml:space="preserve"><value>按 Esc 时</value></data>
+  <data name="Chatlet_OnDoubleTap" xml:space="preserve"><value>双击气泡标题</value></data>
+  <data name="Chatlet_HasTitleButton" xml:space="preserve"><value>在完整聊天标题栏显示入口</value></data>
+  <data name="Chatlet_ShouldRevealRequests" xml:space="preserve"><value>需要确认时打开完整聊天</value></data>
+  <data name="Chatlet_ShouldRevealRequests_Help" xml:space="preserve"><value>只在浮语已展开时生效。所有确认和授权均由 Everywhere 处理。</value></data>
+  <data name="Chatlet_Group_Capsule" xml:space="preserve"><value>收起的胶囊</value></data>
+  <data name="Chatlet_CapsuleStyle" xml:space="preserve"><value>胶囊内容</value></data>
+  <data name="Chatlet_CapsuleStyle_Help" xml:space="preserve"><value>默认只显示状态，临时对话的标题始终隐藏。</value></data>
+  <data name="Chatlet_CapsuleWidth" xml:space="preserve"><value>胶囊宽度</value></data>
+  <data name="Chatlet_CapsuleOpacity" xml:space="preserve"><value>胶囊不透明度（%）</value></data>
+  <data name="Chatlet_HasHoverPeek" xml:space="preserve"><value>停留时预览最近回答</value></data>
+  <data name="Chatlet_HasHoverPeek_Help" xml:space="preserve"><value>仅在普通对话中预览，移开即收起。点击预览继续聊天。</value></data>
+  <data name="Chatlet_HoverDelay" xml:space="preserve"><value>悬停等待时间（毫秒）</value></data>
+  <data name="Chatlet_HasCompletionCue" xml:space="preserve"><value>生成结束时点亮胶囊</value></data>
+  <data name="Chatlet_Group_Appearance" xml:space="preserve"><value>外观与动效</value></data>
+  <data name="Chatlet_Theme" xml:space="preserve"><value>主题</value></data>
+  <data name="Chatlet_Palette" xml:space="preserve"><value>强调色</value></data>
+  <data name="Chatlet_BubbleWidth" xml:space="preserve"><value>气泡宽度</value></data>
+  <data name="Chatlet_BubbleHeight" xml:space="preserve"><value>气泡展开高度</value></data>
+  <data name="Chatlet_IsAutoHeight" xml:space="preserve"><value>内容少时自动缩短</value></data>
+  <data name="Chatlet_IsAutoHeight_Help" xml:space="preserve"><value>短回复与空草稿少占空间。长回复在设定的高度内滚动。</value></data>
+  <data name="Chatlet_CornerRadius" xml:space="preserve"><value>圆角</value></data>
+  <data name="Chatlet_BubbleOpacity" xml:space="preserve"><value>气泡不透明度（%）</value></data>
+  <data name="Chatlet_TextSize" xml:space="preserve"><value>回复字号</value></data>
+  <data name="Chatlet_HasShadow" xml:space="preserve"><value>柔和阴影</value></data>
+  <data name="Chatlet_Motion" xml:space="preserve"><value>动态效果</value></data>
+  <data name="Chatlet_Duration" xml:space="preserve"><value>切换时长（毫秒）</value></data>
+  <data name="Chatlet_HasMessageMotion" xml:space="preserve"><value>新消息渐入</value></data>
+  <data name="Chatlet_HasActivityMotion" xml:space="preserve"><value>生成时显示动态波点</value></data>
+  <data name="Chatlet_Group_Chat" xml:space="preserve"><value>阅读与输入</value></data>
+  <data name="Chatlet_TurnCount" xml:space="preserve"><value>展示最近几轮对话</value></data>
+  <data name="Chatlet_TurnCount_Help" xml:space="preserve"><value>只显示当前分支中已载入的内容。完整记录可在原聊天中查看。</value></data>
+  <data name="Chatlet_IsFollowEnabled" xml:space="preserve"><value>跟随新回复，向上滚动时暂停</value></data>
+  <data name="Chatlet_ShowUserText" xml:space="preserve"><value>显示我的提问</value></data>
+  <data name="Chatlet_ShowTopic" xml:space="preserve"><value>在气泡标题栏显示话题</value></data>
+  <data name="Chatlet_HasContextMeter" xml:space="preserve"><value>显示上下文用量与洞察入口</value></data>
+  <data name="Chatlet_HasAssistantPicker" xml:space="preserve"><value>显示助手选择器</value></data>
+  <data name="Chatlet_HasAttachmentMenu" xml:space="preserve"><value>显示附件菜单</value></data>
+  <data name="Chatlet_HasTurnActions" xml:space="preserve"><value>显示复制和引用操作</value></data>
+  <data name="Chatlet_EnterMode" xml:space="preserve"><value>发送快捷键</value></data>
+  <data name="Chatlet_HasQuickPrompts" xml:space="preserve"><value>显示快捷追问</value></data>
+  <data name="Chatlet_HasQuickPrompts_Help" xml:space="preserve"><value>点按只填入草稿，不会发送。留空使用当前语言的默认内容。</value></data>
+  <data name="Chatlet_Prompt1Name" xml:space="preserve"><value>短语 1 · 按钮文字</value></data>
+  <data name="Chatlet_Prompt1Text" xml:space="preserve"><value>短语 1 · 内容</value></data>
+  <data name="Chatlet_Prompt2Name" xml:space="preserve"><value>短语 2 · 按钮文字</value></data>
+  <data name="Chatlet_Prompt2Text" xml:space="preserve"><value>短语 2 · 内容</value></data>
+  <data name="Chatlet_Prompt3Name" xml:space="preserve"><value>短语 3 · 按钮文字</value></data>
+  <data name="Chatlet_Prompt3Text" xml:space="preserve"><value>短语 3 · 内容</value></data>
+  <data name="Chatlet_Group_Keys" xml:space="preserve"><value>键盘操作</value></data>
+  <data name="Chatlet_ToggleKey" xml:space="preserve"><value>在气泡与完整聊天间切换</value></data>
+  <data name="Chatlet_ToggleKey_Help" xml:space="preserve"><value>只在聊天窗口或气泡内生效。留空关闭。</value></data>
+  <data name="Chatlet_FoldKey" xml:space="preserve"><value>收起或展开胶囊</value></data>
+  <data name="Chatlet_GlobalKey" xml:space="preserve"><value>全局唤起气泡</value></data>
+  <data name="Chatlet_GlobalKey_Help" xml:space="preserve"><value>默认不注册。例如 Ctrl+Alt+B，需由宿主和桌面支持。避开其他应用及模组使用的组合键。</value></data>
+</root>

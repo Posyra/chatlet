@@ -1,0 +1,50 @@
+using Avalonia;
+using Avalonia.Threading;
+using Everywhere.I18N;
+using Everywhere.Modding.Testing;
+using Posyra.Chatlet;
+using Posyra.Chatlet.Proof;
+using Posyra.Chatlet.Services;
+
+var output = Path.GetFullPath(args.Length > 0 ? args[0] : "proof-out");
+Directory.CreateDirectory(output);
+var profile = Directory.CreateTempSubdirectory("chatlet-proof-");
+Environment.SetEnvironmentVariable("EVERYWHERE_DATA_DIR", Path.Combine(profile.FullName, "data"));
+Environment.SetEnvironmentVariable("EVERYWHERE_USER_DIR", Path.Combine(profile.FullName, "user"));
+Environment.SetEnvironmentVariable("EVERYWHERE_CACHE_DIR", Path.Combine(profile.FullName, "cache"));
+var checks = 0;
+var failures = 0;
+void Check(bool isOk, string name)
+{
+    checks++;
+    Console.WriteLine((isOk ? "PASS  " : "FAIL  ") + name);
+    if (isOk) return;
+    failures++;
+    if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true")
+        Console.WriteLine("::error title=Chatlet proof::" + name.Replace("%", "%25").Replace("\r", "%0D").Replace("\n", "%0A"));
+}
+
+try
+{
+    var version = typeof(ChatletMod).Assembly.GetName().Version!.ToString(3);
+    var zip = Path.GetFullPath(Environment.GetEnvironmentVariable("CHATLET_PROOF_PACKAGE") ??
+        $"bin/Release/net11.0/{PackageChecks.ModId}-{version}.zip");
+    if (args.Contains("--integration") || args.Contains("--bundle")) PackageChecks.Run(zip, version, Check);
+    await ModTestHost.RunAsync(async host =>
+    {
+        Check(Dispatcher.UIThread.CheckAccess(), "isolated Everywhere UI thread");
+        ChatThemes.Install(Application.Current!);
+        LocaleManager.CurrentLocale = args.Contains("--english") ? LocaleName.En : LocaleName.ZhHans;
+        var prefs = new ChatletSettings { BubbleWidth = 0, BubbleHeight = int.MaxValue, Motion = (MotionChoice)20, TurnCount = 0 };
+        Check(prefs.BubbleWidth == 320 && prefs.BubbleHeight == 1050 && prefs.Motion == MotionChoice.System && prefs.TurnCount == 1,
+            "externally edited values stay in range");
+        if (args.Contains("--integration")) await HostChecks.RunAsync(host, zip, output, Check);
+    }, new ModTestHostOptions { ShouldAutoLoadStagedMods = false, IsOnlyDevMods = true });
+    if (args.Contains("--bundle")) await BundleChecks.RunAsync(zip, Check);
+}
+finally
+{
+    try { profile.Delete(true); } catch (IOException) { }
+}
+Console.WriteLine($"{checks} checks, {failures} failures");
+return failures == 0 ? 0 : 1;
