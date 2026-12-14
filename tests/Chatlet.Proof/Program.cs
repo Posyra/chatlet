@@ -44,6 +44,12 @@ try
     {
         Check(Dispatcher.UIThread.CheckAccess(), "isolated Everywhere UI thread");
         ChatThemes.Install(Application.Current!);
+        if (args.Contains("--examples"))
+        {
+            LocaleManager.CurrentLocale = args.Contains("--english") ? LocaleName.En : LocaleName.ZhHans;
+            await Gallery.RunAsync(host, zip, output, Check);
+            return;
+        }
         if (args.Contains("--companions"))
         {
             LocaleManager.CurrentLocale = args.Contains("--english") ? LocaleName.En : LocaleName.ZhHans;

@@ -16,4 +16,7 @@ for option in "$@"; do
         break
     fi
 done
+if [ "$#" = 1 ] && [ "$1" = --examples ]; then
+    dotnet run --project tests/Chatlet.Proof/Chatlet.Proof.csproj -c Debug -p:TreatWarningsAsErrors=true -- "$PWD/proof-out" --examples --english
+fi
 exec dotnet run --project tests/Chatlet.Proof/Chatlet.Proof.csproj -c Debug -p:TreatWarningsAsErrors=true -- "$PWD/proof-out" "$@"
