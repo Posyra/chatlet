@@ -28,6 +28,7 @@ internal sealed class VirtualWindows : IWindowHelper
 internal sealed class VirtualPicker : IScreenSelectionService
 {
     public bool Cancel { get; set; }
+    public int ScreenshotAttempts { get; private set; }
     public Task<RemoteVisualAnchor?> PickApplicationWindowAsync(IHostedVisualContext context, CancellationToken token = default) =>
         PickVisualElementAsync(context, null, token);
     public async Task<RemoteVisualAnchor?> PickVisualElementAsync(IHostedVisualContext context, ScreenSelectionMode? mode, CancellationToken token = default)
@@ -37,6 +38,7 @@ internal sealed class VirtualPicker : IScreenSelectionService
     }
     public async Task<Bitmap?> TakeScreenshotAsync(IHostedVisualContext context, ScreenSelectionMode? mode, CancellationToken token = default)
     {
+        ScreenshotAttempts++;
         await Task.Delay(25, token);
         return Cancel ? null : new Bitmap("docs/images/intro.png");
     }

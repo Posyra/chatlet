@@ -316,6 +316,8 @@ internal sealed class ShowcaseView
         _gallery.SizeChanged -= Resize;
         _gallery.ActualThemeVariantChanged -= ThemeChanged;
         Close(false);
+        _scroll.Content = null;
+        _scroll.ClearValue(KeyboardNavigation.TabOnceActiveElementProperty);
         _pane.Children.Remove(_gallery);
         _tiles.Children.Clear();
         _gallery.Children.Clear();

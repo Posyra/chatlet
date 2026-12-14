@@ -35,7 +35,7 @@ internal sealed class ActionsMenu(Kit kit) : IDisposable
         if (sender is not Flyout f) return;
         f.Closed -= Closed;
         if (ReferenceEquals(_flyout, f)) _flyout = null;
-        f.Content = null;
+        ReleaseRows(f);
     }
 
     public void Hide()
@@ -44,7 +44,18 @@ internal sealed class ActionsMenu(Kit kit) : IDisposable
         _flyout = null;
         old.Hide();
         old.Closed -= Closed;
-        old.Content = null;
+        ReleaseRows(old);
+    }
+
+    private static void ReleaseRows(Flyout popup)
+    {
+        if (popup.Content is Border { Child: ScrollViewer viewport } frame)
+        {
+            viewport.Content = null;
+            viewport.ClearValue(Avalonia.Input.KeyboardNavigation.TabOnceActiveElementProperty);
+            frame.Child = null;
+        }
+        popup.Content = null;
     }
 
     public void Dispose() => Hide();

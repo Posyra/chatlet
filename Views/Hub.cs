@@ -197,6 +197,8 @@ internal sealed partial class Hub : Border, IMainViewNavigationTopLevelItem, IDi
         DetachedFromVisualTree -= Detached;
         SizeChanged -= Resized;
         Clear();
+        _scroll.Content = null;
+        _scroll.ClearValue(KeyboardNavigation.TabOnceActiveElementProperty);
         Child = null;
     }
 }
