@@ -81,3 +81,9 @@ To exercise an update, supply the verified older archive in `CHATLET_UPGRADE_PAC
 ## Repository settings
 
 The public source repository is [Posyra/chatlet](https://github.com/Posyra/chatlet). Keep `main` as its default branch and `everywhere-mod` among its topics. The host baseline, optional dependency IDs and bilingual entry metadata live in [Chatlet.csproj](../Chatlet.csproj). The package contains a standalone SVG, LICENSE, NOTICE, local guides and example images. Keep videos and test fixtures out of the ZIP. The [official registry](https://github.com/Sylinko/everywhere-mod-registry) handles inclusion separately from the release workflow.
+
+## Investigate a retained window
+
+The integration test deliberately holds the native transcript scroller while disabling a live bubble. This catches desktop themes that remember a scrollbar through shared grid definitions. The mod must release the host editor and its own window even when the detached scroller survives.
+
+If that assertion fails on a development machine, `CHATLET_TEST_UI_GRAPH=failure ./proof.sh --integration` runs an opt-in [fixture diagnostic](../tests/retention/report.py). `CHATLET_TEST_UI_GRAPH=active` shows a baseline while the bubble is open. The tool installs a fixed version of `dotnet-gcdump` into a temporary directory and reads the managed object graph of the calling test fixture. It prints retaining type names only. The temporary graph is removed when the script exits. Neither the mod nor regular CI enables diagnostics.
