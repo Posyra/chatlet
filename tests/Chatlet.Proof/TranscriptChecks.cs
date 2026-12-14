@@ -74,13 +74,16 @@ internal static class TranscriptChecks
             Tap("Copy"); Tap("Quote");
             check(copied == text.Content && bridge.Model.ChatInputAreaText!.StartsWith("Before\n> **Moonrise**") && root.Data.SelectedTurns.Count == 3,
                 "explicit quote appends to the current draft and never sends it");
-            await root.DispatchAsync(() =>
-            {
-                assistant.TruncateSpans(1);
-                assistant.AddSpan(new AssistantChatMessageTextSpan("Revised response"));
-            });
-            await Wait(host, () => renderer.Source?.ToString() == "Revised response", "rollback of provisional span");
-            check(renderer.Source != text.ContentMarkdownBuilder && TurnContent.Read(last).Answer() == "Revised response", "rollback removes provisional text");
+            // Force the two observable states instead of assuming the UI coalesces both
+            // mutations. A rolled-back span can legitimately release its entire renderer.
+            await root.DispatchAsync(() => assistant.TruncateSpans(1));
+            await Wait(host, () => Renderers().Length == 1 && renderer.Source is null, "withdraw provisional text");
+            check(TurnContent.Read(last).Answer() == "", "there is no stale answer during a rollback gap");
+            var revised = new AssistantChatMessageTextSpan("Revised response");
+            await root.DispatchAsync(() => assistant.AddSpan(revised));
+            await Wait(host, () => Renderers() is [_, { DocumentUpdate: not null } latest] && latest.Source == revised.ContentMarkdownBuilder,
+                "replacement for provisional span");
+            check(renderer.Source is null && TurnContent.Read(last).Answer() == "Revised response", "the active renderer shows the replacement and releases provisional text");
             var other = bridge.Manager.CreateChat(true);
             feed.Reconcile();
             await Pump(host);
