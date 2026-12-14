@@ -59,7 +59,7 @@ Pick **Bubble**, **Capsule**, **Full** or your last manual choice for each of **
 | Screenshot and element picker | Bubble for each | Once Everywhere adds a successful capture to the draft. Cancel to return to the previous view. |
 | Framelet question and Framelet draft | Bubble for each | After Framelet admits a question or hands off a draft. The two choices are independent. |
 | Other images and files or text | Full for each | When opening with a new attachment. To switch on imports while already in full chat, enable that option in Settings. |
-| Shortcut, tray and Home | Full | These entries share one host activation message and one preference. |
+| Shortcut, tray and Home | Full | One display rule. Resuming from the tray keeps the current thread. Starting a chat follows Everywhere’s new-chat preference. |
 | Other temporary chats, existing chats and new chats | Full, Last, Full | Fallbacks when there is no more specific entry point. Temporary takes priority over chat history. |
 
 **Style and motion**　Compact by default, 386 logical pixels wide and up to 432 high. Choose from six accents, light or dark themes, two spacing options, type size, corner radius, opacity, shadows and message effects. Resizing by hand sets a fixed size. Re-enable **Shorten for small conversations** to fit the content. Follow reduced motion on Mac and Windows, choose gentle fades or turn animation off.

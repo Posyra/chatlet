@@ -81,7 +81,7 @@ internal sealed partial class ChatSession : IDisposable
             static (session, _) => session.OnUi(session.Activation));
         WeakReferenceMessenger.Default.Register<ChatSession, ApplicationMessage>(this, static (session, message) =>
         {
-            if (message is ShowWindowMessage { Name: ShowWindowMessage.ChatWindow }) session.OnUi(() => session.QueueReveal(true));
+            if (message is ShowWindowMessage { Name: ShowWindowMessage.ChatWindow }) session.OnUi(session.TrayReveal);
         });
         Mount();
     }

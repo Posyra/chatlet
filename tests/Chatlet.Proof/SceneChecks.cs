@@ -6,6 +6,8 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using DynamicData;
+using CommunityToolkit.Mvvm.Messaging;
+using Everywhere.Messages;
 using Everywhere.Chat;
 using Everywhere.Harness;
 using Everywhere.Interop;
@@ -106,6 +108,64 @@ internal static class SceneChecks
         check(Entry(chat) is null, "the title action can be removed independently of the bubble");
         bridge.Run(Intent.Hide);
         await Pump(host);
+        s.IsAutomatic = true;
+        s.ActivationView = ViewChoice.Capsule;
+        s.FreshView = ViewChoice.Full;
+        s.ResumeView = ViewChoice.Full;
+        s.ShouldPreviewSelection = false;
+        var chatSettings = bridge.Model.Settings.ChatWindow;
+        var originalNew = chatSettings.AlwaysStartNewChat;
+        try
+        {
+            chatSettings.AlwaysStartNewChat = true;
+            WeakReferenceMessenger.Default.Send<ApplicationMessage>(new ShowWindowMessage(ShowWindowMessage.ChatWindow));
+            await Pump(host,10);
+            check(root == bridge.Current && shell.IsVisible && !chat.IsVisible && Find<Control>(shell,"Capsule")?.IsVisible == true,
+                "a Dock or tray resume applies the activation rule but never invokes AlwaysStartNewChat");
+            bridge.Run(Intent.Hide);
+            await Pump(host);
+            s.ActivationView = ViewChoice.Bubble;
+            WeakReferenceMessenger.Default.Send(new ActivateChatSessionMessage());
+            await Pump(host,12);
+            check(root != bridge.Current && shell.IsVisible && !chat.IsVisible && Find<ChatTextEditor>(shell,"Editor")?.IsEffectivelyVisible == true &&
+                root.Input.Draft.Text == "Keep the draft\nA follow-up", "the actual chat shortcut and Home start action respect the host’s new-chat policy and the bubble rule");
+            bridge.Run(Intent.Hide);
+            await Pump(host);
+            var other = bridge.Current;
+            other.Input.Draft.Text = "Leave this in the old conversation";
+            s.ScreenshotView = ViewChoice.Bubble;
+            picker.Cancel = true;
+            await bridge.Model.TakeScreenshotCommand.ExecuteAsync(null);
+            picker.Cancel = false;
+            await Pump(host,6);
+            check(bridge.Current == other && !shell.IsVisible && !chat.IsVisible, "canceling an external screenshot keeps previously hidden windows hidden");
+            await bridge.Model.TakeScreenshotCommand.ExecuteAsync(null);
+            await Pump(host,12);
+            check(shell.IsVisible && !chat.IsVisible && bridge.Current == other && other.Input.Draft.Attachments.SingleOrDefault() is FileAttachment { IsImage: true } &&
+                other.Input.Draft.Text == "Leave this in the old conversation" && offline.Requests == requests,
+                "the first external screenshot reuses the blank new-chat draft selected by the host");
+            bridge.Run(Intent.Hide);
+            await Pump(host);
+            await other.DispatchAsync(() =>
+            {
+                other.Data.StartTurn(new UserChatMessage("A saved question", []));
+                var prior = new AssistantChatMessage();
+                prior.AddSpan(new AssistantChatMessageTextSpan("An earlier answer"));
+                other.Data.Append(prior);
+            });
+            await Pump(host,6);
+            await bridge.Model.TakeScreenshotCommand.ExecuteAsync(null);
+            await Pump(host,12);
+            check(shell.IsVisible && !chat.IsVisible && bridge.Current != other && bridge.Current.Input.Draft.Attachments.SingleOrDefault() is FileAttachment { IsImage: true } &&
+                other.Input.Draft.Text == "Leave this in the old conversation" && offline.Requests == requests,
+                "the external screenshot shortcut starts a fresh chat for a conversation with history and never sends it");
+            bridge.Run(Intent.Hide);
+        }
+        finally
+        {
+            chatSettings.AlwaysStartNewChat = originalNew;
+            picker.Cancel = false;
+        }
         bridge.Manager.CreateChat(false);
     }
 }

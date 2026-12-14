@@ -67,6 +67,15 @@ internal sealed partial class ChatSession
         if (_host.IsVisible && _tracker.Capture == CaptureKind.None) QueueReveal(false);
     }
 
+    private void TrayReveal()
+    {
+        // The tray's resume action and Dock activation use ShowWindowMessage instead of
+        // ActivateChatSessionMessage. They share the presentation rule, never the new-chat policy.
+        if (_internal || _disposed) return;
+        _activationUntil = Environment.TickCount64 + 2000;
+        QueueReveal(true);
+    }
+
     private void QueueReveal(bool explicitReveal)
     {
         if (_internal || _disposed || _capturePrepared || _tracker.Capture != CaptureKind.None) return;
