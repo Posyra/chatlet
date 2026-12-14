@@ -12,6 +12,7 @@ using Everywhere.Views;
 using Microsoft.Extensions.DependencyInjection;
 using Posyra.Chatlet.Core;
 using Posyra.Chatlet.Services;
+using Posyra.Chatlet.Ui;
 using Posyra.Chatlet.Views;
 using static Posyra.Chatlet.Proof.Tools;
 
@@ -36,6 +37,24 @@ internal static class StageChecks
 
     public static async Task RunAsync(IModTestContext host, string output, Action<bool, string> check)
     {
+        var sample = new Window { WindowDecorations = WindowDecorations.None };
+        try
+        {
+            var stage = new FloatingStage(sample);
+            var control = new Border();
+            stage.Bind(control,null);
+            var screen = new Desktop(new(0,0,1366,768),1);
+            var small = new SurfaceFrame(new(322,400),new(386,220),19,1,0);
+            stage.Place(screen, small);
+            sample.Show();
+            stage.To(screen, small with { Position = new(322,300), Size = new(386,320) },MotionChoice.Full, 280);
+            bool InFrame() => Math.Abs(control.Height + Canvas.GetTop(control) + 2 - stage.Painted.Size.Height) < .1;
+            var aligned = InFrame();
+            for (var i=0;i<10;i++) { await Pump(host,1); aligned &= InFrame() && control.Width == 384; }
+            stage.Finish();
+            check(aligned && InFrame() && control.Height == 318, "the composer follows every frame of a growing answer without changing text width");
+        }
+        finally { sample.Close(); }
         var native = host.Services.GetRequiredService<ChatWindow>();
         var s = new ChatletSettings { Motion = MotionChoice.Full, Duration = 184, ManualAnchor = AnchorChoice.Center, HasHoverPeek = true };
         var fired = new List<Intent>();

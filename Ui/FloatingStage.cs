@@ -83,7 +83,12 @@ internal sealed class FloatingStage
         {
             if (_bubble is not null) Layers.Children.Remove(_bubble);
             _bubble = bubble;
-            if (bubble is not null) { bubble.RenderTransform = _bubbleZoom; Layers.Children.Add(bubble); }
+            if (bubble is not null)
+            {
+                bubble.RenderTransformOrigin = RelativePoint.TopLeft;
+                bubble.RenderTransform = _bubbleZoom;
+                Layers.Children.Add(bubble);
+            }
         }
         if (pill != _pill)
         {
@@ -174,7 +179,22 @@ internal sealed class FloatingStage
         if (_bubble is not null)
         {
             _bubble.Opacity = Math.Clamp(1 - folded * 2.3, 0, 1);
-            _bubbleZoom.ScaleX = _bubbleZoom.ScaleY = 1 - folded * .095;
+            var width = Math.Max(1, frame.Size.Width - 2);
+            var height = Math.Max(1, frame.Size.Height - 2);
+            var top = 0d;
+            var scale = 1 - folded * .095;
+            if (folded == 0 && Target.Fold == 0 && Math.Abs(width - _bubble.Width) < .01)
+            {
+                // While streaming, only the viewport changes height. Keep the bottom input
+                // in frame instead of clipping the composer against the previous window size.
+                var floor = Math.Min(155, Math.Max(1, Target.Size.Height - 2));
+                _bubble.Height = Math.Max(floor, height);
+                top = Math.Min(0, height - _bubble.Height);
+            }
+            else if (folded == 0 && _bubble.Width > 0 && _bubble.Height > 0)
+                scale = Math.Clamp(Math.Min(width / _bubble.Width, height / _bubble.Height), .90, 1);
+            Canvas.SetTop(_bubble, top);
+            _bubbleZoom.ScaleX = _bubbleZoom.ScaleY = scale;
             _bubble.IsHitTestVisible = Target.Fold == 0;
         }
         if (_pill is not null)
