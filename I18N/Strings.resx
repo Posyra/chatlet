@@ -47,6 +47,8 @@
   <data name="Chatlet_PaletteChoice_Peach" xml:space="preserve"><value>Peach</value></data>
   <data name="Chatlet_PaletteChoice_Amber" xml:space="preserve"><value>Amber</value></data>
   <data name="Chatlet_PaletteChoice_Slate" xml:space="preserve"><value>Slate</value></data>
+  <data name="Chatlet_DensityChoice_Compact" xml:space="preserve"><value>Compact</value></data>
+  <data name="Chatlet_DensityChoice_Comfort" xml:space="preserve"><value>Comfortable</value></data>
   <data name="Chatlet_CapsuleChoice_Status" xml:space="preserve"><value>Status only</value></data>
   <data name="Chatlet_CapsuleChoice_Topic" xml:space="preserve"><value>Title and status</value></data>
   <data name="Chatlet_CapsuleChoice_Orb" xml:space="preserve"><value>Icon only</value></data>
@@ -111,6 +113,7 @@
   <data name="Chatlet_Group_Appearance" xml:space="preserve"><value>Appearance and motion</value></data>
   <data name="Chatlet_Theme" xml:space="preserve"><value>Theme</value></data>
   <data name="Chatlet_Palette" xml:space="preserve"><value>Accent</value></data>
+  <data name="Chatlet_Density" xml:space="preserve"><value>Layout density</value></data>
   <data name="Chatlet_BubbleWidth" xml:space="preserve"><value>Bubble width</value></data>
   <data name="Chatlet_BubbleHeight" xml:space="preserve"><value>Expanded height</value></data>
   <data name="Chatlet_IsAutoHeight" xml:space="preserve"><value>Shorten for small conversations</value></data>

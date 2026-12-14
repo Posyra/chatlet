@@ -72,6 +72,12 @@ public enum PaletteChoice
     [DynamicLocaleKey(LocaleKey.Chatlet_PaletteChoice_Slate)] Slate,
 }
 
+public enum DensityChoice
+{
+    [DynamicLocaleKey(LocaleKey.Chatlet_DensityChoice_Compact)] Compact,
+    [DynamicLocaleKey(LocaleKey.Chatlet_DensityChoice_Comfort)] Comfort,
+}
+
 public enum CapsuleChoice
 {
     [DynamicLocaleKey(LocaleKey.Chatlet_CapsuleChoice_Status)] Status,
@@ -238,7 +244,7 @@ public sealed partial class ChatletSettings : ObservableObject
 
     [DynamicLocaleKey(LocaleKey.Chatlet_CapsuleWidth)]
     [SettingsIntegerItem(Group = LocaleKey.Chatlet_Group_Capsule, Min = 138, Max = 360)]
-    public int CapsuleWidth { get; set => SetProperty(ref field, Math.Clamp(value, 138, 360)); } = 184;
+    public int CapsuleWidth { get; set => SetProperty(ref field, Math.Clamp(value, 138, 360)); } = 164;
 
     [DynamicLocaleKey(LocaleKey.Chatlet_CapsuleOpacity)]
     [SettingsIntegerItem(Group = LocaleKey.Chatlet_Group_Capsule, Min = 35, Max = 100)]
@@ -264,13 +270,17 @@ public sealed partial class ChatletSettings : ObservableObject
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Appearance)]
     public PaletteChoice Palette { get; set => SetProperty(ref field, Enum.IsDefined(value) ? value : PaletteChoice.Mint); } = PaletteChoice.Mint;
 
+    [DynamicLocaleKey(LocaleKey.Chatlet_Density)]
+    [SettingsItem(Group = LocaleKey.Chatlet_Group_Appearance)]
+    public DensityChoice Density { get; set => SetProperty(ref field, Enum.IsDefined(value) ? value : DensityChoice.Compact); } = DensityChoice.Compact;
+
     [DynamicLocaleKey(LocaleKey.Chatlet_BubbleWidth)]
     [SettingsIntegerItem(Group = LocaleKey.Chatlet_Group_Appearance, Min = 320, Max = 880)]
-    public int BubbleWidth { get; set => SetProperty(ref field, Math.Clamp(value, 320, 880)); } = 410;
+    public int BubbleWidth { get; set => SetProperty(ref field, Math.Clamp(value, 320, 880)); } = 386;
 
     [DynamicLocaleKey(LocaleKey.Chatlet_BubbleHeight)]
     [SettingsIntegerItem(Group = LocaleKey.Chatlet_Group_Appearance, Min = 278, Max = 1050)]
-    public int BubbleHeight { get; set => SetProperty(ref field, Math.Clamp(value, 278, 1050)); } = 484;
+    public int BubbleHeight { get; set => SetProperty(ref field, Math.Clamp(value, 278, 1050)); } = 432;
 
     [DynamicLocaleKey(LocaleKey.Chatlet_IsAutoHeight, LocaleKey.Chatlet_IsAutoHeight_Help)]
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Appearance)]
@@ -278,7 +288,7 @@ public sealed partial class ChatletSettings : ObservableObject
 
     [DynamicLocaleKey(LocaleKey.Chatlet_CornerRadius)]
     [SettingsIntegerItem(Group = LocaleKey.Chatlet_Group_Appearance, Min = 6, Max = 36)]
-    public int CornerRadius { get; set => SetProperty(ref field, Math.Clamp(value, 6, 36)); } = 22;
+    public int CornerRadius { get; set => SetProperty(ref field, Math.Clamp(value, 6, 36)); } = 19;
 
     [DynamicLocaleKey(LocaleKey.Chatlet_BubbleOpacity)]
     [SettingsIntegerItem(Group = LocaleKey.Chatlet_Group_Appearance, Min = 65, Max = 100)]
@@ -286,7 +296,7 @@ public sealed partial class ChatletSettings : ObservableObject
 
     [DynamicLocaleKey(LocaleKey.Chatlet_TextSize)]
     [SettingsIntegerItem(Group = LocaleKey.Chatlet_Group_Appearance, Min = 12, Max = 22)]
-    public int TextSize { get; set => SetProperty(ref field, Math.Clamp(value, 12, 22)); } = 15;
+    public int TextSize { get; set => SetProperty(ref field, Math.Clamp(value, 12, 22)); } = 14;
 
     [DynamicLocaleKey(LocaleKey.Chatlet_HasShadow)]
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Appearance)]
@@ -397,6 +407,7 @@ public sealed partial class ChatletSettings : ObservableObject
 [JsonSerializable(typeof(MotionChoice))]
 [JsonSerializable(typeof(ThemeChoice))]
 [JsonSerializable(typeof(PaletteChoice))]
+[JsonSerializable(typeof(DensityChoice))]
 [JsonSerializable(typeof(CapsuleChoice))]
 [JsonSerializable(typeof(EnterChoice))]
 [JsonSerializable(typeof(DoubleAction))]

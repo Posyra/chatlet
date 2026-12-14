@@ -1,0 +1,86 @@
+using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Interactivity;
+using Avalonia.VisualTree;
+using CommunityToolkit.Mvvm.Messaging;
+using Everywhere.Chat;
+using Everywhere.Messages;
+using Everywhere.ViewModels;
+using Everywhere.Views;
+using Posyra.Chatlet.Core;
+using static Posyra.Chatlet.Core.Tr;
+
+namespace Posyra.Chatlet.Services;
+
+internal enum Intent { Full, Fold, Expand, Hide, History, Insights, Settings, Screenshot, Pick, File, New, Temporary, Framelet, Reset }
+
+/// <summary>Thin command boundary. The host owns navigation, approval, message admission, edits, attachments and model selection.</summary>
+internal sealed class ChatBridge(ChatWindow host, ChatletSettings settings, Func<string, bool> isAvailable, Action<Intent> run)
+{
+    public const string InsightsId = "posyra.context-insight";
+    public const string FrameletId = "posyra.framelet";
+    public ChatWindow Host => host;
+    public ChatletSettings Settings => settings;
+    public ChatWindowViewModel Model => host.ViewModel;
+    public IChatContextManager Manager => Model.ChatContextManager;
+    public RootChatContext Current => Manager.Current;
+    public bool HasFramelet => isAvailable(FrameletId);
+    public bool HasInsights => isAvailable(InsightsId);
+    public bool HasRequest => Current.UserInterfaceBroker.ChatPluginUserInterfaceItems.Count > 0;
+    public bool NeedsFull => Model.EditingMessageNode is not null || Current.Input.Edit is not null || Model.TextSearch.IsOpen ||
+        Current.Data.Metadata.IsArchived || Model.IsPickingFiles || Current.Data.IsDisposed || HasRequest;
+    public string Topic => settings.ShowTopic && !string.IsNullOrWhiteSpace(Current.Data.Metadata.Topic) ? Current.Data.Metadata.Topic :
+        Current.Data.Metadata.IsTemporary ? Of("临时对话", "Temporary chat") : Title;
+    public string Status => HasRequest ? Of("等你确认", "Needs you") : Current.IsBusy ? Of("正在回复", "Responding") :
+        Current.Input.HasContent ? Of("有草稿", "Draft ready") : Current.Data.HasHistory ? Of("继续对话", "Resume chat") : Of("开始对话", "Start a chat");
+
+    public void Run(Intent intent) => run(intent);
+
+    public bool TryAppend(string message, bool quote = false)
+    {
+        if (Current.Input.Edit is not null || Current.Data.IsDisposed || Manager.CaptureNavigationSnapshot().WasSwitching) return false;
+        if (FollowUp.Append(Model.ChatInputAreaText, message, quote) is not { } result) return false;
+        Model.ChatInputAreaText = result;
+        return true;
+    }
+
+    public static bool Execute(ICommand? command, object? value = null)
+    {
+        if (command?.CanExecute(value) != true) return false;
+        command.Execute(value);
+        return true;
+    }
+
+    public void Submit(bool alternate = false)
+    {
+        if (NeedsFull || Manager.CaptureNavigationSnapshot().WasSwitching) { Run(Intent.Full); return; }
+        if (alternate)
+        {
+            Execute(Model.SendMessageOppositeModeCommand, Model.ChatInputAreaText);
+            return;
+        }
+        // Keep a reversible local command installed by Context Insight local. Never guess a
+        // command from the text when its owner has not mounted a matching handler.
+        var native = host.FindControl<ChatInputArea>("ChatInputArea");
+        if (native?.Command is { } command && !ReferenceEquals(command, Model.SendMessageCommand))
+        {
+            if (native.Text == Model.ChatInputAreaText) Execute(command, native.Text);
+            Run(Intent.Full);
+            return;
+        }
+        Execute(Model.PrimaryComposerActionCommand);
+    }
+
+    public bool OpenInsights()
+    {
+        if (!HasInsights) return false;
+        var button = host.GetVisualDescendants().OfType<ToggleButton>().FirstOrDefault(b => b.Name == "ContextInsightOpen");
+        if (button is not { IsEffectivelyVisible: true, IsEffectivelyEnabled: true }) return false;
+        if (button.IsChecked != true) button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        return true;
+    }
+
+    public static void Navigate(string route) => WeakReferenceMessenger.Default.Send<ApplicationMessage>(
+        new ShowWindowMessage(ShowWindowMessage.MainWindow, route));
+}

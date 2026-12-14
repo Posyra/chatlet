@@ -47,6 +47,8 @@
   <data name="Chatlet_PaletteChoice_Peach" xml:space="preserve"><value>蜜桃粉</value></data>
   <data name="Chatlet_PaletteChoice_Amber" xml:space="preserve"><value>琥珀金</value></data>
   <data name="Chatlet_PaletteChoice_Slate" xml:space="preserve"><value>石墨灰</value></data>
+  <data name="Chatlet_DensityChoice_Compact" xml:space="preserve"><value>紧凑</value></data>
+  <data name="Chatlet_DensityChoice_Comfort" xml:space="preserve"><value>宽松</value></data>
   <data name="Chatlet_CapsuleChoice_Status" xml:space="preserve"><value>仅显示状态</value></data>
   <data name="Chatlet_CapsuleChoice_Topic" xml:space="preserve"><value>对话标题与状态</value></data>
   <data name="Chatlet_CapsuleChoice_Orb" xml:space="preserve"><value>仅显示图标</value></data>
@@ -111,6 +113,7 @@
   <data name="Chatlet_Group_Appearance" xml:space="preserve"><value>外观与动效</value></data>
   <data name="Chatlet_Theme" xml:space="preserve"><value>主题</value></data>
   <data name="Chatlet_Palette" xml:space="preserve"><value>强调色</value></data>
+  <data name="Chatlet_Density" xml:space="preserve"><value>布局密度</value></data>
   <data name="Chatlet_BubbleWidth" xml:space="preserve"><value>气泡宽度</value></data>
   <data name="Chatlet_BubbleHeight" xml:space="preserve"><value>气泡展开高度</value></data>
   <data name="Chatlet_IsAutoHeight" xml:space="preserve"><value>内容少时自动缩短</value></data>
