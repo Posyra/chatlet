@@ -1,0 +1,11 @@
+Chatlet for Everywhere
+Copyright 2026 Posyra
+
+Chatlet adapts the release automation, gallery, UI helpers, placement utilities,
+settings registration and isolated tests from Posyra's Apache-2.0 projects
+Framelet (https://github.com/Posyra/framelet) and Context Insight
+(https://github.com/Posyra/context-insight). The adaptations support a
+movable chat surface, scene routing, offline previews and package verification.
+
+Everywhere and its official brand assets belong to their respective owners.
+Chatlet is an independent mod. Its speech balloon icon is original artwork.
