@@ -26,6 +26,8 @@ internal sealed class Capsule : Border, IDisposable
     private readonly Button _close;
     private readonly Grid _bar;
     private readonly Image _mark;
+    private readonly Border _badge;
+    private readonly StackPanel _body;
     private bool _unread;
     private bool _wasBusy;
     private Guid _context;
@@ -46,8 +48,13 @@ internal sealed class Capsule : Border, IDisposable
         _bar = Columns("Auto,*,Auto,Auto", 5, _mark, _label, _signal, _close);
         _bar.Height = 34;
         _bar.VerticalAlignment = VerticalAlignment.Center;
-        Grip = new Border { Background = Brushes.Transparent, Child = Col(2, _bar, _peek), Cursor = new Cursor(StandardCursorType.Hand) }.Named("CapsuleGrip");
-        Child = Grip;
+        _body = Col(2, _bar, _peek);
+        _body.VerticalAlignment = VerticalAlignment.Center;
+        Grip = new Border { Background = Brushes.Transparent, Child = _body, Cursor = new Cursor(StandardCursorType.Hand) }.Named("CapsuleGrip");
+        _badge = new Border { Width=11, Height=11, CornerRadius=new CornerRadius(6), IsHitTestVisible=false,
+            BorderBrush=kit.Paper, BorderThickness=new Thickness(2), Margin=new Thickness(0,0,6,6),
+            HorizontalAlignment=HorizontalAlignment.Right, VerticalAlignment=VerticalAlignment.Bottom }.Named("CapsuleBadge");
+        Child = new Panel { Children = { Grip, _badge } };
         VerticalAlignment = VerticalAlignment.Center;
         HorizontalAlignment = HorizontalAlignment.Stretch;
         Focusable = true;
@@ -60,24 +67,31 @@ internal sealed class Capsule : Border, IDisposable
         var current = _bridge.Current;
         var settings = _bridge.Settings;
         if (_context != current.Data.Metadata.Id) { _context = current.Data.Metadata.Id; _wasBusy = false; _unread = false; }
-        if (current.IsBusy) _unread = false;
+        if (current.IsBusy || !settings.HasCompletionCue) _unread = false;
         else if (_wasBusy && settings.HasCompletionCue) _unread = true;
         _wasBusy = current.IsBusy;
         if (!CanPeek && IsPeeking) SetPeek(false);
         var orb = settings.CapsuleStyle == CapsuleChoice.Orb && !IsPeeking;
         var showTitle = settings.CapsuleStyle == CapsuleChoice.Topic && !current.Data.Metadata.IsTemporary;
-        var text = _bridge.HasRequest ? _bridge.Status : _unread ? Of("回复就绪", "Reply ready") : showTitle ? _bridge.Topic : _bridge.Status;
+        var small = !IsPeeking && settings.CapsuleWidth < 158;
+        var text = _bridge.HasRequest ? (small ? Of("确认", "Check") : Of("等你确认", "Review")) :
+            _unread ? (small ? Of("已完成", "Ready") : Of("回复就绪", "Ready")) :
+            showTitle ? _bridge.Topic : current.IsBusy ? (small ? Of("回复中", "Busy") : Of("正在回复", "Replying")) :
+            current.Input.HasContent ? Of("有草稿", "Draft") : current.Data.HasHistory ? Of("继续对话", "Resume") : Of("开始对话", "New chat");
         _label.Text = orb ? null : text;
         _label.Foreground = _unread || _bridge.HasRequest ? _kit.Accent : _kit.Ink;
         _label.IsVisible = _close.IsVisible = !orb;
         _signal.IsVisible = !orb && (current.IsBusy || _unread || _bridge.HasRequest);
         _signal.Update(current.IsBusy, _bridge.HasRequest, settings.HasActivityMotion);
+        _badge.IsVisible = orb && (current.IsBusy || _unread || _bridge.HasRequest);
+        _badge.Background = _bridge.HasRequest ? _kit.Peach.Solid : _unread ? _kit.Solid : _kit.Sky.Solid;
+        _body.VerticalAlignment = IsPeeking ? VerticalAlignment.Top : VerticalAlignment.Center;
         _bar.ColumnSpacing = orb ? 0 : 4;
         _bar.HorizontalAlignment = orb ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
         _mark.Width = _mark.Height = orb ? 28 : 23;
         Padding = orb ? default : new Thickness(8, 0, 6, 0);
         _peek.IsVisible = IsPeeking;
-        AutomationProperties.SetName(this, Of("继续对话", "Resume conversation") + " · " + _bridge.Status);
+        AutomationProperties.SetName(this, Of("继续对话", "Resume conversation") + " · " + (_unread ? Of("回复就绪", "Reply ready") : _bridge.Status));
     }
 
     public bool SetPeek(bool show)

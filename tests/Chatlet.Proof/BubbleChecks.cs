@@ -112,6 +112,17 @@ internal static class BubbleChecks
                 check(!capsule.CanPeek && !capsule.SetPeek(true) && Find<TextBlock>(capsule,"CapsuleLabel")?.Text != root.Data.Metadata.Topic,
                     "private conversations do not expose the topic or reply on hover");
                 Save(surface,output,"capsule-" + theme,2);
+                s.CapsuleWidth = 138;
+                win.Width = s.CapsuleWidth;
+                capsule.Refresh();
+                await Pump(host);
+                check(Find<TextBlock>(capsule, "CapsuleLabel")!.TextLayout.TextLines.All(line => !line.HasCollapsed), "a minimum-width status fits the capsule");
+                s.CapsuleStyle = CapsuleChoice.Orb;
+                win.Width = win.Height = 46;
+                capsule.Refresh();
+                await Pump(host);
+                check(Find<Button>(capsule, "CapsuleHide")?.IsVisible == false && Find<TextBlock>(capsule, "CapsuleLabel")!.Text is null,
+                    "the orb hides its title and leaves the entire surface available for dragging");
                 surface.Child = null;
             }
             finally { win.Close(); await bubble.Completion; }

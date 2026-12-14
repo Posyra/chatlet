@@ -90,12 +90,14 @@ internal sealed class Gallery(IModTestContext host, string output, Action<bool,s
                 Click(Shell,B("Fold"));
                 await Settle();
                 check(Find<Control>(Shell,"Capsule")?.IsVisible == true && Current.IsBusy, "the capsule captures the ongoing second answer");
+                CheckCapsule();
                 Capture("responding", 495, 194, 2, extra: true);
             }
             finally { _model.Hold = false; }
             await Wait(host, () => !Current.IsBusy, "second answer", 16000);
             await Settle();
-            check(Find<TextBlock>(Shell,"CapsuleLabel")?.Text == Of("回复就绪", "Reply ready"), "the real completion cue is visible");
+            check(Find<TextBlock>(Shell,"CapsuleLabel")?.Text == Of("回复就绪", "Ready"), "the real completion cue is visible");
+            CheckCapsule();
             Capture("capsule", 495, 278, 2);
             Click(Shell,Find<Control>(Shell,"CapsuleGrip")!);
             await Settle(35);
@@ -148,6 +150,12 @@ internal sealed class Gallery(IModTestContext host, string output, Action<bool,s
             TurnContent.Read(Current.Data.SelectedTurns[^1]).Attachments.FirstOrDefault() is FileAttachment { Image: not null },
             "the vision screenshot shows Framelet’s real image preview and answer");
         Capture("vision", 848, 524, 1.5);
+    }
+
+    private void CheckCapsule()
+    {
+        var label = Find<TextBlock>(Shell,"CapsuleLabel")!;
+        check(!label.TextLayout.TextLines.Any(line => line.HasCollapsed), "the capsule status is readable without ellipsis");
     }
 
     private async Task Configure(Control page, params string[] items)
