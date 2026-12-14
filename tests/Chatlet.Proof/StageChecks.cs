@@ -1,5 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Media.Imaging;
+using System.Runtime.InteropServices;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -17,6 +19,21 @@ namespace Posyra.Chatlet.Proof;
 
 internal static class StageChecks
 {
+    private static bool ClearGutter(Control control, double scale)
+    {
+        var size = PixelSize.FromSize(control.Bounds.Size, scale);
+        using var bitmap = new RenderTargetBitmap(size,new Vector(96*scale,96*scale));
+        bitmap.Render(control);
+        var pixels = new byte[size.Width*size.Height*4];
+        var buffer = GCHandle.Alloc(pixels, GCHandleType.Pinned);
+        try { bitmap.CopyPixels(new PixelRect(size),buffer.AddrOfPinnedObject(),pixels.Length,size.Width*4); }
+        finally { buffer.Free(); }
+        int Alpha(int x,int y) => pixels[(x + y*size.Width)*4+3];
+        return Enumerable.Range(0,size.Width).All(x => Alpha(x,0) < 3 && Alpha(x,size.Height-1) < 3) &&
+               Enumerable.Range(0,size.Height).All(y => Alpha(0,y) < 3 && Alpha(size.Width-1,y) < 3) &&
+               Alpha(size.Width/2,size.Height/2) > 220 && Alpha(size.Width/2,size.Height-(int)(scale*10)) is > 3 and < 150;
+    }
+
     public static async Task RunAsync(IModTestContext host, string output, Action<bool, string> check)
     {
         var native = host.Services.GetRequiredService<ChatWindow>();
@@ -49,6 +66,8 @@ internal static class StageChecks
         check(expanded.Height > minimal.Height + 90 && expanded.Height < s.BubbleHeight + 26,
             $"one short answer fits without unused blank space ({expanded})");
         Save((Control)floating.Content!, output, "stage", 2);
+        foreach (var scale in new[] { 1d, 1.5, 2 })
+            check(ClearGutter((Control)floating.Content!,scale), $"soft shadow reaches fully transparent edges at {scale:P0}");
         var grip = Find<Control>(floating, "Grip")!;
         var old = floating.Position;
         var p = grip.TranslatePoint(new Point(32, 22), floating)!.Value;

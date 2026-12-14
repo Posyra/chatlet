@@ -48,7 +48,7 @@ internal sealed class FloatingStage
     private readonly FrameClock _clock;
     private readonly Canvas _canvas = new();
     private readonly Border _paper;
-    private readonly Border _shadow = new() { IsHitTestVisible = false };
+    private readonly PaperShadow _shadow = new() { IsHitTestVisible = false };
     private readonly TranslateTransform _offset = new();
     private readonly Panel _sheet;
     private readonly ScaleTransform _bubbleZoom = new();
@@ -73,10 +73,8 @@ internal sealed class FloatingStage
         _padding = shadow ? 13 : 0;
         _paper.Background = kit.Paper;
         _paper.BorderBrush = kit.IsDark ? Kit.Brush("#4B5059") : Kit.Brush("#D7DFE5");
-        _shadow.Background = kit.Paper;
         _shadow.IsVisible = shadow;
-        _shadow.BoxShadow = shadow ? BoxShadows.Parse(kit.IsDark
-            ? "0 4 15 -2 #60030710, 0 1 4 0 #46060C14" : "0 5 15 -3 #36203950, 0 1 5 0 #1C314355") : default;
+        if (shadow) _shadow.Style(kit.IsDark);
     }
 
     public void Bind(Control? bubble, Control? pill)
@@ -170,7 +168,8 @@ internal sealed class FloatingStage
         _sheet.Width = frame.Size.Width;
         _sheet.Height = frame.Size.Height;
         _sheet.Opacity = frame.Alpha;
-        _shadow.CornerRadius = _paper.CornerRadius = new CornerRadius(frame.Radius);
+        _shadow.Round(frame.Radius);
+        _paper.CornerRadius = new CornerRadius(frame.Radius);
         var folded = frame.Fold;
         if (_bubble is not null)
         {
