@@ -1,3 +1,6 @@
+using Microsoft.Extensions.DependencyInjection;
+using Everywhere.Interop;
+using Everywhere.Harness;
 using Avalonia;
 using Avalonia.Threading;
 using Everywhere.I18N;
@@ -30,6 +33,7 @@ try
     var zip = Path.GetFullPath(Environment.GetEnvironmentVariable("CHATLET_PROOF_PACKAGE") ??
         $"bin/Release/net11.0/{PackageChecks.ModId}-{version}.zip");
     if (args.Contains("--integration") || args.Contains("--bundle")) PackageChecks.Run(zip, version, Check);
+    await using var desktop = new OfflineDesktop();
     await ModTestHost.RunAsync(async host =>
     {
         Check(Dispatcher.UIThread.CheckAccess(), "isolated Everywhere UI thread");
@@ -43,7 +47,13 @@ try
         Check(prefs.BubbleWidth == 320 && prefs.BubbleHeight == 1050 && prefs.Motion == MotionChoice.System && prefs.TurnCount == 1,
             "externally edited values stay in range");
         if (args.Contains("--integration")) await HostChecks.RunAsync(host, zip, output, Check);
-    }, new ModTestHostOptions { ShouldAutoLoadStagedMods = false, IsOnlyDevMods = true });
+    }, new ModTestHostOptions
+    {
+        ShouldAutoLoadStagedMods = false, IsOnlyDevMods = true,
+        ConfigureServices = services => services.AddSingleton<IModelSessionFactory, OfflineModel>()
+            .AddSingleton<IScreenSelectionService, VirtualPicker>().AddSingleton<IWindowHelper, VirtualWindows>()
+            .AddSingleton(_ => desktop.CreateVisualService())
+    });
     if (args.Contains("--bundle")) await BundleChecks.RunAsync(zip, Check);
 }
 finally

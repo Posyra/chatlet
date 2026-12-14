@@ -1,0 +1,359 @@
+using System.ComponentModel;
+using System.Runtime.Loader;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Controls.Chrome;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using CommunityToolkit.Mvvm.Messaging;
+using Everywhere.Interop;
+using Everywhere.Messages;
+using Everywhere.Modding.DevHost;
+using Everywhere.Views;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Posyra.Chatlet.Core;
+using Posyra.Chatlet.Platform;
+using Posyra.Chatlet.Ui;
+using Posyra.Chatlet.Views;
+using static Posyra.Chatlet.Core.Tr;
+
+namespace Posyra.Chatlet.Services;
+
+/// <summary>One controller per activation. Manual presentation requests always supersede deferred automatic reveals.</summary>
+internal sealed partial class ChatSession : IDisposable
+{
+    public ChatBridge Bridge { get; }
+    public Shortcuts Keys { get; }
+    public Task Completion { get; private set; } = Task.CompletedTask;
+    public event Action? Changed;
+    private readonly ChatWindow _host;
+    private readonly ChatletSettings _s;
+    private readonly IWindowHelper _windows;
+    private readonly ILogger _logger;
+    private readonly SceneTracker _tracker;
+    private readonly HostTransition _transition;
+    private readonly bool _isolated;
+    private Button? _button;
+    private StackPanel? _tools;
+    private FloatingChat? _shell;
+    private bool _disposed, _internal, _queued, _explicit, _updatePosted, _styleDirty;
+    private long _activationUntil;
+    private int _revision;
+    private ViewChoice? _suspended;
+    private bool? _pinAtHide;
+    private bool _capturePrepared, _captureSuppressed, _filePicker, _returning;
+
+    public ChatSession(IServiceProvider services, ChatletSettings settings, Func<string, bool> available, ILogger logger)
+    {
+        _host = services.GetRequiredService<ChatWindow>();
+        _s = settings;
+        _logger = logger;
+        _windows = services.GetRequiredService<IWindowHelper>();
+        _isolated = services.GetService<ModDevHostRuntimeOptions>() is { IsDevHost: true } or { IsHeadless: true } ||
+            Application.Current?.ApplicationLifetime is not Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime;
+        _transition = new HostTransition(_host);
+        Bridge = new ChatBridge(_host, settings, available, Run);
+        _tracker = new SceneTracker(Bridge);
+        _tracker.Changed += ChatChanged;
+        _tracker.Added += Added;
+        _tracker.CaptureStarted += CaptureStarted;
+        _tracker.CaptureEnded += CaptureEnded;
+        Keys = new Shortcuts(services, settings, Global);
+        Keys.Changed += Notify;
+    }
+
+    public void Start()
+    {
+        _host.Opened += Opened;
+        _host.Loaded += Loaded;
+        _host.PropertyChanged += Visibility;
+        _host.AddHandler(InputElement.KeyDownEvent, HostKeyDown, RoutingStrategies.Tunnel);
+        _s.PropertyChanged += SettingsChanged;
+        if (Application.Current is { } app) app.ActualThemeVariantChanged += ThemeChanged;
+        WeakReferenceMessenger.Default.Register<ChatSession, CloakChatWindowMessage>(this,
+            static (session, e) => session.OnUi(() => session.Cloaked(e.IsCloaked)));
+        WeakReferenceMessenger.Default.Register<ChatSession, ActivateChatSessionMessage>(this,
+            static (session, _) => session.OnUi(session.Activation));
+        WeakReferenceMessenger.Default.Register<ChatSession, ApplicationMessage>(this, static (session, message) =>
+        {
+            if (message is ShowWindowMessage { Name: ShowWindowMessage.ChatWindow }) session.OnUi(() => session.QueueReveal(true));
+        });
+        Mount();
+    }
+
+    private void OnUi(Action action)
+    {
+        if (_disposed) return;
+        if (Dispatcher.UIThread.CheckAccess()) action();
+        else Dispatcher.UIThread.Post(() => { if (!_disposed) action(); });
+    }
+
+    private void Opened(object? sender, EventArgs args) => Mount();
+    private void Loaded(object? sender, RoutedEventArgs args) => Mount();
+    private void Notify() => Changed?.Invoke();
+    private void ButtonPressed(object? sender, RoutedEventArgs args) => Run(Intent.Expand);
+
+    private void Mount()
+    {
+        if (_disposed) return;
+        var tools = _host.FindControl<ToggleButton>("HistoryButton")?.Parent?.Parent as StackPanel;
+        if (_button is not null && _tools == tools && _s.HasTitleButton && _button.Parent == tools) return;
+        Unmount();
+        if (!_s.HasTitleButton || tools is null) return;
+        var button = new Button { Name = "ChatletOpen", Padding = default, Content = Brand.Mark(20),
+            FlowDirection = Avalonia.Media.FlowDirection.LeftToRight, Focusable = false, Width = 28, Height = 28 };
+        button.Classes.Add("TitleBar");
+        AutomationProperties.SetName(button, Of("切换至浮语气泡", "Switch to Chatlet"));
+        WindowDecorationProperties.SetElementRole(button, WindowDecorationsElementRole.User);
+        HintTip.Set(button, Of("切换至气泡", "Switch to bubble") + (Shortcuts.Parse(_s.ToggleKey) is { } key ? $"  {key}" : ""));
+        button.Click += ButtonPressed;
+        _tools = tools;
+        _button = button;
+        var first = _host.FindControl<Control>("TemporaryChatButton");
+        tools.Children.Insert(first is null ? 0 : Math.Max(0, tools.Children.IndexOf(first)), button);
+    }
+
+    private void Unmount()
+    {
+        if (_button is null) return;
+        _button.Click -= ButtonPressed;
+        HintTip.Set(_button, null);
+        _tools?.Children.Remove(_button);
+        _button.Content = null;
+        _button = null;
+        _tools = null;
+    }
+
+    private void HostKeyDown(object? sender, KeyEventArgs args)
+    {
+        if (_disposed || args.Handled || !_host.IsVisible || _host.FindControl<ChatInputArea>("ChatInputArea")?.GetVisualDescendants()
+            .OfType<ChatTextEditor>().Any(text => text.IsComposing) == true) return;
+        if (Shortcuts.Match(args, _s.ToggleKey)) Run(Intent.Expand);
+        else if (Shortcuts.Match(args, _s.FoldKey)) Run(Intent.Fold);
+        else return;
+        args.Handled = true;
+    }
+
+    private void Global()
+    {
+        if (_disposed || _shell?.IsComposing == true) return;
+        Run(_shell is { IsOpen: true, Mode: ViewChoice.Bubble, IsActive: true } ? Intent.Fold : Intent.Expand);
+    }
+
+    private void SettingsChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        var name = args.PropertyName;
+        if (name is nameof(_s.SavedPosition) or nameof(_s.ManualView)) return;
+        OnUi(() =>
+        {
+            if (name == nameof(_s.ShouldRememberPosition) && !_s.ShouldRememberPosition) _s.SavedPosition = string.Empty;
+            if (name is nameof(_s.ToggleKey) or nameof(_s.FoldKey) or nameof(_s.GlobalKey)) Keys.Schedule();
+            if (name is nameof(_s.HasTitleButton) or nameof(_s.ToggleKey)) { Unmount(); Mount(); }
+            if (name is nameof(_s.Theme) or nameof(_s.Motion) or nameof(_s.Palette) or nameof(_s.TextSize) or nameof(_s.Density) or
+                nameof(_s.HasMessageMotion) or nameof(_s.HasAttachmentMenu) or nameof(_s.HasAssistantPicker) or nameof(_s.HasTurnActions) or
+                nameof(_s.HasQuickPrompts) or nameof(_s.HasShadow) or nameof(_s.ShowUserText)) _styleDirty = true;
+            QueueUpdate();
+        });
+    }
+
+    private void ThemeChanged(object? sender, EventArgs e) { _styleDirty = true; QueueUpdate(); }
+
+    private void QueueUpdate()
+    {
+        if (_disposed || _updatePosted) return;
+        _updatePosted = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            _updatePosted = false;
+            if (_disposed) return;
+            if (_styleDirty) _shell?.Rebuild();
+            _styleDirty = false;
+            _shell?.UpdateSettings();
+            Notify();
+        }, DispatcherPriority.Background);
+    }
+
+    public void Relocalize()
+    {
+        if (_disposed) return;
+        Unmount(); Mount();
+        Keys.Schedule();
+        _styleDirty = true;
+        QueueUpdate();
+    }
+
+    private void ChatChanged()
+    {
+        if (_disposed || _shell?.IsOpen != true) return;
+        if (Bridge.Current.Input.Edit is not null || Bridge.Current.Data.Metadata.IsArchived ||
+            Bridge.HasRequest && _s.ShouldRevealRequests && _shell.Mode == ViewChoice.Bubble && !_shell.IsComposing)
+        {
+            Native(false);
+            return;
+        }
+        _shell.Refresh();
+    }
+
+    private void Run(Intent action)
+    {
+        if (_disposed) return;
+        using var framework = AssemblyLoadContext.EnterContextualReflection(null);
+        if (action is not (Intent.Settings or Intent.Framelet) && _shell?.IsComposing == true) return;
+        CancelPending();
+        _tracker.Consume();
+        try
+        {
+            switch (action)
+            {
+                case Intent.Full: Native(true); break;
+                case Intent.History:
+                    Native(true);
+                    OpenDrawer(false);
+                    break;
+                case Intent.Insights:
+                    Native(true);
+                    OpenDrawer(true);
+                    break;
+                case Intent.Fold: Compact(ViewChoice.Capsule, true, null); break;
+                case Intent.Expand: Compact(ViewChoice.Bubble, true, null); break;
+                case Intent.Hide: _transition.Reset(); _shell?.Dismiss(true); break;
+                case Intent.Reset:
+                    _s.SavedPosition = string.Empty;
+                    Compact(_shell?.Mode ?? ViewChoice.Bubble, false, AnchorChoice.Center);
+                    break;
+                case Intent.Settings: ChatBridge.Navigate(MainViewNavigateMessage.ToMod("posyra.chatlet")); break;
+                case Intent.Framelet:
+                    if (Bridge.HasFramelet) ChatBridge.Navigate(ChatBridge.FrameletId);
+                    break;
+                case Intent.New:
+                case Intent.Temporary:
+                    if (!Bridge.Manager.CaptureNavigationSnapshot().WasSwitching)
+                    {
+                        Bridge.Manager.CreateChat(action == Intent.Temporary);
+                        Compact(ViewChoice.Bubble, true, null);
+                    }
+                    break;
+                case Intent.File:
+                    Native(false);
+                    BeginFilePicker();
+                    break;
+                case Intent.Pick:
+                case Intent.Screenshot:
+                    StartCapture(action);
+                    break;
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { Fallback(ex); }
+    }
+
+    private void OpenDrawer(bool insights)
+    {
+        var revision = _revision;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_disposed || !_host.IsVisible || revision != _revision) return;
+            if (insights)
+            {
+                if (!Bridge.OpenInsights() && Bridge.HasInsights) ChatBridge.Navigate(MainViewNavigateMessage.ToMod(ChatBridge.InsightsId));
+                return;
+            }
+            var history = _host.FindControl<ToggleButton>("HistoryButton");
+            _host.ViewModel.PersistentState.IsChatWindowHistoryOpened = true;
+            history?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }, DispatcherPriority.Loaded);
+    }
+
+    private void Compact(ViewChoice mode, bool manual, AnchorChoice? anchor, bool activate = true)
+    {
+        if (Bridge.NeedsFull || _windows.AnyModelDialogOpened(_host)) { Native(false); return; }
+        var showing = _host.IsVisible;
+        var reopen = _shell?.IsOpen != true;
+        _shell ??= new FloatingChat(Bridge);
+        var placement = anchor ?? (reopen ? _s.ManualAnchor : null);
+        var pointer = !_isolated && placement is AnchorChoice.Pointer or AnchorChoice.Last ? PointerLocation.Read() : null;
+        if (manual) _s.ManualView = mode;
+        if (showing && !manual) HideHost();
+        _shell.Present(mode, placement, pointer, activate);
+        if (showing && manual && _host.IsVisible)
+            _transition.Fade(false, Math.Min(140, _s.Duration / 2), MotionPreference.Resolve(_s.Motion), HideHost);
+        if (activate && mode == ViewChoice.Bubble && !_shell.IsActive) _windows.BringToForeground(_shell);
+        Notify();
+    }
+
+    private void Native(bool manual)
+    {
+        if (manual) _s.ManualView = ViewChoice.Full;
+        var wasOpen = _shell?.IsOpen == true;
+        _transition.Reset();
+        _internal = true;
+        try
+        {
+            if (wasOpen && !manual) _shell?.Dismiss(false);
+            if (wasOpen && manual) _shell?.Dismiss(true);
+            ShowHost();
+            if (wasOpen && manual) _transition.Fade(true, Math.Min(215, _s.Duration), MotionPreference.Resolve(_s.Motion));
+        }
+        finally { _internal = false; }
+        Notify();
+    }
+
+    private void ShowHost()
+    {
+        // Never call ActivateChatWindow here. AlwaysStartNewChat applies to an external
+        // activation, not to a change of presentation of the user's existing conversation.
+        // A fresh Cloak(false) request would also reset the user's in-session pin override.
+        // Use the platform helper to resume the window we hid, preserving its own live state.
+        if (_returning || _host.IsVisible) _windows.SetCloaked(_host, false);
+        else WeakReferenceMessenger.Default.Send(new CloakChatWindowMessage(false));
+        _returning = false;
+        if (!_host.IsVisible) _host.Show();
+        if (!_host.IsActive) _windows.BringToForeground(_host);
+        _host.FindControl<ChatInputArea>("ChatInputArea")?.Focus();
+    }
+
+    private void HideHost()
+    {
+        _returning = true;
+        _pinAtHide = _host.IsWindowPinned;
+        _windows.SetCloaked(_host, true);
+        if (_host.IsVisible) _host.Hide();
+    }
+
+    private void Fallback(Exception error)
+    {
+        _logger.LogWarning("Could not open the compact chat ({ErrorType}). Returning to the host window.", error.GetType().Name);
+        _transition.Reset();
+        if (!_disposed) Native(false);
+    }
+
+    public void Stop(bool exiting)
+    {
+        if (_disposed) return;
+        _disposed = true;
+        CancelPending();
+        WeakReferenceMessenger.Default.UnregisterAll(this);
+        if (Application.Current is { } app) app.ActualThemeVariantChanged -= ThemeChanged;
+        _host.Opened -= Opened;
+        _host.Loaded -= Loaded;
+        _host.PropertyChanged -= Visibility;
+        _host.RemoveHandler(InputElement.KeyDownEvent, HostKeyDown);
+        _s.PropertyChanged -= SettingsChanged;
+        Keys.Changed -= Notify;
+        Keys.Dispose();
+        _tracker.Dispose();
+        _transition.Dispose();
+        Unmount();
+        var restore = _shell?.IsOpen == true && !exiting;
+        _shell?.Dispose();
+        Completion = _shell?.Completion ?? Task.CompletedTask;
+        _shell = null;
+        if (restore) ShowHost();
+    }
+
+    public void Dispose() => Stop(false);
+}

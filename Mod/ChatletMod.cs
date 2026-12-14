@@ -1,5 +1,7 @@
 using System.Runtime.Loader;
 using Avalonia.Threading;
+using Avalonia.Controls.ApplicationLifetimes;
+using Posyra.Chatlet.Services;
 using CommunityToolkit.Mvvm.Messaging;
 using Everywhere.I18N;
 using Everywhere.Messages;
@@ -15,6 +17,8 @@ public sealed class ChatletMod : IMod, IAsyncDisposable
 {
     private IModContext? _context;
     private SettingsRegistration? _preferences;
+    private ChatSession? _session;
+    private IClassicDesktopStyleApplicationLifetime? _desktop;
     private ShowcaseMount? _showcase;
 
     public async ValueTask InitializeAsync(IModContext context, CancellationToken cancellationToken)
@@ -29,6 +33,10 @@ public sealed class ChatletMod : IMod, IAsyncDisposable
             using var framework = AssemblyLoadContext.EnterContextualReflection(null);
             cancellationToken.ThrowIfCancellationRequested();
             var logger = context.Services.GetRequiredService<ILoggerFactory>().CreateLogger(context.ModId);
+            _session = new ChatSession(context.Services, _preferences.Settings, context.Mods.IsAvailable, logger);
+            _session.Start();
+            _desktop = Avalonia.Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime;
+            if (_desktop is not null) _desktop.Exit += Exiting;
             _showcase = new ShowcaseMount(context, logger, _preferences.Settings);
             WeakReferenceMessenger.Default.Register<ChatletMod, LocaleChangedMessage>(this,
                 static (mod, _) => Dispatcher.UIThread.Post(mod.Relocalize));
@@ -38,8 +46,11 @@ public sealed class ChatletMod : IMod, IAsyncDisposable
     private void Relocalize()
     {
         if (_context is not { Stopping.IsCancellationRequested: false }) return;
+        _session?.Relocalize();
         _showcase?.Relocalize();
     }
+
+    private void Exiting(object? sender, ControlledApplicationLifetimeExitEventArgs args) => _session?.Stop(true);
 
     public async ValueTask DisposeAsync()
     {
@@ -52,6 +63,11 @@ public sealed class ChatletMod : IMod, IAsyncDisposable
                 await Dispatcher.UIThread.InvokeAsync(async () =>
                 {
                     using var framework = AssemblyLoadContext.EnterContextualReflection(null);
+                    if (_desktop is not null) _desktop.Exit -= Exiting;
+                    _desktop = null;
+                    _session?.Dispose();
+                    if (_session is not null) await _session.Completion;
+                    _session = null;
                     if (_showcase is not null) await _showcase.DisposeAsync();
                     _showcase = null;
                     Brand.Release();
