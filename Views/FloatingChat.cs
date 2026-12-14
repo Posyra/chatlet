@@ -79,6 +79,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
         var opening = !IsVisible;
         var wasHiding = _hiding;
         var entered = Mode != mode || opening;
+        if (!opening && Mode == ViewChoice.Bubble && mode != Mode && !_hiding) _bubble?.SaveCursor();
         _hiding = false;
         Mode = mode;
         _shownChat = _bridge.Current.Data.Metadata.Id;
@@ -140,6 +141,8 @@ internal sealed partial class FloatingChat : Window, IDisposable
             Activate();
             if (_s.ShouldFocusInput) Dispatcher.UIThread.Post(FocusComposer, DispatcherPriority.Loaded);
         }
+        if (mode == ViewChoice.Bubble && (entered || _rebuilding || wasHiding))
+            Dispatcher.UIThread.Post(RestoreCursor, DispatcherPriority.Loaded);
         if (mode == ViewChoice.Capsule && IsActive) _capsule?.Focus();
         SyncIdle();
     }
@@ -185,6 +188,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
         if (_shownChat != _bridge.Current.Data.Metadata.Id)
         {
             _shownChat = _bridge.Current.Data.Metadata.Id;
+            _bridge.Bookmark.Clear();
             _capsule?.SetPeek(false);
             _bubble?.CloseMenu();
         }
@@ -204,6 +208,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
         try
         {
             var focused = _bubble?.IsKeyboardFocusWithin == true;
+            if (IsOpen && Mode == ViewChoice.Bubble) _bubble?.SaveCursor();
             ResetStyle();
             if (IsOpen) Present(Mode, null, null, focused, false);
         }
@@ -249,6 +254,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
     {
         if (_disposed || !IsVisible) { after?.Invoke(); return; }
         StopDelays();
+        if (!_hiding && Mode == ViewChoice.Bubble) _bubble?.SaveCursor();
         if (!_hiding) _lastVisible = _stage.Target;
         _hiding = true;
         _gesture = null;
@@ -266,6 +272,11 @@ internal sealed partial class FloatingChat : Window, IDisposable
             _hiding = false;
             after?.Invoke();
         });
+    }
+
+    private void RestoreCursor()
+    {
+        if (!_disposed && IsOpen && Mode == ViewChoice.Bubble) _bubble?.RestoreCursor();
     }
 
     private void FocusComposer()

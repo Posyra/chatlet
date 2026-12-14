@@ -274,6 +274,7 @@ internal sealed partial class ChatSession : IDisposable
         if (Bridge.NeedsFull || _windows.AnyModelDialogOpened(_host)) { Native(false); return; }
         var showing = _host.IsVisible;
         var reopen = _shell?.IsOpen != true;
+        if (manual && showing && reopen) Bridge.Bookmark.Save(Bridge.Current.Input.ActiveDraft, Bridge.FullEditor);
         _shell ??= new FloatingChat(Bridge);
         var placement = anchor ?? (reopen ? _s.ManualAnchor : null);
         var pointer = !_isolated && !resume && placement is AnchorChoice.Pointer or AnchorChoice.Last ? PointerLocation.Read() : null;
@@ -297,6 +298,11 @@ internal sealed partial class ChatSession : IDisposable
             if (wasOpen && !manual) _shell?.Dismiss(false);
             if (wasOpen && manual) _shell?.Dismiss(true);
             ShowHost();
+            if (wasOpen) Dispatcher.UIThread.Post(() =>
+            {
+                if (!_disposed && _host.IsVisible && _shell?.IsOpen != true)
+                    Bridge.Bookmark.Restore(Bridge.Current.Input.ActiveDraft, Bridge.FullEditor);
+            }, DispatcherPriority.Loaded);
             if (wasOpen && manual) _transition.Fade(true, Math.Min(215, _s.Duration), MotionPreference.Resolve(_s.Motion));
         }
         finally { _internal = false; }

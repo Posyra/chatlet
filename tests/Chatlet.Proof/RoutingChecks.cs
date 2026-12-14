@@ -79,22 +79,38 @@ internal sealed class RoutingChecks : IDisposable
         var original = chat.ClientSize;
         var initialPin = chat.IsWindowPinned;
         check(chat.IsVisible && Entry(chat) is { IsEffectivelyVisible: true }, "full chat retains all native controls and mounts one title-bar action");
+        var nativeText = chat.FindControl<ChatInputArea>("ChatInputArea")!.GetVisualDescendants().OfType<AvaloniaEdit.TextEditor>().First();
+        nativeText.Select(2, 5);
         Click(chat, Entry(chat)!);
         await Wait(host, () => Bubble?.IsVisible == true && !chat.IsVisible, "full chat → bubble");
         await Pump(host, 23);
         var shell = Bubble!;
         check(Find<ChatTextEditor>(shell, "Editor")?.Text == blank.Input.Draft.Text && chats.Current == blank,
             "switching does not trigger AlwaysStartNewChat");
+        var bubbleText = Find<ChatTextEditor>(shell, "Editor")!.GetVisualDescendants().OfType<AvaloniaEdit.TextEditor>().First();
+        check(bubbleText.SelectionStart == 2 && bubbleText.SelectionLength == 5, $"a selected phrase crosses from full chat to the bubble ({bubbleText.SelectionStart}, {bubbleText.SelectionLength})");
+        bubbleText.Select(9,4);
         KeyPress(shell, Key.B, primary | KeyModifiers.Shift);
         await Wait(host, () => chat.IsVisible && !shell.IsVisible && chat.Opacity == 1, "bubble → full chat");
+        check(nativeText.SelectionStart == 9 && nativeText.SelectionLength == 4,
+            $"the new selection returns to the full editor ({nativeText.SelectionStart}, {nativeText.SelectionLength})");
         check(chat.Position == position && chat.ClientSize == original && chat.IsWindowPinned == initialPin &&
             model.ChatInputAreaText == "A draft that must survive.", $"full chat pin, geometry and draft survive a return transition (position {position} → {chat.Position}, size {original} → {chat.ClientSize}, pin {initialPin} → {chat.IsWindowPinned}, draft {model.ChatInputAreaText?.Length})");
         KeyPress(chat, Key.B, primary | KeyModifiers.Shift);
         await Wait(host, () => shell.IsVisible && !chat.IsVisible, "title shortcut → bubble");
         await Pump(host,16);
+        var inner = Find<ChatTextEditor>(shell,"Editor")!.GetVisualDescendants().OfType<AvaloniaEdit.TextEditor>().First();
+        inner.Select(14,0);
+        inner.CaretOffset = 14;
         KeyPress(shell,Key.Escape);
         await Pump(host,22);
         check(Find<Control>(shell,"Capsule") is not null && shell.IsVisible, "first Escape folds to the capsule");
+        KeyPress(shell,Key.M,primary|KeyModifiers.Shift);
+        await Pump(host,24);
+        check(Find<ChatTextEditor>(shell,"Editor")!.GetVisualDescendants().OfType<AvaloniaEdit.TextEditor>().First().CaretOffset == 14,
+            "reopening a released capsule restores an insertion point midway through a draft");
+        KeyPress(shell,Key.Escape);
+        await Pump(host,22);
         KeyPress(shell,Key.Escape);
         await Wait(host, () => !shell.IsVisible, "second Escape hides the capsule");
         s.ChatWindow.WindowPinMode = ChatWindowPinMode.PinOnInput;

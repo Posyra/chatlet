@@ -7,7 +7,7 @@
 
 作者 [Posyra](https://github.com/Posyra)　·　[English](README.md)　·　简体中文　·　适用于 macOS、Windows 与 Linux
 
-**读到哪儿，就在哪儿问。** 划选一句话，从 Everywhere 的划词工具栏提问。答案在原文旁边展开。想接着看书？点减号收成胶囊，等「回复就绪」再点开。需要查看整段对话时，点右上角的斜向双箭头，连没发出去的半句话也会跟着过去。
+**读到哪儿，就在哪儿问。** 划选一句话，从 Everywhere 的划词工具栏提问。答案在原文旁边展开。想接着看书？点减号收成胶囊，等「回复就绪」再点开。需要查看整段对话时，点右上角的斜向双箭头，连没发出去的半句话也会跟着过去。草稿没变时，光标和选区也会保留。
 
 [**下载模组**](https://github.com/Posyra/chatlet/releases/latest)　·　[版本记录](CHANGELOG.md)　·　[验证构建](https://github.com/Posyra/chatlet/actions/workflows/release.yml)　·　[校验下载](docs/releasing.md#verify-a-download)　·　[美术与配图](docs/artwork.md)
 

@@ -7,7 +7,7 @@
 
 By [Posyra](https://github.com/Posyra)　·　English　·　[简体中文](README.zh-Hans.md)　·　For macOS, Windows and Linux
 
-**Ask a question without losing your place.** Select a sentence and ask from Everywhere’s selection toolbar. The answer opens beside the passage. Fold the bubble into a capsule while you read. When the reply is ready, click to continue or use the diagonal arrows to take the whole conversation, including your unfinished draft, into full chat.
+**Ask a question without losing your place.** Select a sentence and ask from Everywhere’s selection toolbar. The answer opens beside the passage. Fold the bubble into a capsule while you read. When the reply is ready, click to continue or use the diagonal arrows to take the whole conversation, including your unfinished draft, into full chat. Your caret and selection stay in place when the draft is unchanged.
 
 [**Download**](https://github.com/Posyra/chatlet/releases/latest)　·　[Changelog](CHANGELOG.md)　·　[Builds](https://github.com/Posyra/chatlet/actions/workflows/release.yml)　·　[Verify a download](docs/releasing.md#verify-a-download)　·　[Artwork](docs/artwork.md)
 

@@ -29,6 +29,14 @@ internal sealed class Composer : Border, IDisposable
     public bool IsComposing => _editor.IsComposing;
     public Control Grip { get; }
     public Button MenuAnchor => _more;
+    public void SaveCursor()
+    {
+        if (!_disposed && _draft == _bridge.Current.Input.ActiveDraft) _bridge.Bookmark.Save(_draft, _editor);
+    }
+    public void RestoreCursor()
+    {
+        if (!_disposed && _draft == _bridge.Current.Input.ActiveDraft) _bridge.Bookmark.Restore(_draft, _editor);
+    }
     public event Action? SizeRequested;
     private readonly ChatBridge _bridge;
     private readonly Kit _kit;

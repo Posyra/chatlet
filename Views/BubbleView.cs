@@ -164,6 +164,8 @@ internal sealed class BubbleView : Panel, IDisposable
         if (changed) Reflow();
     }
 
+    public void SaveCursor() => _composer.SaveCursor();
+    public void RestoreCursor() => _composer.RestoreCursor();
     public void FocusEditor() => _composer.FocusEditor();
     public void CloseMenu() => _menu.Hide();
     public void ShowMenu() => OpenMenu(IsMinimal ? _composer.MenuAnchor : _more);

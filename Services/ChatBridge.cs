@@ -20,6 +20,8 @@ internal sealed class ChatBridge(ChatWindow host, ChatletSettings settings, Func
 {
     public const string InsightsId = "posyra.context-insight";
     public const string FrameletId = "posyra.framelet";
+    public DraftCursor Bookmark { get; } = new();
+    public ChatTextEditor? FullEditor => host.FindControl<ChatInputArea>("ChatInputArea")?.GetVisualDescendants().OfType<ChatTextEditor>().FirstOrDefault();
     public ChatWindow Host => host;
     public ChatletSettings Settings => settings;
     public ChatWindowViewModel Model => host.ViewModel;
