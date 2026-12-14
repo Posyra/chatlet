@@ -230,10 +230,10 @@ internal sealed class TurnView : StackPanel, IDisposable
         var compact = bridge.Settings.Density == DensityChoice.Compact;
         Spacing = compact ? 5 : 9;
         _question.HorizontalAlignment = HorizontalAlignment.Right;
-        _question.Background = Kit.Wash(kit.Tint, kit.IsDark ? kit.Ground : kit.Raised);
+        _question.Background = kit.Tint;
         _question.Padding = compact ? new Thickness(10, 6) : new Thickness(12, 8);
         _question.Margin = new Thickness(24, 0, 0, 0);
-        _question.CornerRadius = new CornerRadius(15, 15, 4, 15);
+        _question.CornerRadius = new CornerRadius(13, 13, 5, 13);
         _copy = kit.Button(Glyph.Copy, null, Of("复制回答", "Copy reply"), () => copy(_content?.Answer() ?? ""), height: 26, iconSize: 15).Named("Copy");
         _quote = kit.Button(Glyph.Quote, null, Of("引用到草稿", "Quote in draft"), () => quote(_content?.Answer() ?? ""), height: 26, iconSize: 15).Named("Quote");
         _details = kit.Button(Glyph.ArrowUpRight, Of("查看详情", "Details"), Of("展开查看完整记录", "Show full conversation"),
@@ -322,7 +322,7 @@ internal sealed class TurnView : StackPanel, IDisposable
         }
         if (content.Question.Length > 0)
         {
-            var prompt = _kit.Text(Transcript.Short(content.Question, 800), Math.Max(13, _bridge.Settings.TextSize - .5), _kit.Ink, wrap: true);
+            var prompt = _kit.Text(Transcript.Short(content.Question, 800), Math.Max(13, _bridge.Settings.TextSize - 1), _kit.Accent, wrap: true);
             prompt.MaxLines = 5;
             prompt.TextTrimming = TextTrimming.CharacterEllipsis;
             body.Children.Add(prompt);

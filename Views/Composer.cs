@@ -1,0 +1,308 @@
+using System.ComponentModel;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.VisualTree;
+using AvaloniaEdit;
+using Everywhere.Chat;
+using Everywhere.Configuration;
+using Everywhere.StrategyEngine;
+using Everywhere.ViewModels;
+using Everywhere.Views;
+using Posyra.Chatlet.Core;
+using Posyra.Chatlet.Services;
+using Posyra.Chatlet.Ui;
+using static Posyra.Chatlet.Core.Tr;
+using static Posyra.Chatlet.Ui.Kit;
+using Glyph = Tabler.Avalonia.TablerIconKind;
+
+namespace Posyra.Chatlet.Views;
+
+/// <summary>A compact arrangement of the host editor and attachments. One live input state, including edits and strategies.</summary>
+internal sealed class Composer : Border, IDisposable
+{
+    public bool IsComposing => _editor.IsComposing;
+    public Control Grip { get; }
+    public event Action? SizeRequested;
+    private readonly ChatBridge _bridge;
+    private readonly Kit _kit;
+    private readonly ChatTextEditor _editor;
+    private readonly ChatAttachmentItemsControl _attachments;
+    private readonly ScrollViewer _strip;
+    private readonly ChatCustomAssistantSelector _assistant;
+    private readonly Button _send, _stop, _add, _prompts, _expand, _more;
+    private readonly Grid _rows, _bar;
+    private readonly ActionsMenu _menu;
+    private readonly Action<string> _alert;
+    private readonly ChatWindowViewModel _model;
+    private ChatInputDraft? _draft;
+    private bool _updating, _disposed;
+    private bool? _minimal;
+    private Glyph? _glyph;
+
+    public Composer(ChatBridge bridge, Kit kit, ActionsMenu menu, Action<Button> openMenu, Action<string> alert)
+    {
+        _bridge = bridge;
+        _kit = kit;
+        _menu = menu;
+        _alert = alert;
+        _model = bridge.Model;
+        var compact = bridge.Settings.Density == DensityChoice.Compact;
+        _editor = new ChatTextEditor
+        {
+            MaxLength = ChatWindowViewModel.ChatInputAreaTextMaxLength,
+            FontSize = 14, Foreground = kit.Ink, VerticalAlignment = VerticalAlignment.Center,
+            LeadingContentTemplate = bridge.Host.FindControl<ChatInputArea>("ChatInputArea")?.LeadingContentTemplate
+        }.Named("Editor");
+        AutomationProperties.SetName(_editor, Of("聊天草稿", "Chat draft"));
+        _editor.PropertyChanged += EditorChanged;
+        _editor.AddHandler(KeyDownEvent, EditorKeyDown, RoutingStrategies.Tunnel);
+        _editor.AddHandler(TextBox.PastingFromClipboardEvent, OnPaste);
+        _attachments = new ChatAttachmentItemsControl { RemoveCommand = _model.RemoveAttachmentCommand }.Named("Attachments");
+        _strip = Scroll(_attachments);
+        _strip.MaxHeight = 56;
+        _strip.Margin = new Thickness(7, 3, 7, 4);
+        _assistant = new ChatCustomAssistantSelector { MaxWidth = 194, HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Center, ItemsSource = _model.Settings.Model.CustomAssistants }.Named("Assistant");
+        _assistant.PropertyChanged += AssistantChanged;
+        _model.Settings.Model.PropertyChanged += ModelChanged;
+        var buttonSize = compact ? 29 : 33;
+        _add = kit.Button(Glyph.Plus, null, Of("添加附件", "Add an attachment"), ShowAttachments, height: buttonSize, iconSize: 18).Named("Add");
+        _prompts = kit.Button(Glyph.Bolt, null, Of("快捷追问 · 只放入草稿", "Quick follow-ups · draft only"), ShowPrompts, height: buttonSize).Named("Prompts");
+        _send = kit.Button(Glyph.ArrowUp, null, Of("发送", "Send"), () => Submit(false), Tone.Solid, buttonSize + 2, 19).Named("Send");
+        _stop = kit.Button(Glyph.PlayerStop, null, Of("停止回复", "Stop generating"), () => ChatBridge.Execute(_model.CancelCommand), Tone.Solid,
+            buttonSize + 2, 14).Named("Stop");
+        _expand = kit.Button(Glyph.ArrowsDiagonal, null, Of("完整聊天", "Full chat"), () => bridge.Run(Intent.Full), height: buttonSize).Named("InlineFull");
+        _more = kit.Button(Glyph.Dots, null, Of("更多选项", "More options"), () => openMenu(_more!), height: buttonSize).Named("InlineMore");
+        foreach (var button in new[] { _send, _stop, _add, _prompts, _expand, _more }) button.CornerRadius = new CornerRadius(20);
+        var right = Row(2, _expand, _more, _prompts, _send, _stop);
+        right.VerticalAlignment = VerticalAlignment.Center;
+        Grip = new Border { Child = Brand.Mark(24), Padding = new Thickness(3, 0), Background = Brushes.Transparent,
+            Cursor = new Cursor(StandardCursorType.SizeAll) }.Named("ComposerGrip");
+        _bar = Columns("Auto,Auto,*,Auto", 3, Grip, _add, _assistant, right);
+        _rows = Rows("Auto,Auto", 2, _strip, _bar);
+        Child = _rows;
+        CornerRadius = new CornerRadius(compact ? 14 : 17);
+        BorderThickness = new Thickness(1);
+        _rows.SizeChanged += Reflow;
+        kit.Motion.Outline(this);
+        _editor.PropertyChanged += FocusChanged;
+        _stop.Content = new Border { Width = 11, Height = 11, CornerRadius = new CornerRadius(2.5), Background = kit.OnSolid, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        ApplyLayout(false);
+        Refresh();
+    }
+
+    public void ApplyLayout(bool minimal)
+    {
+        if (_minimal == minimal) return;
+        _minimal = minimal;
+        var compact = _bridge.Settings.Density == DensityChoice.Compact;
+        if (_editor.Parent is Panel panel) panel.Children.Remove(_editor);
+        if (minimal)
+        {
+            _bar.Children.Add(_editor);
+            Grid.SetRow(_editor, 0);
+            Grid.SetColumn(_editor, 2);
+            _editor.Padding = new Thickness(0, 4);
+            Grid.SetRow(_bar, 1);
+        }
+        else
+        {
+            _rows.Children.Add(_editor);
+            Grid.SetRow(_editor, 0);
+            Grid.SetColumn(_editor, 0);
+            _editor.Padding = compact ? new Thickness(7, 5, 7, 4) : new Thickness(9, 7, 9, 6);
+            Grid.SetRow(_bar, 2);
+        }
+        _rows.RowDefinitions = new RowDefinitions(minimal ? "Auto,Auto" : "Auto,Auto,Auto");
+        Grid.SetRow(_strip, minimal ? 0 : 1);
+        _bar.ColumnSpacing = minimal ? 4 : 2;
+        Grip.IsVisible = _expand.IsVisible = _more.IsVisible = minimal;
+        _assistant.IsVisible = !minimal && _bridge.Settings.HasAssistantPicker;
+        _add.IsVisible = _bridge.Settings.HasAttachmentMenu;
+        _prompts.IsVisible = !minimal && _bridge.Settings.HasQuickPrompts;
+        Background = minimal ? Brushes.Transparent : _kit.IsDark ? Brush("#2E343C") : Brush("#F3F6F8");
+        Padding = minimal ? new Thickness(6, 4, 7, 6) : new Thickness(compact ? 4 : 6);
+        Outline();
+    }
+
+    private void FocusChanged(object? sender, AvaloniaPropertyChangedEventArgs change)
+    {
+        if (change.Property == IsKeyboardFocusWithinProperty) Outline();
+    }
+
+    private void Outline() => BorderBrush = _minimal == true ? Brushes.Transparent : _editor.IsKeyboardFocusWithin
+        ? new SolidColorBrush(((ISolidColorBrush)_kit.Solid).Color, .35) : _kit.Line;
+
+    private void Reflow(object? sender, SizeChangedEventArgs args) => SizeRequested?.Invoke();
+
+    private void ShowAttachments()
+    {
+        _menu.Show(_add, rows =>
+        {
+            rows.Add(Glyph.Screenshot, Of("截取区域", "Take screenshot"), () => _bridge.Run(Intent.Screenshot), "Screenshot");
+            rows.Add(Glyph.Pointer, Of("拾取窗口或控件", "Pick an element"), () => _bridge.Run(Intent.Pick), "Pick");
+            rows.Add(Glyph.FilePlus, Of("添加文件", "Attach files"), () => _bridge.Run(Intent.File), "File");
+            rows.Add(Glyph.Clipboard, Of("从剪贴板添加", "Attach from clipboard"), () => ChatBridge.Execute(_model.AddClipboardCommand), "Clipboard");
+            if (_bridge.HasFramelet)
+            {
+                rows.Break();
+                rows.Add(Glyph.Photo, Of("打开帧贴工作台", "Open Framelet"), () => _bridge.Run(Intent.Framelet), "Framelet");
+            }
+        }, true);
+    }
+
+    private void ShowPrompts()
+    {
+        _menu.Show(_prompts, rows =>
+        {
+            rows.Caption(Of("快捷追问 · 放入草稿", "Quick follow-ups · draft only"));
+            var index = 1;
+            foreach (var prompt in FollowUp.From(_bridge.Settings))
+            {
+                rows.Add(Glyph.ArrowUpRight, Transcript.Short(prompt.Label, 40), () => Append(prompt.Text), "Prompt" + index);
+                HintTip.Set(rows.Content.Children[^1], Transcript.Short(prompt.Text, 180));
+                index++;
+            }
+        }, true);
+    }
+
+    public void Append(string text, bool quote = false)
+    {
+        if (IsComposing || !_bridge.TryAppend(text, quote))
+        {
+            _alert(Of("请先完成输入，或缩短草稿", "Finish composing or shorten the draft"));
+            return;
+        }
+        Refresh();
+        FocusEditor(true);
+    }
+
+    public void FocusEditor(bool end = false)
+    {
+        if (_disposed || !_editor.IsEffectivelyVisible) return;
+        _editor.Focus();
+        if (end && _editor.GetVisualDescendants().OfType<TextEditor>().FirstOrDefault() is { } inner)
+        {
+            inner.CaretOffset = inner.Document.TextLength;
+            inner.TextArea.Caret.BringCaretToView();
+        }
+    }
+
+    public void Refresh()
+    {
+        if (_disposed || _updating) return;
+        _updating = true;
+        try
+        {
+            var draft = _bridge.Current.Input.ActiveDraft;
+            _draft = draft;
+            if (_editor.Text != draft.Text) _editor.Text = draft.Text;
+            if (!ReferenceEquals(_editor.LeadingContent, draft.SelectedStrategy)) _editor.LeadingContent = draft.SelectedStrategy;
+            _attachments.ItemsSource = draft.Attachments;
+            _strip.IsVisible = draft.Attachments.Count > 0;
+            _assistant.SelectedItem = _model.Settings.Model.SelectedCustomAssistant;
+            _editor.PlaceholderText = _model.IsBusy ? Of("继续输入，排队或引导…", "Queue or steer…") :
+                _bridge.Current.Data.HasHistory ? Of("接着问…", "Ask a follow-up…") : Of("问问 Everywhere…", "Ask Everywhere…");
+            _stop.IsVisible = _model.IsBusy;
+            _send.IsVisible = _model.IsPrimaryButtonVisible;
+            _send.IsEnabled = _model.IsPrimaryButtonEnabled;
+            var (icon, label) = _model.PrimaryComposerMode switch
+            {
+                ChatComposerPrimaryMode.Resume => (Glyph.PlayerPlay, Of("继续生成", "Resume")),
+                ChatComposerPrimaryMode.Queue => (Glyph.List, Of("加入队列", "Queue")),
+                ChatComposerPrimaryMode.Steer => (Glyph.CornerUpRight, Of("引导当前回复", "Steer")),
+                _ => (Glyph.ArrowUp, Of("发送", "Send"))
+            };
+            if (_glyph != icon)
+            {
+                _glyph = icon;
+                _send.Content = _kit.Icon(icon, 18, _kit.OnSolid);
+                HintTip.Set(_send, label);
+                AutomationProperties.SetName(_send, label);
+            }
+        }
+        finally { _updating = false; }
+    }
+
+    private void OnPaste(object? sender, RoutedEventArgs args)
+    {
+        if (_draft == _bridge.Current.Input.ActiveDraft && !_disposed) ChatBridge.Execute(_model.AddClipboardCommand);
+    }
+
+    private void ModelChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName == nameof(ModelSettings.SelectedCustomAssistant))
+            Avalonia.Threading.Dispatcher.UIThread.Post(Refresh);
+    }
+
+    private void AssistantChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
+    {
+        if (!_disposed && !_updating && args.Property == ChatCustomAssistantSelector.SelectedItemProperty &&
+            _assistant.SelectedItem is { } selection && _model.Settings.Model.CustomAssistants.Contains(selection))
+            _model.Settings.Model.SelectedCustomAssistant = selection;
+    }
+
+    private void EditorChanged(object? sender, AvaloniaPropertyChangedEventArgs change)
+    {
+        if (_disposed || _updating || change.Property != ChatTextEditor.TextProperty && change.Property != ChatTextEditor.LeadingContentProperty) return;
+        if (_draft != _bridge.Current.Input.ActiveDraft) { Refresh(); return; }
+        if (change.Property == ChatTextEditor.TextProperty) _model.ChatInputAreaText = _editor.Text;
+        if (change.Property == ChatTextEditor.LeadingContentProperty) _model.SelectedStrategy = _editor.LeadingContent as Strategy;
+        Refresh();
+    }
+
+    private void Submit(bool alternate)
+    {
+        if (_disposed || _updating || IsComposing || _draft != _bridge.Current.Input.ActiveDraft || _editor.Text != _model.ChatInputAreaText) return;
+        _bridge.Submit(alternate);
+        FocusEditor();
+    }
+
+    private void EditorKeyDown(object? sender, KeyEventArgs args)
+    {
+        if (_disposed || args.Handled || IsComposing) return;
+        if (args.KeyModifiers == (OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control) &&
+            args.Key is >= Key.D0 and <= Key.D9 && _bridge.Settings.HasAssistantPicker)
+        {
+            var index = args.Key == Key.D0 ? 9 : args.Key - Key.D1;
+            if (index < _model.Settings.Model.CustomAssistants.Count)
+            {
+                _model.Settings.Model.SelectedCustomAssistant = _model.Settings.Model.CustomAssistants[index];
+                args.Handled = true;
+            }
+            return;
+        }
+        if (args.Key != Key.Enter) return;
+        var mode = _bridge.Settings.EnterMode switch
+        {
+            EnterChoice.Enter => ChatSendKeyMode.Enter,
+            EnterChoice.Modified => ChatSendKeyMode.CtrlEnter,
+            _ => _model.Settings.ChatWindow.SendKeyMode
+        };
+        var alternate = args.KeyModifiers == mode.GetOppositeModeShortcut().Modifiers && _model.CanSendOppositeMode;
+        if (!alternate && args.KeyModifiers != mode.GetSendShortcut().Modifiers) return;
+        args.Handled = true;
+        if (_model.CanSendDraft) Submit(alternate);
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        _model.Settings.Model.PropertyChanged -= ModelChanged;
+        _editor.PropertyChanged -= EditorChanged;
+        _editor.PropertyChanged -= FocusChanged;
+        _editor.RemoveHandler(KeyDownEvent, EditorKeyDown);
+        _editor.RemoveHandler(TextBox.PastingFromClipboardEvent, OnPaste);
+        _assistant.PropertyChanged -= AssistantChanged;
+        _assistant.ItemsSource = null;
+        _attachments.ItemsSource = null;
+        _attachments.RemoveCommand = null;
+        _draft = null;
+    }
+}

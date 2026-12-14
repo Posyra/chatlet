@@ -42,16 +42,16 @@ internal sealed partial class Kit
     public IBrush Tint => Main.Tint;
     public IBrush Solid => Main.Solid;
     public IBrush OnSolid { get; } = Brush(isDark ? "#102234" : "#FFFFFF");
-    public IBrush Paper { get; } = Brush(isDark ? "#202D40" : "#FFFFFF");
-    public IBrush Ground { get; } = Brush(isDark ? "#131E2E" : "#F4F8FB");
-    public IBrush Raised { get; } = Brush(isDark ? "#2A394F" : "#F0F5F9");
-    public IBrush Line { get; } = Brush(isDark ? "#364960" : "#DFE8EF");
-    public IBrush Ink { get; } = Brush(isDark ? "#EFF6FF" : "#203448");
-    public IBrush Muted { get; } = Brush(isDark ? "#AFC1D5" : "#526A7C");
+    public IBrush Paper { get; } = Brush(isDark ? "#22262C" : "#FFFFFF");
+    public IBrush Ground { get; } = Brush(isDark ? "#191C22" : "#F4F8FB");
+    public IBrush Raised { get; } = Brush(isDark ? "#2D333B" : "#F0F5F9");
+    public IBrush Line { get; } = Brush(isDark ? "#3A4049" : "#E1E7EB");
+    public IBrush Ink { get; } = Brush(isDark ? "#F2F4F8" : "#202B38");
+    public IBrush Muted { get; } = Brush(isDark ? "#B9C2CE" : "#586775");
     public IBrush Faint { get; } = Brush(isDark ? "#98B0C6" : "#5F7588");
     public IBrush Danger { get; } = Brush(isDark ? "#FFB79F" : "#AC3E39");
     public IBrush Warm { get; } = Brush(isDark ? "#493134" : "#FFF0E9");
-    public IBrush Hover { get; } = Brush(isDark ? "#36465D" : "#E6EFF7");
+    public IBrush Hover { get; } = Brush(isDark ? "#393F49" : "#E8EFF3");
     public IBrush Scrim { get; } = Brush(isDark ? "#A5091528" : "#8417263C");
     public IBrush Glass { get; } = Brush(isDark ? "#F5233247" : "#F8FCFEFF");
 
