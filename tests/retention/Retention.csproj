@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(GraphTool)' != ''">
+    <Reference Include="$(GraphTool)/dotnet-gcdump.dll" />
+    <Reference Include="$(GraphTool)/Microsoft.Diagnostics.FastSerialization.dll" />
+    <Reference Include="$(GraphTool)/Microsoft.Diagnostics.Tracing.TraceEvent.dll" />
+  </ItemGroup>
+</Project>

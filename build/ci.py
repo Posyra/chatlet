@@ -81,6 +81,8 @@ def run(host: Path, candidate: str | None) -> None:
     for key in list(env):
         if key.startswith('CHATLET_') and key != 'CHATLET_PROOF_PACKAGE':
             del env[key]
+    if sys.platform == 'linux' and os.getenv('GITHUB_ACTIONS') == 'true':
+        env['CHATLET_TEST_UI_GRAPH'] = 'failure'
     suite = ['dotnet', PROOF / 'bin/Debug/net11.0/Chatlet.Proof.dll', 'proof-out']
     subprocess.run([*suite, '--integration', '--bundle'], env=env, check=True)
     if sys.platform == 'linux' and os.getenv('GITHUB_ACTIONS') == 'true':

@@ -32,6 +32,7 @@ internal static class HostChecks
         // Leave the input callback's stack and flush its queued layout and render work.
         // The live, focused floating window remains open for the entire disable call.
         await Tools.Pump(host, 4);
+        if (Environment.GetEnvironmentVariable("CHATLET_TEST_UI_GRAPH") == "active") await ReportAsync();
         var disabled = await Tools.WithRendering(host.ModManager.SetEnabledAsync(Id, false));
         check(disabled.Status == ModOperationStatus.Applied && !host.ModManager.IsRestartRequired, $"deactivate without restart ({disabled.Status})");
         if (disabled.Status != ModOperationStatus.Applied)
@@ -43,6 +44,8 @@ internal static class HostChecks
             GC.Collect();
             Console.WriteLine($"Retained one second later: shell={lifetime.Shell.IsAlive}, editor={lifetime.Editor.IsAlive}, entry={lifetime.Entry.IsAlive}");
         }
+        if (disabled.Status != ModOperationStatus.Applied && Environment.GetEnvironmentVariable("CHATLET_TEST_UI_GRAPH") == "failure")
+            await ReportAsync();
         check(!HubChecks.Registered(host), "deactivation removes the sidebar route");
         var chat = host.Services.GetRequiredService<ChatWindow>();
         check(chat.IsVisible && chat.Opacity == 1 && RoutingChecks.Entry(chat) is null, "disabling with the bubble open restores full chat and removes its title action");
@@ -65,6 +68,14 @@ internal static class HostChecks
         await flow.RunAsync(host, output, check);
         return (new(flow.Bubble), new(Tools.Find<ChatTextEditor>(flow.Bubble!, "Editor")),
             new(RoutingChecks.Entry(host.Services.GetRequiredService<ChatWindow>())));
+    }
+
+    private static async Task ReportAsync()
+    {
+        var start = new System.Diagnostics.ProcessStartInfo("python3") { UseShellExecute = false };
+        start.ArgumentList.Add("tests/retention/report.py");
+        using var report = System.Diagnostics.Process.Start(start);
+        if (report is not null) await report.WaitForExitAsync();
     }
 
     private static void CheckSettings(IModTestContext host, Action<bool, string> check)
