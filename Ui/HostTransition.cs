@@ -10,7 +10,7 @@ namespace Posyra.Chatlet.Ui;
 /// <summary>Temporary animation-priority bindings. Never change the original window's saved bounds, theme or pin setting.</summary>
 internal sealed class HostTransition(Window host) : IDisposable
 {
-    private readonly FrameClock _clock = new(host);
+    private readonly FrameClock _clock = new(host, ownsSurface: false);
     private BehaviorSubject<double>? _opacity;
     private IDisposable? _lease, _zoomLease;
     private ScaleTransform? _scale;

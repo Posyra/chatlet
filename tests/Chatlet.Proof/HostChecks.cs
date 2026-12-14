@@ -1,4 +1,6 @@
 using System.Text.Json.Nodes;
+using System.Runtime.CompilerServices;
+using Avalonia.Controls;
 using Everywhere.Configuration;
 using Everywhere.I18N;
 using Everywhere.Modding;
@@ -26,10 +28,14 @@ internal static class HostChecks
         check(HubChecks.Registered(host), "the installed package owns one sidebar route");
         CheckSettings(host, check);
         await ShowcaseChecks.RunAsync(host, output, check);
-        using (var flow = new RoutingChecks()) await flow.RunAsync(host, output, check);
-        await host.DrainUIAsync();
+        var lifetime = await ExerciseAsync(host, output, check);
+        // Leave the input callback's stack and flush its queued layout and render work.
+        // The live, focused floating window remains open for the entire disable call.
+        await Tools.Pump(host, 4);
         var disabled = await host.ModManager.SetEnabledAsync(Id, false);
         check(disabled.Status == ModOperationStatus.Applied && !host.ModManager.IsRestartRequired, $"deactivate without restart ({disabled.Status})");
+        if (disabled.Status != ModOperationStatus.Applied)
+            Console.WriteLine($"Retained after disable: shell={lifetime.Shell.IsAlive}, editor={lifetime.Editor.IsAlive}, entry={lifetime.Entry.IsAlive}");
         check(!HubChecks.Registered(host), "deactivation removes the sidebar route");
         var chat = host.Services.GetRequiredService<ChatWindow>();
         check(chat.IsVisible && chat.Opacity == 1 && RoutingChecks.Entry(chat) is null, "disabling with the bubble open restores full chat and removes its title action");
@@ -42,6 +48,16 @@ internal static class HostChecks
         check(restart.Status == ModOperationStatus.Applied && host.Mods.IsAvailable(Id), "re-enable after cleanup");
         var remove = await host.ModManager.UninstallAsync(Id);
         check(remove.Status == ModOperationStatus.Applied && !host.ModManager.IsRestartRequired && !host.Mods.IsAvailable(Id), "uninstall releases registrations");
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static async Task<(WeakReference Shell, WeakReference Editor, WeakReference Entry)> ExerciseAsync(
+        IModTestContext host, string output, Action<bool,string> check)
+    {
+        using var flow = new RoutingChecks();
+        await flow.RunAsync(host, output, check);
+        return (new(flow.Bubble), new(Tools.Find<ChatTextEditor>(flow.Bubble!, "Editor")),
+            new(RoutingChecks.Entry(host.Services.GetRequiredService<ChatWindow>())));
     }
 
     private static void CheckSettings(IModTestContext host, Action<bool, string> check)

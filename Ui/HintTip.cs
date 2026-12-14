@@ -1,5 +1,6 @@
 // Adapted for Chatlet from Posyra/framelet under Apache-2.0.
 using System.Runtime.CompilerServices;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -27,22 +28,45 @@ internal sealed class HintTip
         if (!Equals(ToolTip.GetTip(owner), text)) ToolTip.SetTip(owner, text);
     }
 
+    // A host title bar may retain its previous pointer target until another mouse move.
+    // Detach all collectible delegates and the weak-table entry even in that case.
+    public static void Release(Control owner)
+    {
+        if (!Instances.TryGetValue(owner, out var tip)) return;
+        Instances.Remove(owner);
+        tip.Stop();
+        owner.PointerEntered -= tip.Enter;
+        owner.PointerExited -= tip.Left;
+        owner.RemoveHandler(InputElement.PointerPressedEvent, tip.Pressed);
+        owner.RemoveHandler(InputElement.KeyDownEvent, tip.KeyDown);
+        owner.DetachedFromVisualTree -= tip.Detached;
+        owner.PropertyChanged -= tip.Changed;
+        ToolTip.SetTip(owner, null);
+    }
+
     private HintTip(Control owner)
     {
         _owner = owner;
         ToolTip.SetServiceEnabled(owner, false);
         owner.PointerEntered += Enter;
-        owner.PointerExited += (_, _) => Stop();
-        owner.AddHandler(InputElement.PointerPressedEvent, (_, _) => Stop(), RoutingStrategies.Tunnel, handledEventsToo: true);
-        owner.AddHandler(InputElement.KeyDownEvent, (_, _) => Stop(), RoutingStrategies.Tunnel, handledEventsToo: true);
-        owner.DetachedFromVisualTree += (_, _) => Stop();
-        owner.PropertyChanged += (_, change) =>
-        {
-            if (change.Property == Control.IsVisibleProperty && !owner.IsVisible ||
-                change.Property == InputElement.IsHitTestVisibleProperty && !owner.IsHitTestVisible ||
-                change.Property == InputElement.IsEffectivelyEnabledProperty && !owner.IsEffectivelyEnabled && !ToolTip.GetShowOnDisabled(owner))
-                Stop();
-        };
+        owner.PointerExited += Left;
+        owner.AddHandler(InputElement.PointerPressedEvent, Pressed, RoutingStrategies.Tunnel, handledEventsToo: true);
+        owner.AddHandler(InputElement.KeyDownEvent, KeyDown, RoutingStrategies.Tunnel, handledEventsToo: true);
+        owner.DetachedFromVisualTree += Detached;
+        owner.PropertyChanged += Changed;
+    }
+
+    private void Left(object? sender, PointerEventArgs args) => Stop();
+    private void Pressed(object? sender, PointerPressedEventArgs args) => Stop();
+    private void KeyDown(object? sender, KeyEventArgs args) => Stop();
+    private void Detached(object? sender, VisualTreeAttachmentEventArgs args) => Stop();
+
+    private void Changed(object? sender, AvaloniaPropertyChangedEventArgs change)
+    {
+        if (change.Property == Control.IsVisibleProperty && !_owner.IsVisible ||
+            change.Property == InputElement.IsHitTestVisibleProperty && !_owner.IsHitTestVisible ||
+            change.Property == InputElement.IsEffectivelyEnabledProperty && !_owner.IsEffectivelyEnabled && !ToolTip.GetShowOnDisabled(_owner))
+            Stop();
     }
 
     private void Enter(object? sender, PointerEventArgs e)

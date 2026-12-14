@@ -319,6 +319,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
         _idle.Stop();
         _idle.Tick -= Idle;
         _stage.Cancel();
+        if (IsKeyboardFocusWithin) FocusManager?.Focus(null);
         _gesture = null;
         ReleaseBubble();
         ReleaseCapsule();

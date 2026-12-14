@@ -9,7 +9,8 @@ namespace Posyra.Chatlet.Ui;
 internal sealed class FrameClock
 {
     private readonly Control _anchor;
-    private readonly DispatcherTimer _fallback = new() { Interval = TimeSpan.FromMilliseconds(36) };
+    private readonly bool _ownsSurface;
+    private readonly DispatcherTimer _fallback = new(DispatcherPriority.Render);
     private readonly Stopwatch _clock = new();
     private Action<double>? _apply;
     private int _duration;
@@ -17,12 +18,14 @@ internal sealed class FrameClock
     private double _lastFrame;
     public bool Moving => _apply is not null;
 
-    public FrameClock(Control anchor)
+    public FrameClock(Control anchor, bool ownsSurface = true)
     {
         _anchor = anchor;
+        _ownsSurface = ownsSurface;
+        _fallback.Interval = TimeSpan.FromMilliseconds(ownsSurface ? 36 : 15);
         // Non-activating or occluded windows can stop receiving compositor frames.
         // Do not strand a reference at an intermediate scale in that case.
-        _fallback.Tick += (_, _) => { if (_clock.Elapsed.TotalMilliseconds - _lastFrame >= 30) Tick(); };
+        _fallback.Tick += (_, _) => { if (!_ownsSurface || _clock.Elapsed.TotalMilliseconds - _lastFrame >= 30) Tick(); };
     }
 
     public void Start(int duration, Action<double> step)
@@ -38,6 +41,9 @@ internal sealed class FrameClock
         _lastFrame = 0;
         _clock.Restart();
         _fallback.Start();
+        // A hidden, externally owned window may never dispatch another animation frame.
+        // Its queue has no cancellation API. Use our stoppable render timer for that case.
+        if (!_ownsSurface) return;
         var generation = _generation;
         window.RequestAnimationFrame(Frame);
         void Frame(TimeSpan time)

@@ -122,7 +122,7 @@ internal sealed partial class ChatSession : IDisposable
     {
         if (_button is null) return;
         _button.Click -= ButtonPressed;
-        HintTip.Set(_button, null);
+        HintTip.Release(_button);
         _tools?.Children.Remove(_button);
         _button.Content = null;
         _button = null;
