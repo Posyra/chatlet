@@ -1,0 +1,114 @@
+# Adapted for Chatlet from Posyra/framelet and Posyra/context-insight under Apache-2.0.
+"""Build one universal ZIP and exercise those exact bytes in isolated desktop hosts."""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from pathlib import Path
+import platform
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import zipfile
+
+from .catalog import verify_catalog
+from .package import DIST, PROJECT, archive_name, read_version, sha256, stage_archive, verify_assets
+
+HOST_VERSION = '1.0.0-canary.20261214.40'
+# Official Sylinko/Everywhere release digests. Verify before unpacking or loading the SDK references.
+HOSTS = {
+    'linux-x64': ('Linux-x64', 'tar.zst', '2cf9e22377ab7bc7d2a8fa08c190e0790580921c920aa5f93398474839b74d18'),
+    'osx-arm64': ('macOS-arm64', 'pkg', 'eb25ca45020534787a40cce27004a41cbefb72a83971395c384bb978bf236d4c'),
+    'win-x64': ('Windows-x64', 'zip', 'd5af31562c91012ac0a99f3f51c989783e15c925337113b449c4d1cee84e181c'),
+}
+PROOF = Path('tests/Chatlet.Proof')
+
+
+def runtime() -> str:
+    os_name = {'darwin': 'osx', 'linux': 'linux', 'win32': 'win'}[sys.platform]
+    arch = {'arm64': 'arm64', 'aarch64': 'arm64', 'x86_64': 'x64', 'amd64': 'x64'}[platform.machine().lower()]
+    return f'{os_name}-{arch}'
+
+
+def unpack_host(folder: Path, rid: str, archive: Path | None = None) -> Path:
+    label, suffix, expected = HOSTS[rid]
+    if archive is None:
+        name = f'Everywhere-{label}-v{HOST_VERSION}.{suffix}'
+        archive = folder / name
+        url = f'https://github.com/Sylinko/Everywhere/releases/download/v{HOST_VERSION}/{name}'
+        subprocess.run(['curl', '--proto', '=https', '--fail', '--location', '--silent', '--show-error',
+                        '--retry', '3', '--retry-all-errors', '--connect-timeout', '20', '--max-time', '480',
+                        '--output', str(archive), url], check=True)
+    if sha256(archive) != expected:
+        raise ValueError(f'Everywhere {rid} host archive checksum mismatch')
+    root = folder / 'host'
+    if suffix == 'pkg':
+        subprocess.run(['pkgutil', '--expand-full', archive, root], check=True)
+    elif suffix == 'zip':
+        with zipfile.ZipFile(archive) as file:
+            file.extractall(root)
+    else:
+        root.mkdir()
+        subprocess.run(['tar', '--zstd', '-xf', archive, '-C', root], check=True)
+    descriptor, = root.rglob('mod-host.json')
+    info = json.loads(descriptor.read_bytes())
+    if info['hostVersion'] != HOST_VERSION or info['runtimeIdentifier'] != rid:
+        raise ValueError('Unexpected Everywhere host version or platform')
+    return descriptor.parent
+
+
+def run(host: Path, candidate: str | None) -> None:
+    version = read_version()
+    folder = DIST / version
+    revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+    if os.getenv('GITHUB_SHA', revision) != revision:
+        raise ValueError('Checkout does not match this workflow run')
+    args = [f'-p:EverywhereHost={host.resolve()}', '-warnaserror', '--nologo']
+    proof = PROOF / 'Chatlet.Proof.csproj'
+    subprocess.run(['dotnet', 'restore', proof, '--configfile', 'NuGet.Config', *args], check=True)
+    if candidate is None:
+        subprocess.run(['dotnet', 'build', PROJECT, '--no-restore', '-c', 'Release', '-t:EverywherePack', *args], check=True)
+        path = Path('bin/Release/net11.0') / archive_name(version)
+        timestamp = int(subprocess.check_output(['git', 'show', '-s', '--format=%ct', revision]))
+        candidate = stage_archive(path, folder, version, revision, timestamp)
+    package, _ = verify_assets(folder, version, revision, candidate)
+    verify_catalog(package, version)
+    subprocess.run(['dotnet', 'build', proof, '--no-restore', '-c', 'Debug', *args], check=True)
+    env = dict(os.environ, CHATLET_PROOF_PACKAGE=str(package.resolve()))
+    # Automation uses only synthetic screenshots and conversations, never a developer's local data or optional mod overrides.
+    for key in list(env):
+        if key.startswith('CHATLET_') and key != 'CHATLET_PROOF_PACKAGE':
+            del env[key]
+    suite = ['dotnet', PROOF / 'bin/Debug/net11.0/Chatlet.Proof.dll', 'proof-out']
+    subprocess.run([*suite, '--integration', '--bundle'], env=env, check=True)
+    # The platform checks run in a separate process, only on the disposable GitHub-hosted desktops.
+    if os.getenv('GITHUB_ACTIONS') == 'true' and os.getenv('RUNNER_ENVIRONMENT') == 'github-hosted':
+        for mode in ('--native-window',):
+            native = [*suite, mode]
+            if sys.platform == 'linux':
+                native = ['xvfb-run', '-a', 'env', 'CHATLET_TEST_XVFB=isolated', *native]
+            subprocess.run(native, env=env, check=True, timeout=45)
+    verify_assets(folder, version, revision, candidate)
+    print(f'Verified {package.name} on {runtime()} with Everywhere {HOST_VERSION} (SHA-256 {candidate})')
+    if 'GITHUB_OUTPUT' in os.environ:
+        with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+            print(f'digest={candidate}', file=output)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument('--host', type=Path, help='Use an existing host for local testing')
+    source.add_argument('--archive', type=Path, help='Use an already downloaded official host archive')
+    parser.add_argument('--verify', metavar='SHA256', help='Test the downloaded release candidate without repacking it')
+    options = parser.parse_args()
+    if options.host:
+        run(options.host, options.verify)
+        return
+    with TemporaryDirectory(prefix='everywhere-') as folder:
+        run(unpack_host(Path(folder), runtime(), options.archive), options.verify)
+
+
+if __name__ == '__main__':
+    main()

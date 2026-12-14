@@ -1,0 +1,49 @@
+<Project Sdk="Everywhere.Modding.Sdk/1.0.0-beta.4">
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <EverywhereHostVersion>[1.0.0-canary.20261214.40,2.0.0)</EverywhereHostVersion>
+    <RootNamespace>Posyra.Chatlet</RootNamespace>
+    <EverywhereModId>posyra.chatlet</EverywhereModId>
+    <EverywhereModCategory>productivity</EverywhereModCategory>
+    <EverywhereModEntryType>$(RootNamespace).ChatletMod</EverywhereModEntryType>
+    <Authors>Posyra</Authors>
+    <EverywhereModAuthor>$(Authors)</EverywhereModAuthor>
+    <RepositoryUrl>https://github.com/Posyra/chatlet</RepositoryUrl>
+    <EverywhereModRepository>$(RepositoryUrl)</EverywhereModRepository>
+    <EverywhereModHomepage>$(RepositoryUrl)#readme</EverywhereModHomepage>
+    <EverywhereModLicense>Apache-2.0</EverywhereModLicense>
+    <EverywhereModLicenseFile>LICENSE</EverywhereModLicenseFile>
+    <EverywhereModIcon>Assets/Icon.svg</EverywhereModIcon>
+    <EverywhereEnableI18N>true</EverywhereEnableI18N>
+    <EverywhereI18NNamespace>$(RootNamespace).I18N</EverywhereI18NNamespace>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DefaultItemExcludes>$(DefaultItemExcludes);artifacts/**;proof-out/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Core/**/*.cs;Services/**/*.cs;Ui/**/*.cs;Views/**/*.cs;Mod/**/*.cs;Platform/**/*.cs" />
+    <EverywhereModDependency Include="posyra.context-insight" Version="[1.1.2,2.0.0)" Optional="true" />
+    <EverywhereModDependency Include="posyra.framelet" Version="[1.0.0,2.0.0)" Optional="true" />
+    <InternalsVisibleTo Include="Chatlet.Proof" />
+    <EverywhereModLocalization Include="en">
+      <Name>Chatlet</Name>
+      <Description>Read and reply in a movable chat bubble. Fold it into a capsule, then return to the same conversation in Everywhere. Choose how selections and screenshots open.</Description>
+      <Readme>README.md</Readme>
+    </EverywhereModLocalization>
+    <EverywhereModLocalization Include="zh-hans">
+      <Name>浮语</Name>
+      <Description>划词或截图后，在可移动的气泡中阅读和追问。收成一枚胶囊，随时回到原来的完整对话。可分别设置触发方式、位置、外观和动效。</Description>
+      <Readme>README.zh-Hans.md</Readme>
+    </EverywhereModLocalization>
+    <EmbeddedResource Update="I18N/Strings.resx" LogicalName="$(EverywhereI18NNamespace).Strings.resources" />
+    <EmbeddedResource Include="Assets/Icon.svg" LogicalName="$(RootNamespace).Icon.svg" />
+    <Content Include="LICENSE;NOTICE" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="docs/images/*.png" TargetPath="docs/images/%(Filename)%(Extension)" />
+    <Content Include="docs/mod/README*.md" TargetPath="%(Filename)%(Extension)" />
+  </ItemGroup>
+  <Import Project="build/PortableHost.targets" />
+</Project>
