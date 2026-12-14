@@ -96,7 +96,7 @@ internal sealed class Gallery(IModTestContext host, string output, Action<bool,s
             await Wait(host, () => !Current.IsBusy, "second answer", 16000);
             await Settle();
             check(Find<TextBlock>(Shell,"CapsuleLabel")?.Text == Of("回复就绪", "Reply ready"), "the real completion cue is visible");
-            Capture("capsule", 495, 194, 2);
+            Capture("capsule", 495, 278, 2);
             Click(Shell,Find<Control>(Shell,"CapsuleGrip")!);
             await Settle(35);
             await Type(Of("要带三脚架吗？", "Should I pack a tripod?"));
@@ -172,6 +172,8 @@ internal sealed class Gallery(IModTestContext host, string output, Action<bool,s
     {
         Editor.Text = text;
         await Settle(8);
+        if (Editor.GetVisualDescendants().OfType<AvaloniaEdit.TextEditor>().FirstOrDefault() is { } box)
+            box.CaretOffset = box.Document.TextLength;
         var center = new Point(Shell.ClientSize.Width-5, Shell.ClientSize.Height-6);
         Shell.MouseMove(center);
         if (Current.Input.ActiveDraft.Text != text) throw new InvalidOperationException("Draft mismatch");

@@ -25,6 +25,7 @@ internal static class HostChecks
         }
         check(HubChecks.Registered(host), "the installed package owns one sidebar route");
         CheckSettings(host, check);
+        await ShowcaseChecks.RunAsync(host, output, check);
         using (var flow = new RoutingChecks()) await flow.RunAsync(host, output, check);
         await host.DrainUIAsync();
         var disabled = await host.ModManager.SetEnabledAsync(Id, false);

@@ -27,7 +27,7 @@ internal static class ScenesArt
         var face = new Typeface("Georgia");
         var strong = new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.SemiBold);
         var italic = new Typeface("Georgia", FontStyle.Italic);
-        var note = new Rect(36,30,bounds.Width-72,bounds.Height-60);
+        var note = new Rect(36,30,bounds.Width-173,bounds.Height-60);
         g.DrawRectangle(Brush("#FEFCF6"), null, new RoundedRect(note, 14));
         var left = note.X + 38;
         var top = note.Y + 31;
