@@ -48,8 +48,16 @@ class DocumentationTests(unittest.TestCase):
                          'intro-dark.png', 'releases/latest', '<2.0.0', 'Posyra/context-insight', 'Posyra/framelet'):
                 self.assertIn(word, guide)
             self.assertNotIn('Every' + 'Where', guide)
+            for new in ('Ctrl/⌘+K', 'Ctrl/⌘+O', '1.3+', '1.4+', '85', '428', '496', '275'):
+                self.assertIn(new, guide)
+            self.assertNotIn('点减号', guide)
+            self.assertNotIn('Click minus', guide)
+            bundled = (ROOT / 'docs/mod' / f'README{lang}.md').read_text(encoding='utf-8')
+            self.assertIn('遥测' if lang else 'telemetry', bundled)
+            self.assertIn('1.4', bundled)
+            self.assertIn('1.3', bundled)
             self.assertGreater(len((ROOT / 'docs/mod' / f'README{lang}.md').read_text(encoding='utf-8')), 750)
-            for name in GALLERY + ('quick', 'responding'):
+            for name in GALLERY + ('quick', 'responding', 'activity', 'question', 'quick-actions', 'options', 'insights'):
                 image = f'{name}{lang}.png'
                 if name in GALLERY:
                     wanted.add(image)

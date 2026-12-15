@@ -7,7 +7,7 @@
 
 By [Posyra](https://github.com/Posyra)　·　English　·　[简体中文](README.zh-Hans.md)　·　For macOS, Windows and Linux
 
-**Ask a question without losing your place.** Select a sentence and ask from Everywhere’s selection toolbar. The answer opens beside the passage. Fold the bubble into a capsule while you read. When the reply is ready, click to continue or use the diagonal arrows to take the whole conversation, including your unfinished draft, into full chat. Your caret and selection stay in place when the draft is unchanged.
+**Ask without losing your place.** Select a sentence or capture a detail. The answer opens beside it. Click back in the document and the bubble shrinks to a capsule while the reply continues. Click to return, or use the arrows at the top right to open full chat with your unfinished draft.
 
 <a href="https://everywhere.sylinko.com/mods/install/posyra.chatlet?sourceUrl=https%3A%2F%2Fraw.githubusercontent.com%2FPosyra%2Fchatlet%2Fmod-source%2Findex.json">
   <picture>
@@ -28,24 +28,38 @@ The badges use Everywhere’s launch pages. Install and subscribe use Posyra’s
 
 [**Download**](https://github.com/Posyra/chatlet/releases/latest)　·　[Changelog](CHANGELOG.md)　·　[Builds](https://github.com/Posyra/chatlet/actions/workflows/release.yml)　·　[Verify a download](docs/releasing.md#verify-a-download)　·　[Artwork](docs/artwork.md)
 
-[Watch the 26-second walkthrough](docs/examples/walkthrough.mp4)　·　Ask about a sentence, follow up, drag the capsule and take a draft into full chat.
+[Watch the 29-second walkthrough](docs/examples/walkthrough.mp4)　·　Ask, click back in the document, drag the capsule, inspect usage and zoom both ways with a draft.
 
-[![Read a phrase in context and prepare a follow-up in a floating bubble](docs/images/selection.png)](docs/images/selection.png)
+[![Read a phrase in context and prepare a follow-up beside it](docs/images/selection.png)](docs/images/selection.png)
 
 ## Start with one line
 
-Open **Chatlet → Open bubble** from the Everywhere sidebar. A new chat starts as a single line. Drag its icon to move it. Use `+` to add a screenshot or file. Once you send, the bubble grows with the reply and starts scrolling at your chosen height.
+Choose **Chatlet → Open bubble** in the Everywhere sidebar. A new conversation starts on one line. Drag the kitten away from the text you’re reading. Use the target to pick a control, or `+` for images, documents and clipboard content. As an answer arrives the bubble grows to the height you set, then scrolls inside.
 
-[![Single-line editor with attachment and expand controls](docs/examples/quick.png)](docs/examples/quick.png)
+[![Single-line editor, attachments, element picker and zoom controls](docs/examples/quick.png)](docs/examples/quick.png)
 
 | To… | Use… |
 | --- | --- |
-| Switch between chat and bubble | Click the colorful balloon in the full chat title bar or the diagonal arrows in the bubble. Press `Ctrl+Shift+B` or `⌘⇧B` on Mac. |
-| Make room to read | Click minus, double-click the header or press `Esc`. Click the capsule to expand or right-click for full chat. `Ctrl+Shift+M` or `⌘⇧M` also folds and expands. |
-| Park a reply nearby | Drag the header. Release near an edge to snap, or set **At edge → Fold** to tuck it away. Drag the bottom-right corner to resize. |
-| Read a long answer | Scroll up to pause following. Click **Latest** to catch up. Regenerate the latest text reply and compare versions using the arrows. |
-| Follow up | Click the quote mark to append the answer or the bolt to insert a saved prompt. Review before sending. The `+` menu also opens Everywhere’s screenshot and element pickers. |
-| Hide and recover | Press `Esc` again in the capsule or use `Ctrl+W` / `⌘W` in either floating view. **Recenter** in the sidebar brings it back to the middle of the screen. |
+| Return to the document | Click outside to fold. Click the capsule to return or right-click it for full chat. Pin the bubble to keep it open. Moving the pointer away leaves it open. |
+| Zoom in or out | Click the outward arrows at the top right of the bubble or the inward arrows in the full chat title bar. Press `Ctrl+Shift+B` or `⌘⇧B` on Mac. |
+| Fold, expand or hide | Use `Ctrl+Shift+M` or `⌘⇧M`. Double-clicking the header or pressing `Esc` folds by default. Press `Esc` in the capsule or `Ctrl/⌘+W` to hide. |
+| Place and resize | Drag the header or capsule to an edge to snap. Drag the bottom corner to resize. Edge docking can also fold the bubble. Use **Center on screen** to bring it back. |
+| Read a long answer | Scroll up to pause following. Click **Latest** to catch up. Copy or quote the answer. Where supported, retry a text reply and compare versions with the arrows. |
+| Keep asking | Type while a response streams. Expand the queue to move a message back to your draft, remove it or steer the assistant. Expand the task list to check progress when available. |
+
+## Select something and click the lightning bolt
+
+Get help, summarize or identify what you picked. The other actions adapt to your selection, including translation and explanation. **Click a name to edit, or its arrow to send now.** Arrows appear only when there are attachments, no draft text and an idle chat. A change to the assistant, files or text invalidates the old send button. Hide the arrows or enable send on action click in Settings. The three custom follow-ups always go into your draft.
+
+[![Quick actions with a separate send arrow next to each action](docs/examples/quick-actions.png)](docs/examples/quick-actions.png)
+
+Click the assistant name to switch models. The brain icon offers reasoning levels supported by the current model. Some models offer only an on/off choice. The control stays hidden when there are no options. **More** also contains model, reasoning, usage, temporary chat and placement controls. Use arrow keys to navigate and `Esc` to return.
+
+[![Dark bubble with the grouped More menu, selected model, reasoning and usage](docs/examples/options.png)](docs/examples/options.png)
+
+| [![Expand provider-visible reasoning and tool activity](docs/examples/activity.png)](docs/examples/activity.png) | [![An unanswered question in the bubble](docs/examples/question.png)](docs/examples/question.png) |
+| --- | --- |
+| **Follow the work** · Expand Everywhere’s own activity cards for the reasoning content and tool results made available by the model and host. | **Stay in control** · Answer questions and review permissions in place. The capsule shows a pending request and leaves it for you to decide. |
 
 ## Install
 
@@ -79,26 +93,30 @@ Pick **Bubble**, **Capsule**, **Full** or your last manual choice for each of **
 | Shortcut, tray and Home | Full | One display rule. Resuming from the tray keeps the current thread. Starting a chat follows Everywhere’s new-chat preference. |
 | Other temporary chats, existing chats and new chats | Full, Last, Full | Fallbacks when there is no more specific entry point. Temporary takes priority over chat history. |
 
-**Style and motion**　Compact by default, 386 logical pixels wide and up to 432 high. Choose from six accents, light or dark themes, two spacing options, type size, corner radius, opacity, shadows and message effects. Resizing by hand sets a fixed size. Re-enable **Shorten for small conversations** to fit the content. Follow reduced motion on Mac and Windows, choose gentle fades or turn animation off.
+**Style and behavior**　There are 85 options in seven groups. New installations start compact at 428 logical pixels wide and up to 496 high. The 194-wide capsule can show title and status, status alone or a small orb. Pick one of six accents, a theme, spacing, type size, corners, opacity and shadow. Resizing sets a fixed height. Re-enable **Shorten for small conversations** to fit content. Upgrades preserve saved dimensions and preferences.
 
-**Pinning and placement**　Pin keeps the bubble open when it loses focus or goes idle. **Always on top** controls its window level separately. **Lock position** blocks dragging and resizing. Automatic and manual opens can start in different places.
+**Motion and docking**　Zoom takes 275 ms by default, adjustable from 100 to 550 ms. Follow reduced motion on Mac and Windows, choose gentle motion or turn it off. Large or cross-display transitions can use a lighter effect. Choose separate anchors for automatic and manual launch, including the pointer, last position, chat, corners or center.
 
-**Keyboard**　The editor follows Everywhere’s send-key preference by default. During text composition, the input method gets Enter and Escape first. In the bubble, `Ctrl/⌘+N` starts a chat, `Ctrl/⌘+H` opens history, `Ctrl/⌘+D` toggles the pin, `Ctrl/⌘+Alt+Arrow` nudges the window and `Shift+F10` opens more actions. The optional global shortcut starts unbound. Check its status in the workbench after assigning one.
+**Pinning**　Outside clicks and other focus changes have separate rules. Adjust the delay, fold after inactivity or hide instead. Pin open, keep on top and lock position are independent controls. Menus, file picking, dragging and input method composition suspend folding.
+
+**Keyboard**　The send key follows Everywhere by default. Use `Ctrl/⌘+K` in the editor for quick actions, `Ctrl/⌘+O` for documents and `Ctrl/⌘+Shift+O` for images. Use `Ctrl/⌘+N` for a new chat, `Ctrl/⌘+H` for history, `Ctrl/⌘+D` to pin and `Ctrl/⌘+Alt+Arrows` to nudge. `Shift+F10` opens More. Global launch starts unbound.
 
 ## With other mods
 
-- [**Framelet**](https://github.com/Posyra/framelet) `>=1.0.0` and `<2.0.0`. Select and annotate an image. Choose whether to send it or add it to a draft in Framelet. Chatlet shows the delivered turn without submitting it again. Open the Framelet workspace from the bubble’s `+` menu.
-- [**Context Insight**](https://github.com/Posyra/context-insight) `>=1.1.2` and `<2.0.0`. Click the bubble’s header icon or press `Ctrl/⌘+Shift+I` for insights. With its local commands enabled, Context Insight handles `/context timeline` and related shortcuts on-device. If the mod is connected but its handler is unavailable, matching drafts open in full chat for review.
+[**Framelet 1.4+**](https://github.com/Posyra/framelet)　Press `F2` to select, annotate and ask. Open the reply directly in the bubble or deliver a draft first. Framelet can follow Chatlet’s two scene rules or choose one view for both. From `+` you can also ask about a screenshot, annotate, stitch a page, edit the clipboard or repeat a region. Pin the final answer on your desktop without touching the clipboard.
 
-Both companions are optional. If either appears inactive, check its version and enable it, then disable and re-enable Chatlet so Everywhere can resolve the optional dependencies again.
+[**Context Insight 1.3+**](https://github.com/Posyra/context-insight)　Click the live meter at the lower right of the composer or press `Ctrl/⌘+Shift+I`. Check the overview, timeline, browser, activity, agents or diagnostics in place. Choose **Back to chat** to continue. With local commands enabled in Context Insight, `/context timeline` opens that view directly. Add Framelet to pin a usage snapshot.
+
+[![Inspect context usage, sources and remaining headroom in the bubble](docs/examples/insights.png)](docs/examples/insights.png)
+
+Both are optional. Earlier compatible versions retain basic entry points, starting with Framelet 1.0 and Context Insight 1.1.2. Use the versions above for the new integrations. Both ranges end at `<2.0.0`. If a connection is missing, check that the companion is enabled and compatible, then re-enable Chatlet.
 
 ## Privacy and limits
 
-Chatlet reads the current conversation, draft and attached material. It uses Everywhere’s sending, stopping, queue and approval flows. It has no separate model service or conversation database. Copying takes an explicit click. Everywhere or the originating mod handles screen captures, selected text and model calls under its own permission, retention and sending settings.
-
-The capsule defaults to status only. Hover previews are opt-in. Temporary chats never show their titles or message previews in the capsule. Position memory saves screen coordinates and relative placement. Saved prompts live in local settings. Keep secrets out of them and hide floating windows before sharing your screen.
-
-Full chat handles edits to earlier messages, searches, read-only conversations, dialogs and tool approvals. The bubble shows the last four turns by default, adjustable from 1 to 15. Wayland compositors may restrict global pointer position, exact placement, window levels and global shortcuts. You can still open Chatlet from the sidebar and drag the header.
+- **Messages and attachments**　Chatlet reads the current conversation, draft and attachments. Picking, dropping and pasting read the chosen files or clipboard contents. Everywhere or Framelet handles selections and captures. On submission, Everywhere contacts the configured models and tools with its usual permissions. Chatlet has no telemetry, separate network client or conversation database.
+- **Desktop access**　Placement and outside-click folding use pointer position, mouse-button state and the host’s overlay notifications. Chatlet keeps no keystroke or pointer log. Global shortcuts are optional. Zoom can briefly render the chat controls in memory and releases them after the transition. It does not capture the desktop. Position memory stores coordinates. Keep secrets out of locally saved prompts.
+- **Screen sharing**　Saved chats can show the title in the capsule by default. Hover previews are opt-in. Temporary chats hide titles and previews. Use status only or hide Chatlet before sharing.
+- **Scope**　The bubble shows four loaded turns by default, adjustable from 1 to 15. Search, edits to earlier messages, archived sessions, dialogs and unsupported requests open in full chat. Wayland may restrict placement, window levels, global input and shortcuts. If the desktop cannot report outside clicks, automatic folding depends on window deactivation.
 
 ## Develop and verify
 

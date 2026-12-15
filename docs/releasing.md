@@ -82,6 +82,12 @@ To exercise an update, supply the verified older archive in `CHATLET_UPGRADE_PAC
 
 The public source repository is [Posyra/chatlet](https://github.com/Posyra/chatlet). Keep `main` as its default branch and `everywhere-mod` among its topics. The host baseline, optional dependency IDs and bilingual entry metadata live in [Chatlet.csproj](../Chatlet.csproj). The package contains a standalone SVG, LICENSE, NOTICE, local guides and example images. Keep videos and test fixtures out of the ZIP. The [official registry](https://github.com/Sylinko/everywhere-mod-registry) handles inclusion separately from the release workflow.
 
+## Distribution after a release
+
+The [independent author source](https://github.com/Posyra/chatlet/tree/mod-source) lives on the isolated `mod-source` branch. Its stable [index](https://raw.githubusercontent.com/Posyra/chatlet/mod-source/index.json) serves the install and subscription badges. Only packages downloaded from verified public releases belong there. The signing key stays outside Git. Follow the maintenance steps on that branch after publishing any of the three companion mods.
+
+Submit a separate [registry PR](https://github.com/Sylinko/everywhere-mod-registry) for each published mod. Keep the immutable release URL and the verified digest. Include the GitHub build attestation and preserve safe prior versions. A released ZIP or a signed independent index does not imply official listing.
+
 ## Investigate a retained window
 
 The integration test deliberately holds the native transcript scroller while disabling a live bubble. This catches desktop themes that remember a scrollbar through shared grid definitions. The mod must release the host editor and its own window even when the detached scroller survives.
