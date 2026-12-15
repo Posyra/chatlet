@@ -3,6 +3,7 @@ import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
 from build.catalog import check_index
@@ -10,6 +11,12 @@ from build.package import MOD_ID, sha256
 
 
 class RegistryTests(unittest.TestCase):
+    def test_official_listing_metadata(self):
+        project = ET.parse('Chatlet.csproj')
+        self.assertEqual(project.findtext('.//EverywhereModCategory'), 'utilities')
+        self.assertEqual(project.findtext('.//EverywhereModId'), MOD_ID)
+        self.assertLessEqual(Path(project.findtext('.//EverywhereModIcon')).stat().st_size, 32 * 1024)
+
     def test_workflow_actions_are_pinned_to_full_commits(self):
         workflow = Path('.github/workflows/release.yml').read_text(encoding='utf-8')
         actions = re.findall(r'^\s*(?:-\s*)?uses:\s+(\S+)', workflow, re.MULTILINE)

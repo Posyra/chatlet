@@ -46,7 +46,13 @@ def verify_catalog(package: Path, version: str) -> None:
     with TemporaryDirectory(prefix='everywhere-index-') as temp:
         root = Path(temp)
         spec, index = root / 'spec.json', root / 'index.json'
+        category = ET.parse(PROJECT).findtext('.//EverywhereModCategory')
+        if category not in {'appearance', 'automation', 'general', 'integrations', 'search', 'ai-providers', 'tools', 'utilities'}:
+            raise ValueError('Select a category declared in the official registry')
         spec.write_text(json.dumps({'format': 2, 'id': 'posyra.validation', 'title': {'en': 'Compatibility check'},
-                                    'packages': [{'path': str(package.resolve()), 'channels': ['stable']}]}), encoding='utf-8')
+                                    'metadata': {'categories': {category: {'title': {'en': category}}}},
+                                    'packages': [{'path': str(package.resolve()), 'category': category, 'channels': ['stable']}]}), encoding='utf-8')
         subprocess.run(['dotnet', sdk_tool(), 'build-index', spec, index], check=True)
+        if json.loads(index.read_bytes())['mods'][0]['metadata']['category'] != category:
+            raise ValueError('The SDK index does not expose the requested category')
         check_index(index, package, version, ET.parse(PROJECT).findtext('./PropertyGroup/EverywhereHostVersion') or '')
