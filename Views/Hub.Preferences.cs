@@ -65,7 +65,12 @@ internal sealed partial class Hub
         _refresh.Add(() => position.Text = Location(_s.Anchor));
         var edge = Options("Edge", Of("靠边", "At edge"), () => _s.Edge, v => _s.Edge = v,
             [Of("吸附", "Snap"), Of("自由", "Free"), Of("收起", "Fold")]);
-        var blur = Options("Blur", Of("失焦", "On blur"), () => _s.OnBlur, v => _s.OnBlur = v,
+        var blur = Options("Blur", Of("点外部", "Outside"), () => _s.OnBlur == BlurChoice.Hide ? BlurChoice.Hide :
+            _s.FoldOnOutsideClick || _s.OnBlur == BlurChoice.Fold ? BlurChoice.Fold : BlurChoice.Keep, v =>
+            {
+                _s.FoldOnOutsideClick = v == BlurChoice.Fold;
+                _s.OnBlur = v == BlurChoice.Hide ? BlurChoice.Hide : BlurChoice.Keep;
+            },
             [Of("保留", "Keep"), Of("收起", "Fold"), Of("隐藏", "Hide")]);
         return _k.Card(Col(10, Heading(Glyph.Focus2, Of("位置与停靠", "Placement")), Line(Of("弹出", "Start at"), chooser), edge, blur));
     }

@@ -66,6 +66,7 @@ try
         await TranscriptChecks.RunAsync(host, output, Check);
         await BubbleChecks.RunAsync(host, output, Check);
         await StageChecks.RunAsync(host, output, Check);
+        await OutsideChecks.RunAsync(host, Check);
         await HubChecks.RunAsync(host, output, Check);
         await SceneChecks.RunAsync(host, Check);
         LocaleManager.CurrentLocale = args.Contains("--english") ? LocaleName.En : LocaleName.ZhHans;

@@ -1,0 +1,95 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Threading;
+using Everywhere.Interop;
+using Posyra.Chatlet.Services;
+
+namespace Posyra.Chatlet.Views;
+
+internal sealed partial class FloatingChat
+{
+    private IOverlayInputWatch? _watch;
+    private IDisposable? _observePopups;
+    private readonly HashSet<Popup> _popups = [];
+    private long _lastPopupClosed;
+    private int _watchGeneration;
+    private bool _watchUnavailable;
+
+    private bool Interacting => IsComposing || _bridge.IsPicking || _bridge.Model.IsPickingFiles || _gesture is not null ||
+        _bubble?.HasPopup == true || _popups.Count != 0 || _lastPopupClosed != 0 && Environment.TickCount64 - _lastPopupClosed < 135;
+
+    private void PopupChanged(Popup popup, AvaloniaPropertyChangedEventArgs args)
+    {
+        if (!popup.IsOpen)
+        {
+            if (_popups.Remove(popup)) _lastPopupClosed = Environment.TickCount64;
+            return;
+        }
+        if (popup.PlacementTarget is not { } target || TopLevel.GetTopLevel(target) != this) return;
+        _popups.Add(popup);
+        _blur?.Dispose(); _blur = null;
+    }
+
+    private void StopWatching()
+    {
+        ++_watchGeneration;
+        _observePopups?.Dispose(); _observePopups = null;
+        _watch?.Dispose(); _watch = null;
+        _popups.Clear();
+        _lastPopupClosed = 0;
+    }
+
+    private void WatchOutside()
+    {
+        if (_disposed || !IsOpen || _s.IsPinned || Mode != ViewChoice.Bubble || !_s.FoldOnOutsideClick && _s.OnBlur == BlurChoice.Keep)
+        {
+            StopWatching();
+            return;
+        }
+        _observePopups ??= Popup.IsOpenProperty.Changed.AddClassHandler<Popup>(PopupChanged);
+        if (!_s.FoldOnOutsideClick) { _watch?.Dispose(); _watch = null; return; }
+        if (_watchUnavailable || _bridge.InputWatcher is not { IsSupported: true } watcher) return;
+        var paper = _stage.Target;
+        var bounds = new PixelRect(paper.Position, new PixelSize(_desktop.Px(paper.Size.Width), _desktop.Px(paper.Size.Height)));
+        try
+        {
+            // A toolbar dismissal can mean typing or scrolling as well as clicking. Never read
+            // the editor or hit-test Avalonia from the hook thread, and never consume the event.
+            var version = _watchGeneration;
+            _watch ??= watcher.Watch(bounds, () => Dispatcher.UIThread.Post(() =>
+            {
+                if (version != _watchGeneration || _disposed || _watch is null) return;
+                var outsideClick = _bridge.PointerPressed() == true;
+                WatchOutside(); // The host disarms each registration after one dismissal.
+                if (outsideClick) DelayFold(true);
+            }, DispatcherPriority.Input), static _ => { });
+            _watch.Update(bounds);
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            _watchUnavailable = true;
+            _watch?.Dispose(); _watch = null;
+        }
+    }
+
+    private void Blur(object? sender, EventArgs e)
+    {
+        // Deactivation is also the fallback on desktops that do not expose global input.
+        var clicked = _s.FoldOnOutsideClick && (_bridge.PointerPressed() ?? true);
+        if (clicked || _s.OnBlur != BlurChoice.Keep) DelayFold(clicked);
+    }
+
+    private void DelayFold(bool click)
+    {
+        if (_disposed || !IsOpen || Mode != ViewChoice.Bubble || _s.IsPinned || Interacting) return;
+        _blur?.Dispose();
+        _blur = DispatcherTimer.RunOnce(() =>
+        {
+            _blur = null;
+            if (_disposed || !IsOpen || _s.IsPinned || Mode != ViewChoice.Bubble || Interacting) return;
+            if (click ? !_s.FoldOnOutsideClick : IsActive || _s.OnBlur == BlurChoice.Keep) return;
+            _bridge.Run(_s.OnBlur == BlurChoice.Hide ? Intent.Hide : Intent.AutoFold);
+        }, TimeSpan.FromMilliseconds(Math.Max(1, _s.BlurDelay)));
+    }
+}

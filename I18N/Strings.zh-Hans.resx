@@ -91,8 +91,10 @@
   <data name="Chatlet_IsAlwaysOnTop" xml:space="preserve"><value>气泡置顶</value></data>
   <data name="Chatlet_IsPinned" xml:space="preserve"><value>离开后保持展开</value></data>
   <data name="Chatlet_IsPinned_Help" xml:space="preserve"><value>固定后忽略失焦和空闲收起规则。</value></data>
-  <data name="Chatlet_OnBlur" xml:space="preserve"><value>切换到其他应用时</value></data>
-  <data name="Chatlet_BlurDelay" xml:space="preserve"><value>失焦等待时间（毫秒）</value></data>
+  <data name="Chatlet_FoldOnOutsideClick" xml:space="preserve"><value>点击气泡外部时收为胶囊</value></data>
+  <data name="Chatlet_FoldOnOutsideClick_Help" xml:space="preserve"><value>点按胶囊返回对话。固定、使用菜单或选择文件时会保持展开。若失焦规则为隐藏，则优先隐藏。</value></data>
+  <data name="Chatlet_OnBlur" xml:space="preserve"><value>其他失焦操作</value></data>
+  <data name="Chatlet_BlurDelay" xml:space="preserve"><value>收起或隐藏前等待（毫秒）</value></data>
   <data name="Chatlet_IdleSeconds" xml:space="preserve"><value>空闲后收起（秒，0 关闭）</value></data>
   <data name="Chatlet_IdleSeconds_Help" xml:space="preserve"><value>写草稿、等待回复或指针在气泡上时暂停。</value></data>
   <data name="Chatlet_ShouldFocusInput" xml:space="preserve"><value>展开时聚焦输入框</value></data>
@@ -103,7 +105,7 @@
   <data name="Chatlet_ShouldRevealRequests_Help" xml:space="preserve"><value>只在浮语已展开时生效。所有确认和授权均由 Everywhere 处理。</value></data>
   <data name="Chatlet_Group_Capsule" xml:space="preserve"><value>收起的胶囊</value></data>
   <data name="Chatlet_CapsuleStyle" xml:space="preserve"><value>胶囊内容</value></data>
-  <data name="Chatlet_CapsuleStyle_Help" xml:space="preserve"><value>默认只显示状态，临时对话的标题始终隐藏。</value></data>
+  <data name="Chatlet_CapsuleStyle_Help" xml:space="preserve"><value>普通会话默认显示标题，临时对话始终隐藏标题。</value></data>
   <data name="Chatlet_CapsuleWidth" xml:space="preserve"><value>胶囊宽度</value></data>
   <data name="Chatlet_CapsuleOpacity" xml:space="preserve"><value>胶囊不透明度（%）</value></data>
   <data name="Chatlet_HasHoverPeek" xml:space="preserve"><value>停留时预览最近回答</value></data>

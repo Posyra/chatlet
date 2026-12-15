@@ -21,9 +21,12 @@ internal sealed partial class FloatingChat
     private void Pressed(object? sender, PointerPressedEventArgs e)
     {
         _lastInput = Environment.TickCount64;
+        _blur?.Dispose(); _blur = null;
         if (_disposed || !IsOpen || e.Source is not Visual target || IsComposing) return;
         var chain = target.GetSelfAndVisualAncestors().TakeWhile(v => v != this).ToList();
         if (chain.Any(item => item is Button or ScrollBar)) return;
+        if (Mode == ViewChoice.Bubble && _s.FoldOnOutsideClick && !_stage.Layers.IsPointerOver &&
+            !new Rect(_stage.Layers.Bounds.Size).Contains(e.GetPosition(_stage.Layers))) { DelayFold(true); return; }
         var isPill = Mode == ViewChoice.Capsule;
         var resize = !isPill && _bubble is not null && chain.Contains(_bubble.ResizeGrip);
         var header = _bubble is not null && (chain.Contains(_bubble.Header) || chain.Contains(_bubble.EditorGrip));
@@ -188,19 +191,6 @@ internal sealed partial class FloatingChat
         _lastInput = Environment.TickCount64;
     }
 
-    private void Blur(object? sender, EventArgs e)
-    {
-        _blur?.Dispose(); _blur = null;
-        if (_disposed || !IsOpen || Mode != ViewChoice.Bubble || _s.IsPinned || _s.OnBlur == BlurChoice.Keep) return;
-        _blur = DispatcherTimer.RunOnce(() =>
-        {
-            _blur = null;
-            if (_disposed || !IsOpen || IsActive || _s.IsPinned || Mode != ViewChoice.Bubble || _bubble?.HasPopup == true ||
-                IsComposing || _bridge.Model.IsPickingFiles || _gesture is not null || _bridge.HasRequest || _s.OnBlur == BlurChoice.Keep) return;
-            _bridge.Run(_s.OnBlur == BlurChoice.Fold ? Intent.AutoFold : Intent.Hide);
-        }, TimeSpan.FromMilliseconds(Math.Max(1, _s.BlurDelay)));
-    }
-
     private void SyncIdle()
     {
         if (_s.IdleSeconds == 0 || _s.IsPinned || !IsOpen || Mode != ViewChoice.Bubble) _idle.Stop();
@@ -210,8 +200,7 @@ internal sealed partial class FloatingChat
     private void Idle(object? sender, EventArgs args)
     {
         if (!IsOpen || _disposed || _s.IdleSeconds == 0 || Mode != ViewChoice.Bubble || _s.IsPinned) { _idle.Stop(); return; }
-        if (_bridge.Current.IsBusy || _bridge.Current.Input.HasContent || _gesture is not null || IsPointerOver || IsComposing ||
-            _bubble?.HasPopup == true || _bridge.HasRequest) { _lastInput = Environment.TickCount64; return; }
+        if (_bridge.Current.IsBusy || _bridge.Current.Input.HasContent || Interacting || IsPointerOver || _bridge.HasRequest) { _lastInput = Environment.TickCount64; return; }
         if (Environment.TickCount64 - _lastInput >= _s.IdleSeconds * 1000L) _bridge.Run(Intent.AutoFold);
     }
 

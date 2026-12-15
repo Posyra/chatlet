@@ -82,6 +82,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
         if (!opening && Mode == ViewChoice.Bubble && mode != Mode && !_hiding) _bubble?.SaveCursor();
         _hiding = false;
         Mode = mode;
+        if (mode == ViewChoice.Capsule) StopWatching();
         _shownChat = _bridge.Current.Data.Metadata.Id;
         if (!_kit.Matches(_s)) ResetStyle();
         Configure();
@@ -176,6 +177,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
     private void Arrived()
     {
         if (_disposed || _hiding) return;
+        WatchOutside();
         if (Mode == ViewChoice.Bubble) ReleaseCapsule();
         else ReleaseBubble();
         _stage.Bind(_bubble, _capsule);
@@ -229,6 +231,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
     {
         if (_disposed) return;
         Topmost = _s.IsAlwaysOnTop;
+        WatchOutside();
         SyncIdle();
         Refresh();
     }
@@ -257,6 +260,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
         if (!_hiding && Mode == ViewChoice.Bubble) _bubble?.SaveCursor();
         if (!_hiding) _lastVisible = _stage.Target;
         _hiding = true;
+        StopWatching();
         _gesture = null;
         _bubble?.CloseMenu();
         _idle.Stop();
@@ -325,6 +329,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        StopWatching();
         Screens.Changed -= DisplaysChanged;
         StopDelays();
         _idle.Stop();

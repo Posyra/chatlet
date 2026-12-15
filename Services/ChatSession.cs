@@ -57,7 +57,11 @@ internal sealed partial class ChatSession : IDisposable
         _isolated = services.GetService<ModDevHostRuntimeOptions>() is { IsDevHost: true } or { IsHeadless: true } ||
             Application.Current?.ApplicationLifetime is not Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime;
         _transition = new HostTransition(_host);
-        Bridge = new ChatBridge(_host, settings, available, Run);
+        Bridge = new ChatBridge(_host, settings, available, Run)
+        {
+            InputWatcher = _isolated ? null : services.GetService<IOverlayInputWatcher>(),
+            PointerPressed = _isolated ? static () => null : PointerLocation.IsPressed
+        };
         _tracker = new SceneTracker(Bridge);
         _tracker.Changed += ChatChanged;
         _tracker.Added += Added;

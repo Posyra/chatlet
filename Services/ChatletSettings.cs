@@ -206,13 +206,17 @@ public sealed partial class ChatletSettings : ObservableObject
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Window)]
     public bool IsPinned { get; set => SetProperty(ref field, value); } = false;
 
+    [DynamicLocaleKey(LocaleKey.Chatlet_FoldOnOutsideClick, LocaleKey.Chatlet_FoldOnOutsideClick_Help)]
+    [SettingsItem(Group = LocaleKey.Chatlet_Group_Window)]
+    public bool FoldOnOutsideClick { get; set => SetProperty(ref field, value); } = true;
+
     [DynamicLocaleKey(LocaleKey.Chatlet_OnBlur)]
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Window)]
     public BlurChoice OnBlur { get; set => SetProperty(ref field, Enum.IsDefined(value) ? value : BlurChoice.Keep); } = BlurChoice.Keep;
 
     [DynamicLocaleKey(LocaleKey.Chatlet_BlurDelay)]
     [SettingsIntegerItem(Group = LocaleKey.Chatlet_Group_Window, Min = 0, Max = 2000)]
-    public int BlurDelay { get; set => SetProperty(ref field, Math.Clamp(value, 0, 2000)); } = 240;
+    public int BlurDelay { get; set => SetProperty(ref field, Math.Clamp(value, 0, 2000)); } = 95;
 
     [DynamicLocaleKey(LocaleKey.Chatlet_IdleSeconds, LocaleKey.Chatlet_IdleSeconds_Help)]
     [SettingsIntegerItem(Group = LocaleKey.Chatlet_Group_Window, Min = 0, Max = 900)]
@@ -240,11 +244,11 @@ public sealed partial class ChatletSettings : ObservableObject
 
     [DynamicLocaleKey(LocaleKey.Chatlet_CapsuleStyle, LocaleKey.Chatlet_CapsuleStyle_Help)]
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Capsule)]
-    public CapsuleChoice CapsuleStyle { get; set => SetProperty(ref field, Enum.IsDefined(value) ? value : CapsuleChoice.Status); } = CapsuleChoice.Status;
+    public CapsuleChoice CapsuleStyle { get; set => SetProperty(ref field, Enum.IsDefined(value) ? value : CapsuleChoice.Topic); } = CapsuleChoice.Topic;
 
     [DynamicLocaleKey(LocaleKey.Chatlet_CapsuleWidth)]
     [SettingsIntegerItem(Group = LocaleKey.Chatlet_Group_Capsule, Min = 138, Max = 360)]
-    public int CapsuleWidth { get; set => SetProperty(ref field, Math.Clamp(value, 138, 360)); } = 164;
+    public int CapsuleWidth { get; set => SetProperty(ref field, Math.Clamp(value, 138, 360)); } = 194;
 
     [DynamicLocaleKey(LocaleKey.Chatlet_CapsuleOpacity)]
     [SettingsIntegerItem(Group = LocaleKey.Chatlet_Group_Capsule, Min = 35, Max = 100)]
@@ -276,11 +280,11 @@ public sealed partial class ChatletSettings : ObservableObject
 
     [DynamicLocaleKey(LocaleKey.Chatlet_BubbleWidth)]
     [SettingsIntegerItem(Group = LocaleKey.Chatlet_Group_Appearance, Min = 320, Max = 880)]
-    public int BubbleWidth { get; set => SetProperty(ref field, Math.Clamp(value, 320, 880)); } = 386;
+    public int BubbleWidth { get; set => SetProperty(ref field, Math.Clamp(value, 320, 880)); } = 428;
 
     [DynamicLocaleKey(LocaleKey.Chatlet_BubbleHeight)]
     [SettingsIntegerItem(Group = LocaleKey.Chatlet_Group_Appearance, Min = 278, Max = 1050)]
-    public int BubbleHeight { get; set => SetProperty(ref field, Math.Clamp(value, 278, 1050)); } = 432;
+    public int BubbleHeight { get; set => SetProperty(ref field, Math.Clamp(value, 278, 1050)); } = 496;
 
     [DynamicLocaleKey(LocaleKey.Chatlet_IsAutoHeight, LocaleKey.Chatlet_IsAutoHeight_Help)]
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Appearance)]
@@ -308,7 +312,7 @@ public sealed partial class ChatletSettings : ObservableObject
 
     [DynamicLocaleKey(LocaleKey.Chatlet_Duration)]
     [SettingsIntegerItem(Group = LocaleKey.Chatlet_Group_Appearance, Min = 100, Max = 550)]
-    public int Duration { get; set => SetProperty(ref field, Math.Clamp(value, 100, 550)); } = 245;
+    public int Duration { get; set => SetProperty(ref field, Math.Clamp(value, 100, 550)); } = 275;
 
     [DynamicLocaleKey(LocaleKey.Chatlet_HasMessageMotion)]
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Appearance)]

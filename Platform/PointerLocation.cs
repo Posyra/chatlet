@@ -39,6 +39,21 @@ internal static class PointerLocation
         return null;
     }
 
+    // The host's generic overlay-dismiss event also fires on keys and wheel input. Query
+    // mouse buttons only, once per event. Unknown platforms fall back to deactivation.
+    internal static bool? IsPressed()
+    {
+        try
+        {
+            if (OperatingSystem.IsMacOS()) return CGEventSourceButtonState(0, 0) || CGEventSourceButtonState(0, 1) || CGEventSourceButtonState(0, 2);
+            if (OperatingSystem.IsWindows()) return GetAsyncKeyState(1) < 0 || GetAsyncKeyState(2) < 0 || GetAsyncKeyState(4) < 0;
+        }
+        catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException or PlatformNotSupportedException) { }
+        return null;
+    }
+
+    [DllImport("user32")] private static extern short GetAsyncKeyState(int mouseButton);
+    [DllImport(Graphics)] [return: MarshalAs(UnmanagedType.I1)] private static extern bool CGEventSourceButtonState(int state, uint button);
     private const string Graphics = "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics";
     private const string X11 = "libX11.so.6";
     [StructLayout(LayoutKind.Sequential)] private readonly record struct Position(int X, int Y);

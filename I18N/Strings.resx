@@ -91,8 +91,10 @@
   <data name="Chatlet_IsAlwaysOnTop" xml:space="preserve"><value>Keep the bubble above other windows</value></data>
   <data name="Chatlet_IsPinned" xml:space="preserve"><value>Pin open</value></data>
   <data name="Chatlet_IsPinned_Help" xml:space="preserve"><value>Pinning suspends blur and idle actions.</value></data>
-  <data name="Chatlet_OnBlur" xml:space="preserve"><value>When focus leaves</value></data>
-  <data name="Chatlet_BlurDelay" xml:space="preserve"><value>Delay after losing focus (ms)</value></data>
+  <data name="Chatlet_FoldOnOutsideClick" xml:space="preserve"><value>Fold on outside click</value></data>
+  <data name="Chatlet_FoldOnOutsideClick_Help" xml:space="preserve"><value>Click the capsule to return. Pinning, menus and file pickers keep the bubble open. Hide on blur takes precedence.</value></data>
+  <data name="Chatlet_OnBlur" xml:space="preserve"><value>Other focus loss</value></data>
+  <data name="Chatlet_BlurDelay" xml:space="preserve"><value>Delay before folding or hiding (ms)</value></data>
   <data name="Chatlet_IdleSeconds" xml:space="preserve"><value>Fold when idle (seconds, 0 for off)</value></data>
   <data name="Chatlet_IdleSeconds_Help" xml:space="preserve"><value>Paused while drafting, waiting for a reply or pointing at the bubble.</value></data>
   <data name="Chatlet_ShouldFocusInput" xml:space="preserve"><value>Focus composer on open</value></data>
@@ -103,7 +105,7 @@
   <data name="Chatlet_ShouldRevealRequests_Help" xml:space="preserve"><value>Only while the bubble is open. Everywhere handles all questions and approvals.</value></data>
   <data name="Chatlet_Group_Capsule" xml:space="preserve"><value>Folded capsule</value></data>
   <data name="Chatlet_CapsuleStyle" xml:space="preserve"><value>Capsule content</value></data>
-  <data name="Chatlet_CapsuleStyle_Help" xml:space="preserve"><value>Defaults to status only. Temporary chat titles are always hidden.</value></data>
+  <data name="Chatlet_CapsuleStyle_Help" xml:space="preserve"><value>Saved chats show their title by default. Temporary titles stay private.</value></data>
   <data name="Chatlet_CapsuleWidth" xml:space="preserve"><value>Capsule width</value></data>
   <data name="Chatlet_CapsuleOpacity" xml:space="preserve"><value>Capsule opacity (%)</value></data>
   <data name="Chatlet_HasHoverPeek" xml:space="preserve"><value>Peek at the latest reply on hover</value></data>
