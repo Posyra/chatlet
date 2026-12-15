@@ -24,6 +24,8 @@ internal sealed partial class BubbleView : Panel, IDisposable
     public Control ResizeGrip { get; }
     public bool IsComposing => _composer.IsComposing || _requests.IsComposing;
     public bool HasPopup => _menu.IsOpen;
+    public PixelRect? MenuBounds => _menu.MenuBounds;
+    public event Action? MenuChanged { add => _menu.StateChanged += value; remove => _menu.StateChanged -= value; }
     public bool IsMinimal { get; private set; }
     public event Action? SizeRequested;
     private readonly Kit _kit;
@@ -210,29 +212,27 @@ internal sealed partial class BubbleView : Panel, IDisposable
     {
         _menu.Show(anchor, rows =>
         {
-            if (IsMinimal && _settings.HasAssistantPicker)
-            {
-                rows.Caption(Of("当前助手", "Current assistant"));
-                rows.Content.Children.Add(new AssistantMenu(_bridge.Model.Settings.Model));
-                rows.Break();
-            }
-            rows.Add(Glyph.Plus, Of("新建对话", "New chat"), () => _bridge.Run(Intent.New), "New");
+            var key = OperatingSystem.IsMacOS() ? "⌘" : "Ctrl+";
+            rows.Add(Glyph.Plus, Of("新建对话", "New chat"), () => _bridge.Run(Intent.New), "New", key + "N");
             rows.Add(Glyph.Ghost, Of("新建临时对话", "New temporary chat"), () => _bridge.Run(Intent.Temporary), "Temporary");
-            rows.Add(Glyph.History, Of("会话历史", "History"), () => _bridge.Run(Intent.History), "History");
+            rows.Add(Glyph.History, Of("会话历史", "History"), () => _bridge.Run(Intent.History), "History", key + "H");
+            rows.Break();
+            _composer.AddModelActions(rows, anchor);
             if (_settings.HasContextMeter)
                 rows.Add(Glyph.ChartDonut, _bridge.HasInsights ? Of("上下文洞察", "Context Insight") : Of("上下文用量", "Context usage"),
                     ShowContext, "Usage", TurnContent.Usage(_bridge.Current.ContextUsage.Snapshot));
             rows.Break();
-            rows.Add(Glyph.Minus, Of("收为胶囊", "Fold to capsule"), () => _bridge.Run(Intent.Fold), "Fold");
-            rows.Add(Glyph.Pin, Of("保持展开", "Pin open"), TogglePin, "Pin", selected: _settings.IsPinned);
-            rows.Add(Glyph.LayersIntersect, Of("置于其他窗口上方", "Always on top"), () => _settings.IsAlwaysOnTop = !_settings.IsAlwaysOnTop,
-                "AlwaysOnTop", selected: _settings.IsAlwaysOnTop);
-            rows.Add(Glyph.Lock, Of("锁定位置", "Lock position"), () => _settings.IsLocked = !_settings.IsLocked, "Lock", selected: _settings.IsLocked);
+            rows.Toggles((Glyph.Pin, Of("固定展开", "Pin open"), "Pin", _settings.IsPinned, TogglePin),
+                (Glyph.LayersIntersect, Of("置顶", "On top"), "AlwaysOnTop", _settings.IsAlwaysOnTop, () => _settings.IsAlwaysOnTop = !_settings.IsAlwaysOnTop),
+                (Glyph.Lock, Of("锁定位置", "Lock"), "Lock", _settings.IsLocked, () => _settings.IsLocked = !_settings.IsLocked));
             rows.Add(Glyph.Focus2, Of("移回屏幕中央", "Center on screen"), () => _bridge.Run(Intent.Reset), "Reset");
+            if (IsMinimal) rows.Add(Glyph.ArrowsMaximize, Of("完整聊天", "Full chat"), () => _bridge.Run(Intent.Full), "Full");
+            rows.Add(Glyph.Minus, Of("收为胶囊", "Fold to capsule"), () => _bridge.Run(Intent.Fold), "Fold",
+                _settings.OnEscape == EscapeChoice.Fold ? "Esc" : null);
             rows.Break();
             rows.Add(Glyph.AdjustmentsHorizontal, Of("浮语设置", "Chatlet settings"), () => _bridge.Run(Intent.Settings), "Settings");
-            rows.Add(Glyph.X, Of("隐藏浮语", "Hide Chatlet"), () => _bridge.Run(Intent.Hide), "Hide");
-        });
+            rows.Add(Glyph.X, Of("隐藏浮语", "Hide Chatlet"), () => _bridge.Run(Intent.Hide), "Hide", key + "W");
+        }, width: 262);
     }
 
     public bool CanAcceptInput => _details is null && _composer.IsVisible;
@@ -293,22 +293,5 @@ internal sealed partial class BubbleView : Panel, IDisposable
         _requests.Dispose();
         _composer.SizeRequested -= Reflow;
         _composer.Dispose();
-    }
-
-    private sealed class AssistantMenu : Border
-    {
-        public AssistantMenu(Everywhere.Configuration.ModelSettings settings)
-        {
-            var selector = new Everywhere.Views.ChatCustomAssistantSelector
-            {
-                ItemsSource = settings.CustomAssistants, SelectedItem = settings.SelectedCustomAssistant, MaxWidth = 210
-            };
-            selector.PropertyChanged += (_, change) =>
-            {
-                if (change.Property == Everywhere.Views.ChatCustomAssistantSelector.SelectedItemProperty &&
-                    selector.SelectedItem is { } next && settings.CustomAssistants.Contains(next)) settings.SelectedCustomAssistant = next;
-            };
-            Child = selector;
-        }
     }
 }

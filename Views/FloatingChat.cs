@@ -95,6 +95,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
             {
                 _bubble = new BubbleView(_bridge, _kit);
                 _bubble.SizeRequested += QueueReflow;
+                _bubble.MenuChanged += MenuChanged;
             }
             _bubble.Refresh();
             _capsule?.SetPeek(false);
@@ -322,6 +323,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
     {
         if (_bubble is null) return;
         _bubble.SizeRequested -= QueueReflow;
+        _bubble.MenuChanged -= MenuChanged;
         _bubble.Dispose();
         _pending.RemoveAll(t => t.IsCompleted);
         if (_bubble.Completion is { IsCompleted: false } task) _pending.Add(task);

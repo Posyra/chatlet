@@ -354,6 +354,22 @@ public sealed partial class ChatletSettings : ObservableObject
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Chat)]
     public bool HasFrameletTools { get; set => SetProperty(ref field, value); } = true;
 
+    [DynamicLocaleKey(LocaleKey.Chatlet_HasScreenPicker)]
+    [SettingsItem(Group = LocaleKey.Chatlet_Group_Chat)]
+    public bool HasScreenPicker { get; set => SetProperty(ref field, value); } = true;
+
+    [DynamicLocaleKey(LocaleKey.Chatlet_HasReasoningPicker)]
+    [SettingsItem(Group = LocaleKey.Chatlet_Group_Chat)]
+    public bool HasReasoningPicker { get; set => SetProperty(ref field, value); } = true;
+
+    [DynamicLocaleKey(LocaleKey.Chatlet_HasStrategies)]
+    [SettingsItem(Group = LocaleKey.Chatlet_Group_Chat)]
+    public bool HasStrategies { get; set => SetProperty(ref field, value); } = true;
+
+    [DynamicLocaleKey(LocaleKey.Chatlet_SendSelectedStrategy)]
+    [SettingsItem(Group = LocaleKey.Chatlet_Group_Chat)]
+    public bool SendSelectedStrategy { get; set => SetProperty(ref field, value); }
+
     [DynamicLocaleKey(LocaleKey.Chatlet_HasAssistantPicker)]
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Chat)]
     public bool HasAssistantPicker { get; set => SetProperty(ref field, value); } = true;

@@ -31,6 +31,13 @@ internal sealed partial class FloatingChat
         _blur?.Dispose(); _blur = null;
     }
 
+    private void MenuChanged()
+    {
+        _blur?.Dispose(); _blur = null;
+        if (_bubble?.HasPopup != true) _lastPopupClosed = Environment.TickCount64;
+        WatchOutside();
+    }
+
     private void StopWatching()
     {
         ++_watchGeneration;
@@ -64,7 +71,7 @@ internal sealed partial class FloatingChat
                 WatchOutside(); // The host disarms each registration after one dismissal.
                 if (outsideClick) DelayFold(true);
             }, DispatcherPriority.Input), static _ => { });
-            _watch.Update(bounds);
+            _watch.Update(bounds, _bubble?.MenuBounds is { } menu ? [menu] : null);
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {

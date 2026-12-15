@@ -24,7 +24,7 @@ using Glyph = Tabler.Avalonia.TablerIconKind;
 namespace Posyra.Chatlet.Views;
 
 /// <summary>A compact arrangement of the host editor and attachments. One live input state, including edits and strategies.</summary>
-internal sealed class Composer : Border, IDisposable
+internal sealed partial class Composer : Border, IDisposable
 {
     public bool IsComposing => _editor.IsComposing;
     public Control Grip { get; }
@@ -91,18 +91,20 @@ internal sealed class Composer : Border, IDisposable
         _model.Settings.Model.PropertyChanged += ModelChanged;
         var buttonSize = compact ? 29 : 33;
         _add = kit.Button(Glyph.Plus, null, Of("添加附件", "Add an attachment"), ShowAttachments, height: buttonSize, iconSize: 18).Named("Add");
-        _prompts = kit.Button(Glyph.Bolt, null, Of("快捷追问 · 只放入草稿", "Quick follow-ups · draft only"), ShowPrompts, height: buttonSize).Named("Prompts");
+        _screen = kit.Button(Glyph.Focus2, null, Of("从屏幕选择元素", "Pick a screen element"), () => bridge.Run(Intent.Pick), height: buttonSize, iconSize: 18).Named("Screen");
+        _effort = kit.Button(Glyph.Brain, null, Of("思考等级", "Reasoning"), () => ShowEffort(), height: buttonSize, iconSize: 17).Named("Effort");
+        _prompts = kit.Button(Glyph.Bolt, null, Of("快捷指令与追问", "Quick actions and follow-ups"), ShowPrompts, height: buttonSize).Named("Prompts");
         _send = kit.Button(Glyph.ArrowUp, null, Of("发送", "Send"), () => Submit(false), Tone.Solid, buttonSize + 2, 19).Named("Send");
         _stop = kit.Button(Glyph.PlayerStop, null, Of("停止回复", "Stop generating"), () => ChatBridge.Execute(_model.CancelCommand), Tone.Solid,
             buttonSize + 2, 14).Named("Stop");
         _expand = kit.Button(Glyph.ArrowsMaximize, null, Of("完整聊天", "Full chat"), () => bridge.Run(Intent.Full), height: buttonSize).Named("InlineFull");
         _more = kit.Button(Glyph.Dots, null, Of("更多选项", "More options"), () => openMenu(_more!), height: buttonSize).Named("InlineMore");
-        foreach (var button in new[] { _send, _stop, _add, _prompts, _expand, _more }) button.CornerRadius = new CornerRadius(20);
-        var right = Row(2, _expand, _more, _prompts, _meter, _send, _stop);
-        right.VerticalAlignment = VerticalAlignment.Center;
+        foreach (var button in new[] { _send, _stop, _add, _prompts, _expand, _more, _screen, _effort }) button.CornerRadius = new CornerRadius(20);
+        _right = Row(2, _effort, _screen, _prompts, _expand, _more, _meter, _send, _stop);
+        _right.VerticalAlignment = VerticalAlignment.Center;
         Grip = new Border { Child = Brand.Mark(24), Padding = new Thickness(3, 0), Background = Brushes.Transparent,
             Cursor = new Cursor(StandardCursorType.SizeAll) }.Named("ComposerGrip");
-        _bar = Columns("Auto,Auto,*,Auto", 3, Grip, _add, _assistant, right);
+        _bar = Columns("Auto,Auto,*,Auto", 3, Grip, _add, _assistant, _right);
         _rows = Rows("Auto,Auto", 2, _strip, _bar);
         Child = _rows;
         CornerRadius = new CornerRadius(compact ? 14 : 17);
@@ -119,6 +121,7 @@ internal sealed class Composer : Border, IDisposable
     {
         _meter.Content = visual;
         _meter.IsVisible = visual is not null;
+        UpdateBar();
     }
     public void FocusMeter() { if (_meter.IsVisible) _meter.Focus(); else FocusEditor(); }
 
@@ -151,7 +154,7 @@ internal sealed class Composer : Border, IDisposable
         Grip.IsVisible = _expand.IsVisible = _more.IsVisible = minimal;
         _assistant.IsVisible = !minimal && _bridge.Settings.HasAssistantPicker;
         _add.IsVisible = _bridge.Settings.HasAttachmentMenu;
-        _prompts.IsVisible = !minimal && _bridge.Settings.HasQuickPrompts;
+        UpdateBar();
         Background = minimal ? Brushes.Transparent : _kit.IsDark ? Brush("#2E343C") : Brush("#F3F6F8");
         Padding = minimal ? new Thickness(6, 4, 7, 6) : new Thickness(compact ? 4 : 6);
         Outline();
@@ -166,7 +169,7 @@ internal sealed class Composer : Border, IDisposable
     private void Outline() => BorderBrush = _minimal == true ? Brushes.Transparent : _editor.IsKeyboardFocusWithin
         ? new SolidColorBrush(((ISolidColorBrush)_kit.Solid).Color, .35) : _kit.Line;
 
-    private void Reflow(object? sender, SizeChangedEventArgs args) => SizeRequested?.Invoke();
+    private void Reflow(object? sender, SizeChangedEventArgs args) { UpdateBar(); SizeRequested?.Invoke(); }
 
     private void ShowAttachments()
     {
@@ -195,22 +198,7 @@ internal sealed class Composer : Border, IDisposable
                 }
                 rows.Add(Glyph.Photo, Of("打开帧贴工作台", "Open Framelet"), () => _bridge.Run(Intent.Framelet), "Framelet");
             }
-        }, true);
-    }
-
-    private void ShowPrompts()
-    {
-        _menu.Show(_prompts, rows =>
-        {
-            rows.Caption(Of("快捷追问 · 放入草稿", "Quick follow-ups · draft only"));
-            var index = 1;
-            foreach (var prompt in FollowUp.From(_bridge.Settings))
-            {
-                rows.Add(Glyph.ArrowUpRight, Transcript.Short(prompt.Label, 40), () => Append(prompt.Text), "Prompt" + index);
-                HintTip.Set(rows.Content.Children[^1], Transcript.Short(prompt.Text, 180));
-                index++;
-            }
-        }, true);
+        }, true, width: 255, alignLeft: true);
     }
 
     public void Insert(string text)
@@ -265,6 +253,7 @@ internal sealed class Composer : Border, IDisposable
             _stop.IsVisible = _model.IsBusy;
             _send.IsVisible = _model.IsPrimaryButtonVisible;
             _send.IsEnabled = _model.IsPrimaryButtonEnabled;
+            UpdateEffort();
             var (icon, label) = _model.PrimaryComposerMode switch
             {
                 ChatComposerPrimaryMode.Resume => (Glyph.PlayerPlay, Of("继续生成", "Resume")),
@@ -336,6 +325,12 @@ internal sealed class Composer : Border, IDisposable
                 _model.Settings.Model.SelectedCustomAssistant = _model.Settings.Model.CustomAssistants[index];
                 args.Handled = true;
             }
+            return;
+        }
+        if (args.KeyModifiers == (OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control) && args.Key == Key.K && _prompts.IsVisible)
+        {
+            args.Handled = true;
+            ShowPrompts();
             return;
         }
         if (args.Key != Key.Enter) return;
