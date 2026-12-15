@@ -122,6 +122,10 @@ internal sealed class Gallery(IModTestContext host, string output, Action<bool,s
             check(_native.IsVisible && Entry(_native)?.IsEffectivelyVisible == true && Current == first &&
                 _native.GetVisualDescendants().OfType<ToggleButton>().Any(t => t.Name == "ContextInsightOpen" && t.IsChecked == true),
                 "the full chat screenshot has the original two-turn thread, title action and real Insights drawer");
+            // The headless mouse can remain on the title-bar action after the
+            // preceding switch. Park it over empty space so no hover tip covers chat.
+            _native.MouseMove(new Point(_native.ClientSize.Width * .5, 12));
+            await Settle(20);
             Save(_native, Images, "full" + Suffix, 1.5);
             await SelectTextAsync(page);
             await ImageAsync(page);
