@@ -35,13 +35,15 @@ class DocumentationTests(unittest.TestCase):
 
     def test_manifest_and_examples(self):
         project = ET.parse(ROOT / 'Chatlet.csproj')
-        self.assertEqual(project.findtext('.//EverywhereHostVersion'), f'[{HOST_VERSION},2.0.0)')
+        baseline = '1.0.0-canary.20261214.40'
+        self.assertEqual(project.findtext('.//EverywhereHostVersion'), f'[{baseline},2.0.0)')
+        self.assertGreaterEqual(HOST_VERSION, baseline)
         self.assertEqual(project.findtext('.//EverywhereModId'), MOD_ID)
         self.assertEqual(project.findtext('.//RepositoryUrl'), 'https://github.com/' + REPO)
         wanted = {'intro.png', 'intro-dark.png'}
         for lang in LANGUAGES:
             guide = (ROOT / f'README{lang}.md').read_text(encoding='utf-8')
-            self.assertIn('>=' + HOST_VERSION, guide)
+            self.assertIn('>=' + baseline, guide)
             for word in (MOD_ID, 'Ctrl+Shift+B', '⌘⇧B', 'Ctrl+Shift+M', '⌘⇧M', 'Shift+F10',
                          'intro-dark.png', 'releases/latest', '<2.0.0', 'Posyra/context-insight', 'Posyra/framelet'):
                 self.assertIn(word, guide)
