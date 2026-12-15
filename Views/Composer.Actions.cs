@@ -4,7 +4,6 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Everywhere.AI;
 using Everywhere.StrategyEngine;
 using Everywhere.Views;
 using Posyra.Chatlet.Core;
@@ -114,22 +113,22 @@ internal sealed partial class Composer
     private void UpdateEffort()
     {
         var current = _model.Settings.Model.SelectedCustomAssistant;
-        var resolution = current?.EffectiveReasoningOptions?.ResolveReasoning(current.Configuration);
+        EffortChoices? resolution = current?.EffectiveReasoningOptions is { } options ? EffortChoices.Read(options, current.Configuration) : null;
         _canThink = resolution is { CanToggle: true } or { EffortValues.Count: > 0 };
         if (_canThink && resolution is { } value)
         {
             var caption = Of("思考等级", "Reasoning") + " · " + EffortName(value);
             HintTip.Set(_effort, caption);
             AutomationProperties.SetName(_effort, caption);
-            _kit.SetTone(_effort, value.Mode == ReasoningMode.Enabled ? Tone.Accent : Tone.Plain);
+            _kit.SetTone(_effort, value.Mode == EffortMode.Enabled ? Tone.Accent : Tone.Plain);
         }
         UpdateBar();
     }
 
-    private static string EffortName(ReasoningResolution value) => value.Mode switch
+    private static string EffortName(EffortChoices value) => value.Mode switch
     {
-        ReasoningMode.Disabled => Of("关闭", "Off"),
-        ReasoningMode.Enabled => value.EffectiveEffort ?? Of("开启", "On"),
+        EffortMode.Disabled => Of("关闭", "Off"),
+        EffortMode.Enabled => value.EffectiveEffort ?? Of("开启", "On"),
         _ => Of("跟随模型", "Model default")
     };
 
@@ -165,7 +164,7 @@ internal sealed partial class Composer
         if (_bridge.Settings.HasAssistantPicker)
             rows.Add(Glyph.Robot, Of("切换模型", "Switch model"), () => ShowModels(anchor), "Models", current?.Name);
         if (_canThink && _bridge.Settings.HasReasoningPicker && current?.EffectiveReasoningOptions is { } options)
-            rows.Add(Glyph.Brain, Of("思考等级", "Reasoning"), () => ShowEffort(anchor), "Effort", EffortName(options.ResolveReasoning(current.Configuration)));
+            rows.Add(Glyph.Brain, Of("思考等级", "Reasoning"), () => ShowEffort(anchor), "Effort", EffortName(EffortChoices.Read(options, current.Configuration)));
     }
 
     public void ShowEffort(Control? anchor = null)
@@ -173,34 +172,31 @@ internal sealed partial class Composer
         if (!_canThink || !_bridge.Settings.HasReasoningPicker || IsComposing) return;
         var assistant = _model.Settings.Model.SelectedCustomAssistant;
         if (assistant?.EffectiveReasoningOptions is not { } options) return;
-        var resolution = options.ResolveReasoning(assistant.Configuration);
-        var toggle = assistant.EffectiveReasoningToggleOptions;
-        void Apply(string? effort, ReasoningToggleState state)
+        var resolution = EffortChoices.Read(options, assistant.Configuration);
+        void Apply(string? effort, EffortToggle state)
         {
             if (_disposed || _model.Settings.Model.SelectedCustomAssistant != assistant || assistant.EffectiveReasoningOptions != options) return;
-            var live = options.ResolveReasoning(assistant.Configuration);
-            if (effort is not null && !live.EffortValues.Contains(effort, StringComparer.Ordinal) || effort is null && !live.CanToggle) return;
-            if (toggle is not null && (live.CanToggle || toggle.ReasoningToggle == ReasoningToggleState.Off)) toggle.ReasoningToggle = state;
-            if (effort is not null) options.SelectedReasoningEffort = effort;
+            if (!EffortChoices.TryApply(options, assistant.Configuration, effort, state))
+                _alert(Of("模型能力已变更，请重新选择", "Model options changed. Choose again."));
             UpdateEffort();
             FocusEditor();
         }
         _menu.Show(anchor ?? _effort, rows =>
         {
             rows.Caption(Of("思考等级", "Reasoning") + " · " + assistant.Name);
-            if (resolution.CanToggle && toggle is not null)
+            if (resolution.CanToggle)
             {
-                rows.Add(Glyph.Power, Of("关闭", "Off"), () => Apply(null, ReasoningToggleState.Off), "Effort.Off", selected: resolution.Mode == ReasoningMode.Disabled);
-                rows.Add(Glyph.AdjustmentsHorizontal, Of("跟随模型", "Model default"), () => Apply(null, ReasoningToggleState.Default),
-                    "Effort.Default", selected: resolution.Mode == ReasoningMode.Default);
+                rows.Add(Glyph.Power, Of("关闭", "Off"), () => Apply(null, EffortToggle.Off), "Effort.Off", selected: resolution.Mode == EffortMode.Disabled);
+                rows.Add(Glyph.AdjustmentsHorizontal, Of("跟随模型", "Model default"), () => Apply(null, EffortToggle.Default),
+                    "Effort.Default", selected: resolution.Mode == EffortMode.Default);
                 if (resolution.EffortValues.Count == 0)
-                    rows.Add(Glyph.Brain, Of("开启", "On"), () => Apply(null, ReasoningToggleState.On), "Effort.On", selected: resolution.Mode == ReasoningMode.Enabled);
+                    rows.Add(Glyph.Brain, Of("开启", "On"), () => Apply(null, EffortToggle.On), "Effort.On", selected: resolution.Mode == EffortMode.Enabled);
                 else rows.Break();
             }
             var index = 0;
             foreach (var value in resolution.EffortValues)
-                rows.Add(Glyph.Brain, value, () => Apply(value, ReasoningToggleState.On), "Effort." + ++index,
-                    selected: resolution.EffectiveEffort == value && resolution.Mode == ReasoningMode.Enabled);
+                rows.Add(Glyph.Brain, value, () => Apply(value, EffortToggle.On), "Effort." + ++index,
+                    selected: resolution.EffectiveEffort == value && resolution.Mode == EffortMode.Enabled);
         }, above: anchor is null, width: 232);
     }
 }

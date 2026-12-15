@@ -97,6 +97,44 @@ internal static class ActionsChecks
         await Pump(host);
         check(selected.OpenAIResponsesOptions.SelectedReasoningEffort == "high" && offline.Requests == count,
             "the bubble applies only a reasoning value advertised by the active host model");
+        check(!EffortChoices.TryApply(selected.OpenAIResponsesOptions, selected.Configuration, "unsupported", EffortToggle.On) &&
+            !EffortChoices.TryApply(selected.OpenAIResponsesOptions, selected.Configuration, null, EffortToggle.Off) &&
+            selected.OpenAIResponsesOptions.SelectedReasoningEffort == "high", "out-of-range and unsupported toggle changes are rejected");
+        await Show("Effort", "Effort.1", "menu-effort-current");
+        var staleOption = popups["Effort.1"];
+        model.Settings.Model.SelectedCustomAssistant = first;
+        staleOption.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await Pump(host, 5);
+        check(selected.OpenAIResponsesOptions.SelectedReasoningEffort == "high" && model.Settings.Model.SelectedCustomAssistant == first,
+            "switching models invalidates an open reasoning picker");
+        model.Settings.Model.SelectedCustomAssistant = selected;
+        if (selected.Configuration.GetType().GetProperty("DefaultReasoningCapabilities") is { CanWrite: true } capabilities)
+        {
+            selected.Configuration.Schema = ModelProviderSchema.OpenAI;
+            selected.OpenAIOptions.ReasoningEffort = null;
+            var values = capabilities.PropertyType.GetProperty("EffortValues")!.PropertyType;
+            capabilities.SetValue(selected.Configuration, Activator.CreateInstance(capabilities.PropertyType, true, Activator.CreateInstance(values)));
+            shell.Refresh();
+            await Pump(host, 8);
+            await Show("Effort", "Effort.Off", "menu-toggle");
+            popups["Effort.Off"].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Pump(host, 4);
+            check(EffortChoices.Read(selected.OpenAIOptions, selected.Configuration) is { Mode: EffortMode.Disabled, CanToggle: true, EffortValues.Count: 0 },
+                "a toggle-only assistant honors Off without synthetic effort levels");
+            await Show("Effort", "Effort.On", "menu-toggle-on");
+            popups["Effort.On"].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Pump(host, 3);
+            check(EffortChoices.Read(selected.OpenAIOptions, selected.Configuration).Mode == EffortMode.Enabled,
+                "the native reasoning switch can be enabled again from the bubble");
+        }
+        else
+        {
+            selected.OpenAIResponsesOptions.ReasoningEffort = "  low ｜ high ";
+            check(EffortChoices.Read(selected.OpenAIResponsesOptions, selected.Configuration) is { CanToggle: false, EffectiveEffort: "high", EffortValues.Count: 2 },
+                "older effort-only hosts resolve full-width separators without showing a fictitious switch");
+        }
+        shell.Refresh();
+        await Pump(host, 6);
         await Show("More", "Models", "menu-expanded");
         popups["Models"].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         await Pump(host, 8);
