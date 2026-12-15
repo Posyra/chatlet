@@ -21,7 +21,7 @@ internal static class TranscriptChecks
     public static async Task RunAsync(IModTestContext host, string output, Action<bool,string> check)
     {
         var native = host.Services.GetRequiredService<ChatWindow>();
-        var settings = new ChatletSettings { TurnCount = 2, Motion = MotionChoice.Off };
+        var settings = new ChatletSettings { TurnCount = 2, ShowActivities = false, Motion = MotionChoice.Off };
         var bridge = new ChatBridge(native, settings, _ => false, _ => { });
         var root = bridge.Manager.CreateChat(true);
         root.Input.Draft.Text = "Before";

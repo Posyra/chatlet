@@ -35,6 +35,10 @@ internal sealed class Transcript : Panel, IDisposable
     private readonly Button _latest;
     private readonly Border _empty;
     private RootChatContext? _chat;
+    private ChatPresentation? _presentation;
+    private readonly Dictionary<ChatMessageNode, List<ChatPresentationRow>> _projected = [];
+    private bool _rowsInvalid;
+
     private bool _follow, _scheduled, _isDisposed;
     private int _queued;
 
@@ -73,7 +77,25 @@ internal sealed class Transcript : Panel, IDisposable
             Clear();
             _chat = chat;
             _chat.Data.BranchChanged += Changed;
+            if (_bridge.Settings.ShowActivities && !chat.Data.IsDisposed)
+            {
+                _presentation = chat.Presentation;
+                _presentation.Rows.CollectionChanged += RowsChanged;
+                _rowsInvalid = true;
+            }
             _follow = true;
+        }
+        if (_rowsInvalid && _presentation is not null)
+        {
+            _rowsInvalid = false;
+            _projected.Clear();
+            foreach (var row in _presentation.Rows)
+            {
+                if (row is TurnFooterPresentationRow or ChatMessagePresentationRow or PendingAssistantPresentationRow ||
+                    _presentation.GetUserTurnNode(row) is not { } node) continue;
+                if (!_projected.TryGetValue(node, out var group)) _projected[node] = group = [];
+                group.Add(row);
+            }
         }
         var turns = chat.Data.SelectedTurns;
         var count = Math.Min(turns.Count, _bridge.Settings.TurnCount);
@@ -105,7 +127,7 @@ internal sealed class Transcript : Panel, IDisposable
                 _stack.Children.Remove(view);
                 _stack.Children.Insert(index, view);
             }
-            view.Display(turn, index == count - 1 && chat.IsBusy);
+            view.Display(turn, index == count - 1 && chat.IsBusy, _projected.GetValueOrDefault(turn.UserNode));
         }
         _empty.IsVisible = count == 0;
         if (count == 0) ShowEmpty(chat);
@@ -138,6 +160,12 @@ internal sealed class Transcript : Panel, IDisposable
         var crest = new Border { CornerRadius = new CornerRadius(13), Background = _kit.Tint, Width = 40, Height = 40,
             Child = _kit.Icon(glyph, 22, _kit.Accent), VerticalAlignment = VerticalAlignment.Center };
         _empty.Child = Columns("Auto,*", 12, crest, Col(3, _kit.Text(title, 15, _kit.Ink, FontWeight.SemiBold), summary));
+    }
+
+    private void RowsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs args)
+    {
+        _rowsInvalid = true;
+        Changed(sender, args);
     }
 
     private void Changed(object? sender, EventArgs args)
@@ -187,6 +215,9 @@ internal sealed class Transcript : Panel, IDisposable
     private void Clear()
     {
         if (_chat is not null) _chat.Data.BranchChanged -= Changed;
+        if (_presentation is not null) _presentation.Rows.CollectionChanged -= RowsChanged;
+        _presentation = null;
+        _projected.Clear();
         _chat = null;
         foreach (var (turn, view) in _views)
         {
@@ -234,6 +265,7 @@ internal sealed class TurnView : StackPanel, IDisposable
     private readonly TextBlock _state;
     private readonly List<BufferedMarkdownRenderer> _renderers = [];
     private TurnContent? _content;
+    private ActivityFeed? _activity;
     private long _version = -1;
     private bool _live;
 
@@ -265,8 +297,27 @@ internal sealed class TurnView : StackPanel, IDisposable
 
     private readonly Grid _status;
 
-    public void Display(ChatTurn turn, bool live)
+    public void Display(ChatTurn turn, bool live, List<ChatPresentationRow>? projection)
     {
+        var rich = projection is not null && projection.Any(row => row is ActivityItemPresentationRow or ActivityGroupPresentationRow
+            or ProcessSummaryPresentationRow or AssistantImageOutputPresentationRow or AssistantErrorPresentationRow or AssistantCanceledPresentationRow);
+        if (rich)
+        {
+            if (_activity is null)
+            {
+                _activity = new ActivityFeed(_bridge);
+                Children.Insert(1, _activity);
+                _version = -1;
+            }
+            _activity.Show(projection!);
+        }
+        else if (_activity is not null)
+        {
+            Children.Remove(_activity);
+            _activity.Dispose();
+            _activity = null;
+            _version = -1;
+        }
         var revision = turn.Revision;
         if (_version == revision && _live == live && _content is not null)
         {
@@ -277,13 +328,14 @@ internal sealed class TurnView : StackPanel, IDisposable
         _live = live;
         var next = TurnContent.Read(turn);
         if (_content?.Question != next.Question || !_content.Attachments.SequenceEqual(next.Attachments)) MakeQuestion(next);
-        if (_content is null || !_content.Images.SequenceEqual(next.Images))
+        if (_content is null || !_content.Images.SequenceEqual(next.Images) || !rich && _figures.Children.Count == 0 && next.Images.Count > 0)
         {
             _figures.Children.Clear();
-            foreach (var file in next.Images.Take(3)) _figures.Children.Add(new AttachmentImage(file, 220));
+            if (!rich) foreach (var file in next.Images.Take(3)) _figures.Children.Add(new AttachmentImage(file, 220));
         }
-        _figures.IsVisible = _figures.Children.Count > 0;
-        for (var i = 0; i < next.Replies.Count; i++)
+        _figures.IsVisible = !rich && _figures.Children.Count > 0;
+        var plainCount = rich ? 0 : next.Replies.Count;
+        for (var i = 0; i < plainCount; i++)
         {
             if (_renderers.Count == i)
             {
@@ -302,7 +354,7 @@ internal sealed class TurnView : StackPanel, IDisposable
             }
             if (_renderers[i].Source != next.Replies[i]) _renderers[i].Source = next.Replies[i];
         }
-        while (_renderers.Count > next.Replies.Count)
+        while (_renderers.Count > plainCount)
         {
             var last = _renderers[^1];
             last.Source = null;
@@ -316,11 +368,11 @@ internal sealed class TurnView : StackPanel, IDisposable
             busy ? next.HasTools ? Of("正在使用工具", "Using tools") : next.HasReasoning && next.Replies.Count == 0 ? Of("正在思考", "Thinking") : Of("正在回复", "Responding") :
             next.Replies.Count == 0 && next.Images.Count == 0 ? Of("在完整聊天里查看进度", "See progress in full chat") : null;
         _state.Foreground = hasError ? _kit.Danger : _kit.Muted;
-        _signal.IsVisible = busy;
-        _signal.Update(busy, hasError, _bridge.Settings.HasActivityMotion);
-        _status.IsVisible = !string.IsNullOrEmpty(_state.Text);
+        _signal.IsVisible = busy && !rich;
+        _signal.Update(busy && !rich, hasError, _bridge.Settings.HasActivityMotion);
+        _status.IsVisible = !rich && !string.IsNullOrEmpty(_state.Text);
         _copy.IsVisible = _quote.IsVisible = _bridge.Settings.HasTurnActions && next.Replies.Count > 0;
-        _details.IsVisible = hasError || next.HasTools || next.IsIncomplete || next.Images.Count > 0 || next.Replies.Count == 0 && !busy;
+        _details.IsVisible = next.IsIncomplete || !rich && (hasError || next.HasTools || next.Images.Count > 0 || next.Replies.Count == 0 && !busy);
         _content = next;
         UpdateActions(turn, next);
     }
@@ -359,6 +411,8 @@ internal sealed class TurnView : StackPanel, IDisposable
     {
         _signal.Pause();
         _choices.Clear();
+        _activity?.Dispose();
+        _activity = null;
         foreach (var renderer in _renderers) renderer.Source = null;
         _content = null;
     }

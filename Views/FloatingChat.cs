@@ -6,6 +6,7 @@ using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Everywhere.Chat.Links;
 using Posyra.Chatlet.Core;
 using Posyra.Chatlet.Services;
 using Posyra.Chatlet.Ui;
@@ -41,6 +42,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
         _s = bridge.Settings;
         _kit = Kit.For(_s);
         _stage = new FloatingStage(this, time);
+        SetValue(ChatLinkInteraction.InteractionProperty, bridge.Host.GetValue(ChatLinkInteraction.InteractionProperty));
         Name = "ChatletWindow";
         Title = Tr.Title;
         WindowDecorations = WindowDecorations.None;

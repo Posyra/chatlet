@@ -163,7 +163,7 @@ internal sealed partial class ChatSession : IDisposable
             if (name is nameof(_s.HasTitleButton) or nameof(_s.ToggleKey)) { Unmount(); Mount(); }
             if (name is nameof(_s.Theme) or nameof(_s.Motion) or nameof(_s.Palette) or nameof(_s.TextSize) or nameof(_s.Density) or
                 nameof(_s.HasMessageMotion) or nameof(_s.HasAttachmentMenu) or nameof(_s.HasAssistantPicker) or nameof(_s.HasTurnActions) or
-                nameof(_s.HasQuickPrompts) or nameof(_s.HasContextMeter) or nameof(_s.HasInlineInsights) or nameof(_s.HasShadow) or nameof(_s.ShowUserText)) _styleDirty = true;
+                nameof(_s.HasQuickPrompts) or nameof(_s.ShowActivities) or nameof(_s.HasContextMeter) or nameof(_s.HasInlineInsights) or nameof(_s.HasShadow) or nameof(_s.ShowUserText)) _styleDirty = true;
             QueueUpdate();
         });
     }
