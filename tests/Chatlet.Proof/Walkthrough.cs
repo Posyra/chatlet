@@ -69,6 +69,7 @@ internal sealed class Walkthrough(IModTestContext host, string folder, FileStrea
                 ScenesArt.Reading(g, bay, new Rect(0,0,906,512));
         }
         var model = _chat.ViewModel;
+        if (model.Settings.Model.SelectedCustomAssistant is { } guide) guide.Configuration.ModelId = "Coast Guide";
         var chats = model.ChatContextManager;
         chats.CreateChat(false);
         _chat.Show();
@@ -273,7 +274,9 @@ internal sealed class Walkthrough(IModTestContext host, string folder, FileStrea
                 for (var i=10;i>0;i--)
                     g.DrawRectangle(Kit.Brush("#07112135"),null,new Rect(rect.X-i,rect.Y-i+2,rect.Width+2*i,rect.Height+2*i),14+i,14+i);
             }
-            using (g.PushClip(new RoundedRect(rect,14))) g.DrawImage(shot,rect);
+            // RenderTargetBitmap.Size is in DIPs, but the source crop is in backing pixels.
+            using (g.PushClip(new RoundedRect(rect,14)))
+                g.DrawImage(shot, new Rect(0, 0, shot.PixelSize.Width, shot.PixelSize.Height), rect);
         }
         else
         {
