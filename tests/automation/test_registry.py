@@ -11,6 +11,17 @@ from build.package import MOD_ID, sha256
 
 
 class RegistryTests(unittest.TestCase):
+    def test_local_host_reports_its_own_version(self):
+        from build.ci import local_host_version, runtime
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            descriptor = root / 'mod-host.json'
+            descriptor.write_text(json.dumps(dict(hostVersion='1.0.0-canary.20261214.40', runtimeIdentifier=runtime())))
+            self.assertEqual(local_host_version(root), '1.0.0-canary.20261214.40')
+            descriptor.write_text(json.dumps(dict(hostVersion='1.0.0', runtimeIdentifier='other-platform')))
+            with self.assertRaises(ValueError):
+                local_host_version(root)
+
     def test_official_listing_metadata(self):
         project = ET.parse('Chatlet.csproj')
         self.assertEqual(project.findtext('.//EverywhereModCategory'), 'utilities')
