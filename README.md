@@ -9,6 +9,23 @@ By [Posyra](https://github.com/Posyra)　·　English　·　[简体中文](READ
 
 **Ask a question without losing your place.** Select a sentence and ask from Everywhere’s selection toolbar. The answer opens beside the passage. Fold the bubble into a capsule while you read. When the reply is ready, click to continue or use the diagonal arrows to take the whole conversation, including your unfinished draft, into full chat. Your caret and selection stay in place when the draft is unchanged.
 
+<a href="https://everywhere.sylinko.com/mods/install/posyra.chatlet?sourceUrl=https%3A%2F%2Fraw.githubusercontent.com%2FPosyra%2Fchatlet%2Fmod-source%2Findex.json">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://everywhere.sylinko.com/badges/mod.svg?theme=dark&amp;lang=en" />
+    <img alt="Install in Everywhere" src="https://everywhere.sylinko.com/badges/mod.svg?theme=light&amp;lang=en" height="42" />
+  </picture>
+</a>
+<a href="https://everywhere.sylinko.com/mods/add-source?url=https%3A%2F%2Fraw.githubusercontent.com%2FPosyra%2Fchatlet%2Fmod-source%2Findex.json&amp;id=posyra.mods">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://everywhere.sylinko.com/badges/source.svg?theme=dark&amp;lang=en" />
+    <img alt="Add the Posyra source to Everywhere" src="https://everywhere.sylinko.com/badges/source.svg?theme=light&amp;lang=en" height="42" />
+  </picture>
+</a>
+
+[Open in the app](https://everywhere.sylinko.com/mods/open/posyra.chatlet?sourceUrl=https%3A%2F%2Fraw.githubusercontent.com%2FPosyra%2Fchatlet%2Fmod-source%2Findex.json)　·　[Signed index](https://raw.githubusercontent.com/Posyra/chatlet/mod-source/index.json)　·　[Install from the official registry](https://everywhere.sylinko.com/mods/install/posyra.chatlet) (once listed)
+
+The badges use Everywhere’s launch pages. Install and subscribe use Posyra’s independent signed source `posyra.mods`. Review the source before confirming. Older clients can import the ZIP below.
+
 [**Download**](https://github.com/Posyra/chatlet/releases/latest)　·　[Changelog](CHANGELOG.md)　·　[Builds](https://github.com/Posyra/chatlet/actions/workflows/release.yml)　·　[Verify a download](docs/releasing.md#verify-a-download)　·　[Artwork](docs/artwork.md)
 
 [Watch the 26-second walkthrough](docs/examples/walkthrough.mp4)　·　Ask about a sentence, follow up, drag the capsule and take a draft into full chat.

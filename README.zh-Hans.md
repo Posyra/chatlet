@@ -9,6 +9,23 @@
 
 **读到哪儿，就在哪儿问。** 划选一句话，从 Everywhere 的划词工具栏提问。答案在原文旁边展开。想接着看书？点减号收成胶囊，等「回复就绪」再点开。需要查看整段对话时，点右上角的斜向双箭头，连没发出去的半句话也会跟着过去。草稿没变时，光标和选区也会保留。
 
+<a href="https://everywhere.sylinko.com/mods/install/posyra.chatlet?sourceUrl=https%3A%2F%2Fraw.githubusercontent.com%2FPosyra%2Fchatlet%2Fmod-source%2Findex.json">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://everywhere.sylinko.com/badges/mod.svg?theme=dark&amp;lang=zh" />
+    <img alt="一键安装至 Everywhere" src="https://everywhere.sylinko.com/badges/mod.svg?theme=light&amp;lang=zh" height="42" />
+  </picture>
+</a>
+<a href="https://everywhere.sylinko.com/mods/add-source?url=https%3A%2F%2Fraw.githubusercontent.com%2FPosyra%2Fchatlet%2Fmod-source%2Findex.json&amp;id=posyra.mods">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://everywhere.sylinko.com/badges/source.svg?theme=dark&amp;lang=zh" />
+    <img alt="订阅 Posyra 模组源" src="https://everywhere.sylinko.com/badges/source.svg?theme=light&amp;lang=zh" height="42" />
+  </picture>
+</a>
+
+[在客户端查看详情](https://everywhere.sylinko.com/mods/open/posyra.chatlet?sourceUrl=https%3A%2F%2Fraw.githubusercontent.com%2FPosyra%2Fchatlet%2Fmod-source%2Findex.json)　·　[查看签名索引](https://raw.githubusercontent.com/Posyra/chatlet/mod-source/index.json)　·　[从官方源安装](https://everywhere.sylinko.com/mods/install/posyra.chatlet)（收录后可用）
+
+以上徽章通过 Everywhere 官方中转页打开客户端。安装和订阅使用 Posyra 的独立签名源 `posyra.mods`，请核对来源后确认。若客户端不支持一键操作，可直接导入下方的 ZIP。
+
 [**下载模组**](https://github.com/Posyra/chatlet/releases/latest)　·　[版本记录](CHANGELOG.md)　·　[验证构建](https://github.com/Posyra/chatlet/actions/workflows/release.yml)　·　[校验下载](docs/releasing.md#verify-a-download)　·　[美术与配图](docs/artwork.md)
 
 [观看 26 秒操作演示](docs/examples/walkthrough.zh-Hans.mp4)　·　划词、追问、折叠、拖动，再带着草稿回到完整聊天。
