@@ -1,8 +1,6 @@
-using System.ComponentModel;
 using System.Runtime.Loader;
 using Avalonia;
 using Avalonia.Threading;
-using CommunityToolkit.Mvvm.Input;
 using Everywhere.Chat;
 using Everywhere.Configuration;
 using Microsoft.Extensions.Logging;
@@ -12,8 +10,6 @@ namespace Posyra.Chatlet.Services;
 
 internal sealed partial class ChatSession
 {
-    private ChatNavigationSnapshot? _fileOrigin;
-
     private void CancelPending()
     {
         _revision++;
@@ -22,9 +18,6 @@ internal sealed partial class ChatSession
         if (_tracker.Capture != CaptureKind.None) _captureSuppressed = true;
         _capturePrepared = false;
         _suspended = null;
-        _filePicker = false;
-        _fileOrigin = null;
-        Bridge.Model.AddFileCommand.PropertyChanged -= FilePickerChanged;
         _transition.Reset();
     }
 
@@ -133,7 +126,7 @@ internal sealed partial class ChatSession
 
     private void Added(Scene scene)
     {
-        if (_disposed || _internal || !_s.IsAutomatic || _filePicker || _tracker.Capture != CaptureKind.None) return;
+        if (_disposed || _internal || !_s.IsAutomatic || Bridge.IsPicking || _tracker.Capture != CaptureKind.None) return;
         var passive = scene == Scene.Selection && _s.ShouldPreviewSelection && !_host.IsVisible && _shell?.IsOpen != true;
         var import = scene is Scene.Image or Scene.File && _s.ShouldRouteImports && _host.IsVisible;
         if (!passive && !import) return;
@@ -215,33 +208,5 @@ internal sealed partial class ChatSession
         }
         catch (Exception error) when (error is not OutOfMemoryException) { Fallback(error); }
         finally { _transition.Reset(); }
-    }
-
-    private void BeginFilePicker()
-    {
-        var command = Bridge.Model.AddFileCommand;
-        if (!command.CanExecute(null)) return;
-        _filePicker = true;
-        _fileOrigin = Bridge.Manager.CaptureNavigationSnapshot();
-        command.PropertyChanged += FilePickerChanged;
-        command.Execute(null);
-        if (!command.IsRunning) FinishFilePicker();
-    }
-
-    private void FilePickerChanged(object? sender, PropertyChangedEventArgs args)
-    {
-        if (args.PropertyName == nameof(IAsyncRelayCommand.IsRunning) && !Bridge.Model.AddFileCommand.IsRunning) FinishFilePicker();
-    }
-
-    private void FinishFilePicker()
-    {
-        if (!_filePicker || _disposed) return;
-        Bridge.Model.AddFileCommand.PropertyChanged -= FilePickerChanged;
-        _filePicker = false;
-        var origin = _fileOrigin;
-        _fileOrigin = null;
-        if (origin != Bridge.Manager.CaptureNavigationSnapshot() || !_host.IsVisible || Bridge.NeedsFull) return;
-        _tracker.Consume();
-        Compact(ViewChoice.Bubble, false, AnchorChoice.Last, resume: true);
     }
 }

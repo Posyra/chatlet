@@ -53,6 +53,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
         WindowStartupLocation = WindowStartupLocation.Manual;
         SizeToContent = SizeToContent.Manual;
         Configure();
+        InstallDropTarget();
         _idle.Tick += Idle;
         Activated += ActivatedWindow;
         Deactivated += Blur;
@@ -358,6 +359,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        _imports.Cancel(); _imports.Dispose();
         StopWatching();
         Screens.Changed -= DisplaysChanged;
         StopDelays();

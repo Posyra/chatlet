@@ -174,6 +174,7 @@ internal sealed class Composer : Border, IDisposable
         {
             rows.Add(Glyph.Screenshot, Of("截取区域", "Take screenshot"), () => _bridge.Run(Intent.Screenshot), "Screenshot");
             rows.Add(Glyph.Pointer, Of("拾取窗口或控件", "Pick an element"), () => _bridge.Run(Intent.Pick), "Pick");
+            rows.Add(Glyph.Photo, Of("添加图片", "Attach images"), () => _bridge.Run(Intent.Image), "Image");
             rows.Add(Glyph.FilePlus, Of("添加文件", "Attach files"), () => _bridge.Run(Intent.File), "File");
             rows.Add(Glyph.Clipboard, Of("从剪贴板添加", "Attach from clipboard"), () => ChatBridge.Execute(_model.AddClipboardCommand), "Clipboard");
             if (_bridge.HasFramelet)
@@ -210,6 +211,18 @@ internal sealed class Composer : Border, IDisposable
                 index++;
             }
         }, true);
+    }
+
+    public void Insert(string text)
+    {
+        if (_disposed || IsComposing || _draft != _bridge.Current.Input.ActiveDraft) return;
+        if (text.Length + (_editor.Text?.Length ?? 0) > ChatWindowViewModel.ChatInputAreaTextMaxLength)
+        {
+            _alert(Of("文字超出输入上限", "Text exceeds the input limit"));
+            return;
+        }
+        FocusEditor();
+        _editor.SelectedText = text;
     }
 
     public void Append(string text, bool quote = false)

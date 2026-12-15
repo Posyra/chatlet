@@ -15,7 +15,7 @@ using static Posyra.Chatlet.Core.Tr;
 
 namespace Posyra.Chatlet.Services;
 
-internal enum Intent { Full, Fold, AutoFold, Expand, Hide, History, Insights, Settings, Screenshot, Pick, File, New, Temporary, Framelet, Reset }
+internal enum Intent { Full, Fold, AutoFold, Expand, Hide, History, Insights, Settings, Screenshot, Pick, File, Image, New, Temporary, Framelet, Reset }
 
 /// <summary>Thin command boundary. The host owns navigation, approval, message admission, edits, attachments and model selection.</summary>
 internal sealed class ChatBridge(ChatWindow host, ChatletSettings settings, Func<string, bool> isAvailable, Action<Intent> run)

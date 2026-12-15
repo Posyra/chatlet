@@ -140,6 +140,7 @@
   <data name="Chatlet_HasInlineInsights" xml:space="preserve"><value>Open Context Insight inside the bubble</value></data>
   <data name="Chatlet_HasFrameletTools" xml:space="preserve"><value>Show Framelet tools in the attachment menu</value></data>
   <data name="Chatlet_HasAssistantPicker" xml:space="preserve"><value>Show assistant picker</value></data>
+  <data name="Chatlet_AllowDrop" xml:space="preserve"><value>Drop images, files and text onto the bubble</value></data>
   <data name="Chatlet_HasAttachmentMenu" xml:space="preserve"><value>Show attachment menu</value></data>
   <data name="Chatlet_HasTurnActions" xml:space="preserve"><value>Show copy and quote actions</value></data>
   <data name="Chatlet_HasRetry" xml:space="preserve"><value>Offer regeneration for the latest text reply</value></data>

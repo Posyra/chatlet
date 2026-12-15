@@ -35,7 +35,8 @@ internal sealed partial class BubbleView : Panel, IDisposable
     private readonly RequestPanel _requests;
     private readonly TextBlock _title, _noticeText, _statusText;
     private readonly Button _pin, _more, _notice, _insight;
-    private readonly Border _toast;
+    private readonly Border _toast, _drop;
+    private readonly TextBlock _dropText;
     private readonly Signal _signal;
     private readonly Grid _layout;
     private readonly List<Task> _copies = [];
@@ -116,7 +117,11 @@ internal sealed partial class BubbleView : Panel, IDisposable
         ResizeGrip.PointerEntered += (_, _) => ResizeGrip.Opacity = .9;
         ResizeGrip.PointerExited += (_, _) => ResizeGrip.Opacity = .04;
         kit.Motion.Fade(ResizeGrip);
-        Children.AddRange([_layout, ResizeGrip, _toast]);
+        _dropText = kit.Text(null, 14, kit.Accent, FontWeight.SemiBold);
+        _dropText.HorizontalAlignment = HorizontalAlignment.Center;
+        _drop = new Border { CornerRadius = new CornerRadius(14), Margin = new Thickness(5), IsVisible = false, IsHitTestVisible = false,
+            Background = kit.Glass, BorderBrush = kit.Solid, BorderThickness = new Thickness(1.5), Child = _dropText };
+        Children.AddRange([_layout, ResizeGrip, _toast, _drop]);
         BindInsights();
         Refresh();
     }
@@ -228,6 +233,15 @@ internal sealed partial class BubbleView : Panel, IDisposable
             rows.Add(Glyph.AdjustmentsHorizontal, Of("浮语设置", "Chatlet settings"), () => _bridge.Run(Intent.Settings), "Settings");
             rows.Add(Glyph.X, Of("隐藏浮语", "Hide Chatlet"), () => _bridge.Run(Intent.Hide), "Hide");
         });
+    }
+
+    public bool CanAcceptInput => _details is null && _composer.IsVisible;
+    public void Insert(string text) => _composer.Insert(text);
+    public void Message(string text) => Notify(text);
+    public void DropHint(string? text)
+    {
+        _dropText.Text = text;
+        _drop.IsVisible = text is not null;
     }
 
     private void Notify(string message)

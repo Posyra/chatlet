@@ -46,7 +46,7 @@ internal sealed partial class ChatSession : IDisposable
     private int _revision;
     private ViewChoice? _suspended;
     private bool? _pinAtHide;
-    private bool _capturePrepared, _captureSuppressed, _filePicker, _returning;
+    private bool _capturePrepared, _captureSuppressed, _returning;
 
     public ChatSession(IServiceProvider services, ChatletSettings settings, Func<string, bool> available, ILogger logger)
     {
@@ -210,12 +210,17 @@ internal sealed partial class ChatSession : IDisposable
     {
         if (_disposed) return;
         using var framework = AssemblyLoadContext.EnterContextualReflection(null);
+        if (action is Intent.File or Intent.Image)
+        {
+            _shell?.PickFiles(action == Intent.Image);
+            return;
+        }
         if (action is not (Intent.Settings or Intent.Framelet) && _shell?.IsComposing == true) return;
         try
         {
             // A second compact action can arrive before the main window finishes fading out.
             // Keep the pending hide unless the second action explicitly returns to full chat.
-            if (action is not (Intent.Full or Intent.History or Intent.Insights or Intent.File)) _transition.FinishExit();
+            if (action is not (Intent.Full or Intent.History or Intent.Insights)) _transition.FinishExit();
             CancelPending();
             _tracker.Consume();
             switch (action)
@@ -248,10 +253,6 @@ internal sealed partial class ChatSession : IDisposable
                         Bridge.Manager.CreateChat(action == Intent.Temporary);
                         Compact(ViewChoice.Bubble, true, null);
                     }
-                    break;
-                case Intent.File:
-                    Native(false);
-                    BeginFilePicker();
                     break;
                 case Intent.Pick:
                 case Intent.Screenshot:

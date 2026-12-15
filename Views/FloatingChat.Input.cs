@@ -153,6 +153,8 @@ internal sealed partial class FloatingChat
             _bridge.Run(pill || _s.OnEscape == EscapeChoice.Hide ? Intent.Hide : _s.OnEscape == EscapeChoice.Full ? Intent.Full : Intent.Fold);
         }
         else if (pill && args.Key is Key.Enter or Key.Space) _bridge.Run(Intent.Expand);
+        else if (!pill && args.Key == Key.O && args.KeyModifiers == primary && _s.HasAttachmentMenu) _bridge.Run(Intent.File);
+        else if (!pill && args.Key == Key.O && args.KeyModifiers == (primary | KeyModifiers.Shift) && _s.HasAttachmentMenu) _bridge.Run(Intent.Image);
         else if (args.Key == Key.W && args.KeyModifiers == primary) _bridge.Run(Intent.Hide);
         else if (args.Key == Key.N && args.KeyModifiers == primary) _bridge.Run(Intent.New);
         else if (args.Key == Key.H && args.KeyModifiers == primary) _bridge.Run(Intent.History);

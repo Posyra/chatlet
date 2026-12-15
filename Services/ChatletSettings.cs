@@ -358,6 +358,10 @@ public sealed partial class ChatletSettings : ObservableObject
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Chat)]
     public bool HasAssistantPicker { get; set => SetProperty(ref field, value); } = true;
 
+    [DynamicLocaleKey(LocaleKey.Chatlet_AllowDrop)]
+    [SettingsItem(Group = LocaleKey.Chatlet_Group_Chat)]
+    public bool AllowDrop { get; set => SetProperty(ref field, value); } = true;
+
     [DynamicLocaleKey(LocaleKey.Chatlet_HasAttachmentMenu)]
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Chat)]
     public bool HasAttachmentMenu { get; set => SetProperty(ref field, value); } = true;

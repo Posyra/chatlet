@@ -54,7 +54,7 @@ internal sealed partial class ChatSession
     private void FrameletReady(Guid chat, string intent, Action accepted)
     {
         if (!Dispatcher.UIThread.CheckAccess() || _disposed || !Bridge.HasFramelet || _shell?.IsComposing == true ||
-            Bridge.Current.Data.Metadata.Id != chat || _tracker.Capture != CaptureKind.None || _filePicker) return;
+            Bridge.Current.Data.Metadata.Id != chat || _tracker.Capture != CaptureKind.None || Bridge.IsPicking) return;
         var scene = intent switch
         {
             "framelet.ask" or "framelet.ask.bubble" or "framelet.ask.capsule" or "framelet.ask.full" => Scene.FrameletSend,
@@ -84,7 +84,7 @@ internal sealed partial class ChatSession
     private void ConcealForFramelet(string intent, Action<IDisposable> accepted)
     {
         if (intent != "framelet.capture" || !Dispatcher.UIThread.CheckAccess() || _disposed || !Bridge.HasFramelet ||
-            _shell is not { IsOpen: true, IsComposing: false } visible || _filePicker) return;
+            _shell is not { IsOpen: true, IsComposing: false } visible || Bridge.IsPicking) return;
         _transition.FinishExit();
         CancelPending();
         var revision = _revision;

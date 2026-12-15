@@ -65,6 +65,7 @@ try
         CoreChecks.Run(Check);
         await TranscriptChecks.RunAsync(host, output, Check);
         await ActivityChecks.RunAsync(host, output, Check);
+        await AttachmentChecks.RunAsync(host, output, Check);
         await BubbleChecks.RunAsync(host, output, Check);
         await StageChecks.RunAsync(host, output, Check);
         await OutsideChecks.RunAsync(host, Check);
