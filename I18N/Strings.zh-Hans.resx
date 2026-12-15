@@ -140,6 +140,7 @@
   <data name="Chatlet_HasContextMeter" xml:space="preserve"><value>显示上下文用量与洞察入口</value></data>
   <data name="Chatlet_HasInlineInsights" xml:space="preserve"><value>在气泡内打开上下文洞察</value></data>
   <data name="Chatlet_HasFrameletTools" xml:space="preserve"><value>在附件菜单显示帧贴工具</value></data>
+  <data name="Chatlet_ContinuePicking" xml:space="preserve"><value>选取屏幕元素后提供连续选取操作</value></data>
   <data name="Chatlet_HasScreenPicker" xml:space="preserve"><value>直接显示屏幕元素选取按钮</value></data>
   <data name="Chatlet_HasReasoningPicker" xml:space="preserve"><value>显示模型支持的思考等级</value></data>
   <data name="Chatlet_HasStrategies" xml:space="preserve"><value>在闪电菜单中显示宿主快捷指令</value></data>

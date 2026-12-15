@@ -98,5 +98,5 @@ class DocumentationTests(unittest.TestCase):
         self.assertEqual(*keys)
         settings = (ROOT / 'Services/ChatletSettings.cs').read_text(encoding='utf-8')
         self.assertTrue(set(re.findall(r'LocaleKey\.(Chatlet_\w+)', settings)) <= keys[0])
-        self.assertEqual(len(re.findall(r'\[Settings(?:Integer|String)?Item\(', settings)), 83)
+        self.assertEqual(len(re.findall(r'\[Settings(?:Integer|String)?Item\(', settings)), 84)
         self.assertEqual(len({key for key in keys[0] if key.startswith('Chatlet_Group_')}), 7)

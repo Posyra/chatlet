@@ -25,6 +25,9 @@ internal sealed class ChatBridge(ChatWindow host, ChatletSettings settings, Func
     public Everywhere.Interop.IOverlayInputWatcher? InputWatcher { get; init; }
     public Func<bool?> PointerPressed { get; init; } = static () => null;
     public bool IsPicking { get; set; }
+    private WeakReference<VisualElementAttachment>? _lastSelection;
+    public void FinishSelection(VisualElementAttachment value) => _lastSelection = new(value);
+    public bool IsReviewed(VisualElementAttachment value) => _lastSelection?.TryGetTarget(out var item) == true && item == value;
     public DraftCursor Bookmark { get; } = new();
     public ChatTextEditor? FullEditor => host.FindControl<ChatInputArea>("ChatInputArea")?.GetVisualDescendants().OfType<ChatTextEditor>().FirstOrDefault();
     public ChatWindow Host => host;

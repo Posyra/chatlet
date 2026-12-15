@@ -106,7 +106,7 @@ internal sealed partial class Composer
         _expand.IsVisible = compact && (width >= 370 || !_screen.IsVisible && _meter.Content is null);
         _right.Spacing = width < 392 ? 0 : 2;
         // Preserve room for the draft, including narrow themes, long model names and a running Stop button.
-        _meter.MaxWidth = compact && width < 400 || !compact && width < 358 ? 30 : 84;
+        _meter.MaxWidth = compact || width < 358 ? 30 : 84;
         _meter.ClipToBounds = true;
         _assistant.MaxWidth = Math.Clamp(width - 203, 78, 232);
     }

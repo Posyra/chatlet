@@ -358,6 +358,10 @@ public sealed partial class ChatletSettings : ObservableObject
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Chat)]
     public bool HasFrameletTools { get; set => SetProperty(ref field, value); } = true;
 
+    [DynamicLocaleKey(LocaleKey.Chatlet_ContinuePicking)]
+    [SettingsItem(Group = LocaleKey.Chatlet_Group_Chat)]
+    public bool ContinuePicking { get; set => SetProperty(ref field, value); } = true;
+
     [DynamicLocaleKey(LocaleKey.Chatlet_HasScreenPicker)]
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Chat)]
     public bool HasScreenPicker { get; set => SetProperty(ref field, value); } = true;

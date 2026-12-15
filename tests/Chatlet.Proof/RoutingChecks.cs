@@ -200,6 +200,20 @@ internal sealed class RoutingChecks : IDisposable
         await Pump(host, 25);
         check(shell.IsVisible && !chat.IsVisible && chats.Current.Input.Draft.Attachments.OfType<VisualElementAttachment>().Any(),
             "the interactive element picker uses its own scene");
+        var selected = chats.Current.Input.Draft.Attachments.OfType<VisualElementAttachment>().Last();
+        var beforeSelection = chats.Current.Input.Draft.Attachments.Count;
+        check(Find<Button>(shell, "Selection.Add")?.IsEffectivelyVisible == true, "a captured element offers another pick");
+        Save((Control)shell.Content!, output, "element-bubble", 1.5);
+        picker.Cancel = true;
+        Click(shell, Find<Button>(shell, "Selection.Add")!);
+        await Pump(host, 30);
+        picker.Cancel = false;
+        check(!chat.IsVisible && shell.IsVisible && chats.Current.Input.Draft.Attachments.Count == beforeSelection &&
+              chats.Current.Input.Draft.Attachments.Contains(selected), "canceling another pick retains each accepted attachment");
+        Click(shell, Find<Button>(shell, "Selection.Done")!);
+        await Pump(host, 22);
+        check(Find<Button>(shell, "Selection.Add")?.IsEffectivelyVisible == false && chats.Current.Input.Draft.Attachments.Contains(selected),
+            "finishing a selection only dismisses its controls, never its contents");
         KeyPress(shell,Key.W,primary);
         await Pump(host,14);
         var framelet = chats.CreateChat(true);

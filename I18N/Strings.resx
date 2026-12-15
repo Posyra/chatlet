@@ -140,6 +140,7 @@
   <data name="Chatlet_HasContextMeter" xml:space="preserve"><value>Show usage and Context Insight shortcut</value></data>
   <data name="Chatlet_HasInlineInsights" xml:space="preserve"><value>Open Context Insight inside the bubble</value></data>
   <data name="Chatlet_HasFrameletTools" xml:space="preserve"><value>Show Framelet tools in the attachment menu</value></data>
+  <data name="Chatlet_ContinuePicking" xml:space="preserve"><value>Offer to pick more screen elements</value></data>
   <data name="Chatlet_HasScreenPicker" xml:space="preserve"><value>Show the screen picker beside the editor</value></data>
   <data name="Chatlet_HasReasoningPicker" xml:space="preserve"><value>Show supported reasoning levels</value></data>
   <data name="Chatlet_HasStrategies" xml:space="preserve"><value>Show Everywhere actions in the lightning menu</value></data>

@@ -43,6 +43,10 @@ internal sealed partial class Composer : Border, IDisposable
     private readonly ChatTextEditor _editor;
     private readonly ChatAttachmentItemsControl _attachments;
     private readonly ScrollViewer _strip;
+    private readonly StackPanel _attachmentArea;
+    private readonly Grid _selection;
+    private readonly TextBlock _selectionCount;
+    private readonly Button _addElement;
     private readonly ChatCustomAssistantSelector _assistant;
     private readonly Func<string, bool> _details;
     private readonly Button _meter;
@@ -105,7 +109,22 @@ internal sealed partial class Composer : Border, IDisposable
         Grip = new Border { Child = Brand.Mark(24), Padding = new Thickness(3, 0), Background = Brushes.Transparent,
             Cursor = new Cursor(StandardCursorType.SizeAll) }.Named("ComposerGrip");
         _bar = Columns("Auto,Auto,*,Auto", 3, Grip, _add, _assistant, _right);
-        _rows = Rows("Auto,Auto", 2, _strip, _bar);
+        _selectionCount = kit.Text(null, 12, kit.Accent, FontWeight.Medium);
+        _addElement = kit.Button(Glyph.Focus2, Of("再选一个", "Pick another"), Of("继续从屏幕选择元素", "Pick another element"),
+            () => bridge.Run(Intent.Pick), Tone.Soft, 26, 14).Named("Selection.Add");
+        var done = kit.Button(Glyph.Check, Of("完成", "Done"), Of("结束选取并继续编辑", "Finish picking and return to the editor"), () =>
+        {
+            if (_draft?.Attachments.OfType<VisualElementAttachment>().LastOrDefault() is not { } element) return;
+            _bridge.FinishSelection(element);
+            Refresh();
+            FocusEditor();
+        }, Tone.Accent, 26, 14).Named("Selection.Done");
+        done.Padding = _addElement.Padding = new Thickness(7, 0);
+        _selection = Columns("*,Auto,Auto", 5, _selectionCount, _addElement, done).Named("Selection");
+        _selection.Margin = new Thickness(7, 0, 6, 3);
+        _selection.IsVisible = false;
+        _attachmentArea = Col(2, _strip, _selection);
+        _rows = Rows("Auto,Auto", 2, _attachmentArea, _bar);
         Child = _rows;
         CornerRadius = new CornerRadius(compact ? 14 : 17);
         BorderThickness = new Thickness(1);
@@ -149,7 +168,7 @@ internal sealed partial class Composer : Border, IDisposable
             Grid.SetRow(_bar, 2);
         }
         _rows.RowDefinitions = new RowDefinitions(minimal ? "Auto,Auto" : "Auto,Auto,Auto");
-        Grid.SetRow(_strip, minimal ? 0 : 1);
+        Grid.SetRow(_attachmentArea, minimal ? 0 : 1);
         _bar.ColumnSpacing = minimal ? 4 : 2;
         Grip.IsVisible = _expand.IsVisible = _more.IsVisible = minimal;
         _assistant.IsVisible = !minimal && _bridge.Settings.HasAssistantPicker;
@@ -246,7 +265,15 @@ internal sealed partial class Composer : Border, IDisposable
             if (_editor.Text != draft.Text) _editor.Text = draft.Text;
             if (!ReferenceEquals(_editor.LeadingContent, draft.SelectedStrategy)) _editor.LeadingContent = draft.SelectedStrategy;
             _attachments.ItemsSource = draft.Attachments;
-            _strip.IsVisible = draft.Attachments.Count > 0;
+            _attachmentArea.IsVisible = _strip.IsVisible = draft.Attachments.Count > 0;
+            _selection.IsVisible = _bridge.Settings.ContinuePicking && draft.Attachments.LastOrDefault() is VisualElementAttachment latest &&
+                !_bridge.IsReviewed(latest);
+            if (_selection.IsVisible)
+            {
+                var n = draft.Attachments.Count(a => a is VisualElementAttachment);
+                _selectionCount.Text = Of($"已选 {n} 个元素", $"{n} selected");
+                _addElement.IsEnabled = draft.Attachments.Count < _model.PersistentState.MaxChatAttachmentCount && _model.PickVisualElementCommand.CanExecute(null);
+            }
             _assistant.SelectedItem = _model.Settings.Model.SelectedCustomAssistant;
             _editor.PlaceholderText = _model.IsBusy ? Of("继续输入，排队或引导…", "Queue or steer…") :
                 _bridge.Current.Data.HasHistory ? Of("接着问…", "Ask a follow-up…") : Of("问问 Everywhere…", "Ask Everywhere…");
@@ -361,7 +388,7 @@ internal sealed partial class Composer : Border, IDisposable
         _rows.SizeChanged -= Reflow;
         _strip.Content = null;
         _strip.ClearValue(KeyboardNavigation.TabOnceActiveElementProperty);
-        _rows.Children.Remove(_strip);
+        _attachmentArea.Children.Remove(_strip);
         _draft = null;
     }
 }
