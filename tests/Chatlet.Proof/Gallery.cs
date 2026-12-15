@@ -67,6 +67,7 @@ internal sealed class Gallery(IModTestContext host, string output, Action<bool,s
                 "the workbench screenshot reflects the two installed companions");
             Save(page, Images, "home" + Suffix, 1.5);
             var guide = Chat.Settings.Model.SelectedCustomAssistant!;
+            guide.Configuration.ModelId = "Coast Guide";
             guide.Configuration.Schema = ModelProviderSchema.OpenAIResponses;
             guide.OpenAIResponsesOptions.ReasoningEffort = "low|medium|high";
             guide.OpenAIResponsesOptions.SelectedReasoningEffort = "high";
@@ -111,7 +112,7 @@ internal sealed class Gallery(IModTestContext host, string output, Action<bool,s
             Click(Shell,Find<Control>(Shell,"CapsuleGrip")!);
             await Settle(35);
             await Type(Of("要带三脚架吗？", "Should I pack a tripod?"));
-            await UsageAsync();
+            await Settle(26);
             Click(Shell,B("Meter"));
             await Settle(48);
             check(!_native.IsVisible && Find<Control>(Shell, "Insights")?.IsEffectivelyVisible == true, "the live bubble hosts Context Insight");
