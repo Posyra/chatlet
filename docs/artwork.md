@@ -1,6 +1,6 @@
 # Chatlet artwork
 
-The [daylight](images/intro.png) and [night](images/intro-dark.png) panoramas were made with the built-in OpenAI image generation tool at 2172 × 724. Our kitten has set down the photo from [Framelet](https://github.com/Posyra/framelet) and the notebook from [Context Insight](https://github.com/Posyra/context-insight) to chase a floating message. The [vector icon](../Assets/Icon.svg) draws a smiling pearl inside a segmented speech balloon, with a glint that stays legible at small sizes.
+The [daylight](images/intro.png) and [night](images/intro-dark.png) panoramas were made with the built-in OpenAI image generation tool at 2172 × 724. Our kitten has set down the photo from [Framelet](https://github.com/Posyra/framelet) and the notebook from [Context Insight](https://github.com/Posyra/context-insight) to chase a floating message. The [vector icon](../Assets/Icon.svg) draws our smiling ginger and cream kitten inside a segmented speech balloon, with a glint that stays legible at small sizes.
 
 ## Daylight
 
