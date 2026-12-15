@@ -10,7 +10,10 @@ using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Messaging;
+using DynamicData;
 using Everywhere.Chat;
+using Everywhere.Chat.Plugins;
+using Everywhere.AI;
 using Everywhere.Harness;
 using Everywhere.Messages;
 using Everywhere.Modding.Testing;
@@ -63,6 +66,10 @@ internal sealed class Gallery(IModTestContext host, string output, Action<bool,s
             check(Find<Button>(page,"Framelet")?.IsEffectivelyEnabled == true && Find<Button>(page,"Insights")?.IsEffectivelyEnabled == true,
                 "the workbench screenshot reflects the two installed companions");
             Save(page, Images, "home" + Suffix, 1.5);
+            var guide = Chat.Settings.Model.SelectedCustomAssistant!;
+            guide.Configuration.Schema = ModelProviderSchema.OpenAIResponses;
+            guide.OpenAIResponsesOptions.ReasoningEffort = "low|medium|high";
+            guide.OpenAIResponsesOptions.SelectedReasoningEffort = "high";
             var first = Chat.ChatContextManager.CreateChat(false);
             _native.Show();
             await Settle(5);
@@ -77,7 +84,7 @@ internal sealed class Gallery(IModTestContext host, string output, Action<bool,s
                 "Take the **sea wall path**. Start at the old pier and follow the white stone wall west, past the daisies.\n\nAim to arrive half an hour before sunset, when the whole bay turns gold.");
             await Type(Of("从旧码头去灯塔，哪条路风景好？", "What’s the scenic route from the pier?"));
             await Send();
-            await first.DispatchAsync(() => first.Data.Metadata.Rename(Of("沿海堤去灯塔", "A walk to the lighthouse")));
+            await first.DispatchAsync(() => first.Data.Metadata.Rename(Of("沿海堤去灯塔", "Coastal walk")));
             await Type(Of("路上有适合拍照的地方吗？", "Where should I stop for a photo?"));
             await Settle(17);
             Capture("bubble", 840, 470, 1.5);
@@ -104,7 +111,12 @@ internal sealed class Gallery(IModTestContext host, string output, Action<bool,s
             Click(Shell,Find<Control>(Shell,"CapsuleGrip")!);
             await Settle(35);
             await Type(Of("要带三脚架吗？", "Should I pack a tripod?"));
-            Click(Shell,B("Usage"));
+            await UsageAsync();
+            Click(Shell,B("Meter"));
+            await Settle(48);
+            check(!_native.IsVisible && Find<Control>(Shell, "Insights")?.IsEffectivelyVisible == true, "the live bubble hosts Context Insight");
+            Capture("insights", 738, 566, 1.5, extra: true);
+            Click(Shell, B("Insights.Full"));
             await Settle(50);
             check(_native.IsVisible && Entry(_native)?.IsEffectivelyVisible == true && Current == first &&
                 _native.GetVisualDescendants().OfType<ToggleButton>().Any(t => t.Name == "ContextInsightOpen" && t.IsChecked == true),
@@ -112,6 +124,7 @@ internal sealed class Gallery(IModTestContext host, string output, Action<bool,s
             Save(_native, Images, "full" + Suffix, 1.5);
             await SelectTextAsync(page);
             await ImageAsync(page);
+            await MoreExamplesAsync();
         }
         finally
         {
@@ -121,6 +134,100 @@ internal sealed class Gallery(IModTestContext host, string output, Action<bool,s
                 KeyPress(window, Key.W, OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control);
             await Settle(16);
         }
+    }
+
+    private async Task UsageAsync()
+    {
+        var usage = new ChatUsageDetails();
+        usage.Update(new Microsoft.Extensions.AI.ChatResponse(new Microsoft.Extensions.AI.ChatMessage(Microsoft.Extensions.AI.ChatRole.Assistant, "ok"))
+            { Usage = new Microsoft.Extensions.AI.UsageDetails { InputTokenCount = 18_250, CachedInputTokenCount = 11_600, OutputTokenCount = 310, TotalTokenCount = 18_560 } });
+        await Current.ReportContextUsageAsync(usage, "Coast Guide", 64_000);
+        await Settle(30);
+    }
+
+    private async Task MoreExamplesAsync()
+    {
+        var current = Chat.ChatContextManager.CreateChat(false);
+        await current.DispatchAsync(() =>
+        {
+            current.Data.Metadata.Rename(Of("灯塔漫步", "Walk to the lighthouse"));
+            current.Data.StartTurn(new UserChatMessage(Of("日落前走到灯塔，怎么安排？", "How do I reach the lighthouse by sunset?"), []));
+            current.Data.Append(ActivityChecks.Example(false));
+        });
+        await UsageAsync();
+        await Settle(20);
+        var projection = current.Presentation;
+        var summary = projection.Rows.OfType<ProcessSummaryPresentationRow>().First();
+        summary.IsExpanded = true;
+        await Settle(23);
+        foreach (var group in projection.Rows.OfType<ActivityGroupPresentationRow>())
+        {
+            group.IsExpanded = true;
+            foreach (var item in group.Items) item.IsExpanded = true;
+        }
+        foreach (var item in projection.Rows.OfType<ActivityItemPresentationRow>()) item.IsExpanded = true;
+        await Settle(42);
+        check(Shell.GetVisualDescendants().OfType<ChatPluginDisplayBlockPresenter>().Any(x => x.IsEffectivelyVisible),
+            "the illustrated route is a real tool display block");
+        Capture("activity", 738, 568, 1.5, extra: true);
+        summary.IsExpanded = false;
+        await Settle(24);
+        using var cancel = new CancellationTokenSource();
+        var question = current.UserInterfaceBroker.HandleAskQuestionAsync([new ChatPluginQuestion
+        {
+            Id = "view", Question = Of("想在哪儿停下来拍照？", "Where would you like to stop for a picture?"),
+            Options = [new() { Content = Of("海堤弯道", "Sea wall"), Description = Of("能看见海湾和灯塔", "Views of the bay and lighthouse") },
+                new() { Content = Of("雏菊花田", "Daisy field"), Description = Of("绕行约 5 分钟", "A five-minute detour") }]
+        }], cancel.Token);
+        await Settle(40);
+        var card = Shell.GetVisualDescendants().OfType<AskQuestionCard>().Single(x => x.IsEffectivelyVisible);
+        card.CurrentQuestion!.OptionWrappers[0].IsSelected = true;
+        card.CurrentQuestion.FreeformText = Of("想拍到夕阳下的白帆。", "I’d like to catch a sailboat at sunset.");
+        await Settle(22);
+        check(!question.IsCompleted, "the example form displays an unsubmitted answer");
+        Capture("question", 738, 568, 1.5, extra: true);
+        cancel.Cancel();
+        try { await question; } catch (OperationCanceledException) { }
+        await Settle(26);
+        current.Input.Draft.AttachmentsSource.Add(new TextSelectionAttachment("The tide turned as we reached the pier."));
+        await Settle(26);
+        await MenuAsync("Prompts", "quick-actions");
+        await MenuAsync("More", "options");
+    }
+
+    private async Task MenuAsync(string action, string name)
+    {
+        Window? menu = null;
+        using var listener = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window.Name == "ChatletMenu") menu = window;
+        }, RoutingStrategies.Direct, true);
+        Click(Shell, B(action));
+        await Settle(20);
+        if (menu is not { Content: Control panel, IsVisible: true }) throw new InvalidOperationException("Missing " + name);
+        const double dpi = 1.5;
+        var main = (Control)Shell.Content!;
+        var width = 845; var height = 570;
+        using var image = new RenderTargetBitmap(new PixelSize((int)Math.Round(width * dpi), (int)Math.Round(height * dpi)), new Vector(96, 96));
+        using (var g = image.CreateDrawingContext())
+        using (g.PushTransform(Matrix.CreateScale(dpi, dpi)))
+        {
+            ScenesArt.Wallpaper(g, _bay, new Rect(0, 0, width, height));
+            void Draw(Control control, double center)
+            {
+                using var shot = new RenderTargetBitmap(PixelSize.FromSize(control.Bounds.Size, dpi), new Vector(96 * dpi, 96 * dpi));
+                shot.Render(control);
+                var w = shot.PixelSize.Width / dpi; var h = shot.PixelSize.Height / dpi;
+                g.DrawImage(shot, new Rect(0, 0, shot.PixelSize.Width, shot.PixelSize.Height),
+                    new Rect(Math.Round((center - w * .5) * dpi) / dpi, Math.Round((height - h) * dpi * .5) / dpi, w, h));
+            }
+            Draw(main, 258); Draw(panel, 660);
+        }
+        check(panel.Bounds.Height <= height && panel.Bounds.Width <= 335 && main.Bounds.Height <= height,
+            "both live surfaces fit the " + name + " comparison");
+        image.Save(Path.Combine(Extras, name + Suffix + ".png"), PngBitmapEncoderOptions.Default);
+        KeyPress(Shell, Key.Escape);
+        await Settle(12);
     }
 
     private async Task SelectTextAsync(Control page)

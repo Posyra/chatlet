@@ -29,7 +29,7 @@ namespace Posyra.Chatlet.Proof;
 internal sealed class Walkthrough(IModTestContext host, string folder, FileStream output, Action<bool,string> check) : IDisposable
 {
     private const int W = 1280, H = 720, Fps = 30;
-    private const double Zoom = 1.30;
+    private const double Zoom = 1.12;
     private static readonly Vector Dpi = new(96,96);
     private readonly ChatWindow _chat = host.Services.GetRequiredService<ChatWindow>();
     private readonly OfflineModel _client = (OfflineModel)host.Services.GetRequiredService<IModelSessionFactory>();
@@ -65,7 +65,7 @@ internal sealed class Walkthrough(IModTestContext host, string folder, FileStrea
         using (var g = _background.CreateDrawingContext())
         {
             ScenesArt.Wallpaper(g,bay,new Rect(0,0,W,H));
-            using (g.PushTransform(Matrix.CreateScale(Zoom,Zoom)*Matrix.CreateTranslation(16,-4)))
+            using (g.PushTransform(Matrix.CreateScale(1.27,1.27)*Matrix.CreateTranslation(16,-4)))
                 ScenesArt.Reading(g, bay, new Rect(0,0,906,512));
         }
         var model = _chat.ViewModel;
@@ -74,8 +74,10 @@ internal sealed class Walkthrough(IModTestContext host, string folder, FileStrea
         _chat.Show();
         await Pump(host,6);
         _chat.SizeToContent = SizeToContent.Manual;
-        _chat.PlatformImpl!.Resize(new Size(1040,598),WindowResizeReason.User);
+        _chat.PlatformImpl!.Resize(new Size(930,530),WindowResizeReason.User);
         await Pump(host,12);
+        var monitor = Desktop.For(_chat.Screens, _chat.Position);
+        _chat.Position = new PixelPoint(monitor.Work.Right - 1018, monitor.Work.Bottom - 555);
         _chat.Hide();
         await Pump(host,4);
         _clock.Start();
@@ -109,12 +111,22 @@ internal sealed class Walkthrough(IModTestContext host, string folder, FileStrea
             await Click(Bubble,B("Send"),14);
             await Frames(12);
             Caption(Of("收成胶囊，回复继续", "Fold it while the reply continues"));
-            var outside = new Point(3, 18);
-            await Move(ToStage(Bubble, outside), 18, point => Bubble.MouseMove(ToLocal(Bubble, point)));
-            Bubble.MouseDown(outside, MouseButton.Left);
+            // Focus a different real window in the isolated desktop. The click is delivered to
+            // the document, and Chatlet must react passively rather than receiving a fold command.
+            var paper = new Window { Width = 720, Height = 490, Background = Brushes.White, ShowActivated = false };
+            paper.Show();
+            var outside = new Point(556, 417);
+            await Move(outside, 18, point => Bubble.MouseMove(ToLocal(Bubble, point)));
+            paper.Activate();
+            paper.MouseMove(outside);
+            paper.MouseDown(outside, MouseButton.Left);
             _tap = _frame;
-            Bubble.MouseUp(outside, MouseButton.Left);
-            await Frames(23);
+            await Frames(2);
+            paper.MouseUp(outside, MouseButton.Left);
+            await Frames(26);
+            paper.Close();
+            if (Find<Control>(Bubble,"CapsuleGrip") is not { IsEffectivelyVisible: true })
+                throw new InvalidOperationException($"An outside press did not fold the visible bubble in time (frame {_frame}, size {Bubble.ClientSize}, time {_clock.Elapsed}).");
             check(chat.IsBusy && _client.Requests == 2 && Find<Control>(Bubble,"Capsule") is not null, "the pending second request continues in the capsule");
             Caption(Of("拖到顺手的位置", "Drag it into place"));
             await Drag();
@@ -130,8 +142,13 @@ internal sealed class Walkthrough(IModTestContext host, string folder, FileStrea
         await Click(Bubble,Find<ChatTextEditor>(Bubble,"Editor")!,14);
         var draft = Of("换一种更口语的说法呢？", "How about a more casual version?");
         await Type(draft);
+        Caption(Of("点开用量环，就地查看上下文", "Inspect context from the composer ring"));
+        await Click(Bubble, B("Meter"), 23);
+        await Frames(62);
+        check(Bubble.IsVisible && !_chat.IsVisible && Find<Control>(Bubble, "Insights")?.IsEffectivelyVisible == true,
+            "the composer meter shows the real inspector inside the bubble");
         Caption(Of("带着草稿切回完整聊天", "Take your draft into full chat"));
-        await Click(Bubble,B("Usage"),27);
+        await Click(Bubble, B("Insights.Full"), 27);
         await Frames(66);
         check(_chat.IsVisible && !Bubble.IsVisible && _chat.GetVisualDescendants().OfType<ToggleButton>().Any(t => t.Name == "ContextInsightOpen" && t.IsChecked == true) &&
             model.ChatInputAreaText == draft, "the handoff reveals the real Context Insight drawer and retains the draft");
@@ -202,14 +219,13 @@ internal sealed class Walkthrough(IModTestContext host, string folder, FileStrea
     private Rect Frame(Window w)
     {
         var size = w.ClientSize;
-        if (w == _chat) return new Rect((W-size.Width)/2,(648-size.Height)/2,size.Width,size.Height);
         var area = Desktop.For(w.Screens, w.Position).Work;
         return new Rect(Math.Round(1260 + (w.Position.X - area.Right)*Zoom), Math.Round(647 + (w.Position.Y - area.Bottom)*Zoom),
             Math.Ceiling(size.Width*Zoom),Math.Ceiling(size.Height*Zoom));
     }
 
-    private Point ToStage(Window w, Point value) => Frame(w).Position + value*(w == _chat ? 1 : Zoom);
-    private Point ToLocal(Window w, Point value) => (value-Frame(w).Position)/(w == _chat ? 1 : Zoom);
+    private Point ToStage(Window w, Point value) => Frame(w).Position + value*Zoom;
+    private Point ToLocal(Window w, Point value) => (value-Frame(w).Position)/Zoom;
 
     private async Task Frames(int count)
     {
@@ -238,6 +254,7 @@ internal sealed class Walkthrough(IModTestContext host, string folder, FileStrea
 
     private void WindowImage(Window w, DrawingContext g)
     {
+        if (w.Opacity < .01) return;
         var native = w == _chat;
         var control = native ? w : (Control)w.Content!;
         var rect = Frame(w);
@@ -246,7 +263,7 @@ internal sealed class Walkthrough(IModTestContext host, string folder, FileStrea
             if (!_wasClipped) Console.WriteLine($"Outside viewport at {_frame}, {w.Name} {w.Position} {rect}");
             _wasClipped = true;
         }
-        var zoom = native ? 1 : Zoom;
+        var zoom = Zoom;
         using var shot = new RenderTargetBitmap(PixelSize.FromSize(control.Bounds.Size, zoom), new Vector(96*zoom,96*zoom));
         shot.Render(control);
         if (native)
