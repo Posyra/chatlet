@@ -1,5 +1,31 @@
 # 更新日志 / Changelog
 
+## [1.1.0] - 2026-12-16
+
+### 同一段对话，三种大小
+
+- **点回原文就收起。** 气泡缩成可拖动的胶囊，回答继续生成。点胶囊展开，点气泡右上角的双箭头放大，点完整聊天标题栏的向内箭头缩回。保留会话、草稿、附件和未改动的光标位置。固定展开可暂时停用点外收起。
+- **在原处看进度。** 展开宿主提供的思考内容、工具调用与返回结果，在气泡里回答问题、处理授权、查看任务和管理排队消息。收起不会自动批准任何操作。
+- **点闪电提问。** 帮我解决这个问题、总结、这是什么、翻译等指令跟随当前选区。只有附件时，点名称编辑或点右侧箭头直接发送。图片和文件可多选、拖入或粘贴，也可连续选取控件。按模型实际能力切换思考选项。
+- **更紧凑的菜单。** 当前模型、思考等级和用量一目了然。固定展开、置顶、锁定位置独立控制。提供 11 类场景和 85 项设置，支持六种配色与减少动效。
+- **可选联动。** [上下文洞察 1.3.0](https://github.com/Posyra/context-insight/releases/tag/v1.3.0) 在输入框右下角提供实时占用环和原位详情。[帧贴 1.4.0](https://github.com/Posyra/framelet/releases/tag/v1.4.0) 可让截图提问或草稿直达气泡，也能固定回答或用量快照。
+
+支持 Everywhere `>=1.0.0-canary.20261214.40` 且 `<2.0.0`。导入新 ZIP 即可升级并保留原有设置。首次使用的普通胶囊默认可见标题，临时聊天始终隐藏标题和预览。可在设置中改为仅显示状态。
+
+[中文演示](https://github.com/Posyra/chatlet/blob/v1.1.0/docs/examples/walkthrough.zh-Hans.mp4) · [操作示例与权限说明](https://github.com/Posyra/chatlet/blob/v1.1.0/README.zh-Hans.md)
+
+### One conversation, three sizes
+
+- Click outside to fold into a movable capsule while the answer streams. Click to return, or zoom both ways from the title bars. Keep your draft, attachments and cursor when the draft is unchanged.
+- Expand provider-visible reasoning and tool activity, answer questions, review consent requests, follow tasks and manage the queue in place. Folding never grants permission.
+- Use the lightning menu for context-aware actions. With attachments alone, click a name to edit or its arrow to send. Add images, documents and multiple elements. Switch assistants and choose only reasoning options the current model supports.
+- A compact More menu puts model, usage and placement together. Configure 11 scenes, six accents, motion and 85 settings.
+- Optional [Context Insight 1.3.0](https://github.com/Posyra/context-insight/releases/tag/v1.3.0) adds a live meter and an inline inspector. [Framelet 1.4.0](https://github.com/Posyra/framelet/releases/tag/v1.4.0) routes image questions and drafts directly to the bubble, and can pin an answer or usage snapshot.
+
+Import the ZIP over your current installation to retain preferences. On a fresh install the capsule can show a saved chat’s title. Temporary chats hide titles and previews. Select status only before screen sharing.
+
+[Watch the walkthrough](https://github.com/Posyra/chatlet/blob/v1.1.0/docs/examples/walkthrough.mp4) · [Controls and permissions](https://github.com/Posyra/chatlet/blob/v1.1.0/README.md)
+
 ## [1.0.0] - 2026-12-15
 
 ### 浮语首次发布
