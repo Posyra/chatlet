@@ -149,7 +149,7 @@ internal sealed partial class FloatingChat
         else if (Shortcuts.Match(args, _s.FoldKey)) _bridge.Run(pill ? Intent.Expand : Intent.Fold);
         else if (args.Key == Key.Escape && args.KeyModifiers == KeyModifiers.None)
         {
-            if (_bubble?.CloseDetails() == true) { args.Handled = true; return; }
+            if (_bubble?.CloseDetails() == true || _bubble?.CollapseTray() == true) { args.Handled = true; return; }
             _bridge.Run(pill || _s.OnEscape == EscapeChoice.Hide ? Intent.Hide : _s.OnEscape == EscapeChoice.Full ? Intent.Full : Intent.Fold);
         }
         else if (pill && args.Key is Key.Enter or Key.Space) _bridge.Run(Intent.Expand);

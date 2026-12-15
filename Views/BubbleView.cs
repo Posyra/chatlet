@@ -35,6 +35,7 @@ internal sealed partial class BubbleView : Panel, IDisposable
     private readonly Transcript _feed;
     private readonly Composer _composer;
     private readonly RequestPanel _requests;
+    private readonly ConversationTray _tray;
     private readonly TextBlock _title, _noticeText, _statusText;
     private readonly Button _pin, _more, _notice, _insight;
     private readonly Border _toast, _drop;
@@ -109,7 +110,9 @@ internal sealed partial class BubbleView : Panel, IDisposable
         _statusText.Foreground = kit.Paper;
         _requests = new RequestPanel(bridge, kit);
         _requests.SizeChanged += RequestSizeChanged;
-        _layout = Rows("Auto,*,Auto,Auto,Auto", 0, Header, _feed, _notice, _requests, _composer);
+        _tray = new ConversationTray(bridge, kit, Reflow, () => _composer.FocusEditor(true));
+        _tray.SizeChanged += RequestSizeChanged;
+        _layout = Rows("Auto,*,Auto,Auto,Auto,Auto", 0, Header, _feed, _notice, _tray, _requests, _composer);
         ResizeGrip = new Border
         {
             Width = 16, Height = 16, Background = Brushes.Transparent, Cursor = new Cursor(StandardCursorType.BottomRightCorner),
@@ -137,7 +140,7 @@ internal sealed partial class BubbleView : Panel, IDisposable
         if (_details is not null) return limit;
         var composer = _requests.IsVisible ? Math.Max(118, _requests.DesiredSize.Height) : Math.Max(IsMinimal ? 46 : 69, _composer.DesiredSize.Height);
         if (IsMinimal) return Math.Min(limit, composer + 2);
-        var fixedHeight = Header.DesiredSize.Height + _notice.DesiredSize.Height + composer + 4;
+        var fixedHeight = Header.DesiredSize.Height + _notice.DesiredSize.Height + _tray.DesiredSize.Height + composer + 4;
         if (!_settings.IsAutoHeight) return limit;
         return Math.Min(limit, Math.Max(_compact ? 205 : 234, fixedHeight + Math.Max(78, _feed.DocumentHeight)));
     }
@@ -148,7 +151,7 @@ internal sealed partial class BubbleView : Panel, IDisposable
         var current = _bridge.Current;
         if (_details is not null && (_insightChat != current.Data.Metadata.Id || _bridge.HasRequest)) CloseDetails(false);
         var pending = current.PendingInputs.WaitingCount;
-        var minimal = _settings.IsAutoHeight && !current.Data.HasHistory && !current.IsBusy && !_bridge.HasRequest && pending == 0;
+        var minimal = _settings.IsAutoHeight && !current.Data.HasHistory && !current.IsBusy && !_bridge.HasRequest && pending == 0 && (!_settings.ShowTaskList || current.UserInterfaceBroker.TodoItems.Count == 0);
         var changed = minimal != IsMinimal;
         IsMinimal = minimal;
         Header.IsVisible = _feed.IsVisible = !minimal;
@@ -157,6 +160,7 @@ internal sealed partial class BubbleView : Panel, IDisposable
         _composer.Refresh();
         var hadRequest = _requests.IsVisible;
         _requests.Refresh();
+        _tray.Refresh();
         _composer.IsVisible = !_requests.IsVisible;
         if (hadRequest != _requests.IsVisible)
         {
@@ -178,7 +182,7 @@ internal sealed partial class BubbleView : Panel, IDisposable
         _insight.IsHitTestVisible = _insight.Focusable = _settings.HasContextMeter;
         HintTip.Set(_insight, insightTip);
         AutomationProperties.SetName(_insight, insightTip);
-        _notice.IsVisible = !_requests.IsVisible && (_bridge.HasRequest || pending != 0 || current.Input.Edit is not null);
+        _notice.IsVisible = !_requests.IsVisible && (_bridge.HasRequest || current.Input.Edit is not null);
         _noticeText.Text = _bridge.HasRequest ? Of("需要你确认 · 打开完整聊天", "Needs your input · Open full chat") :
             current.Input.Edit is not null ? Of("正在编辑消息", "Editing a message") :
             Of($"{pending} 条待处理 · 查看队列", $"{pending} waiting · View queue");
@@ -191,6 +195,7 @@ internal sealed partial class BubbleView : Panel, IDisposable
     public void FocusEditor() => _composer.FocusEditor();
     public void CloseMenu() => _menu.Hide();
     public void ShowMenu() => OpenMenu(IsMinimal ? _composer.MenuAnchor : _more);
+    public bool CollapseTray() => _tray.Collapse();
     public void GoToEnd() => _feed.Jump();
 
     private void TogglePin()
@@ -291,6 +296,8 @@ internal sealed partial class BubbleView : Panel, IDisposable
         _feed.Dispose();
         _requests.SizeChanged -= RequestSizeChanged;
         _requests.Dispose();
+        _tray.SizeChanged -= RequestSizeChanged;
+        _tray.Dispose();
         _composer.SizeRequested -= Reflow;
         _composer.Dispose();
     }

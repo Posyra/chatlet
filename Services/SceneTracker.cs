@@ -50,6 +50,7 @@ internal sealed class SceneTracker : IDisposable
         _chat.Data.Metadata.PropertyChanged += MetadataChanged;
         _chat.ContextUsage.PropertyChanged += OnState;
         _chat.PendingInputs.WaitingItems.CollectionChanged += CollectionChanged;
+        _chat.UserInterfaceBroker.TodoItems.CollectionChanged += CollectionChanged;
         _chat.UserInterfaceBroker.ChatPluginUserInterfaceItems.CollectionChanged += CollectionChanged;
         _chat.PropertyChanged += ChatChanged;
     }
@@ -61,6 +62,7 @@ internal sealed class SceneTracker : IDisposable
         _chat.Data.Metadata.PropertyChanged -= MetadataChanged;
         _chat.ContextUsage.PropertyChanged -= OnState;
         _chat.PendingInputs.WaitingItems.CollectionChanged -= CollectionChanged;
+        _chat.UserInterfaceBroker.TodoItems.CollectionChanged -= CollectionChanged;
         _chat.UserInterfaceBroker.ChatPluginUserInterfaceItems.CollectionChanged -= CollectionChanged;
         _chat.PropertyChanged -= ChatChanged;
         _known.Clear();
@@ -161,7 +163,7 @@ internal sealed class SceneTracker : IDisposable
     {
         if (args.PropertyName is nameof(ChatWindowViewModel.CanSendDraft) or nameof(ChatWindowViewModel.ChatInputAreaText) or
             nameof(ChatWindowViewModel.PrimaryComposerMode) or nameof(ChatWindowViewModel.IsBusy) or nameof(ChatWindowViewModel.SelectedStrategy) or
-            nameof(ChatWindowViewModel.EditingMessageNode) or nameof(ChatWindowViewModel.CurrentTitleKey)) Queue();
+            nameof(ChatWindowViewModel.StrategiesSnapshot) or nameof(ChatWindowViewModel.EditingMessageNode) or nameof(ChatWindowViewModel.CurrentTitleKey)) Queue();
     }
 
     private void ChatChanged(object? sender, PropertyChangedEventArgs args)

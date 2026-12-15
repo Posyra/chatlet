@@ -334,6 +334,10 @@ public sealed partial class ChatletSettings : ObservableObject
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Chat)]
     public bool ShowActivities { get; set => SetProperty(ref field, value); } = true;
 
+    [DynamicLocaleKey(LocaleKey.Chatlet_ShowTaskList)]
+    [SettingsItem(Group = LocaleKey.Chatlet_Group_Chat)]
+    public bool ShowTaskList { get; set => SetProperty(ref field, value); } = true;
+
     [DynamicLocaleKey(LocaleKey.Chatlet_ShowUserText)]
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Chat)]
     public bool ShowUserText { get; set => SetProperty(ref field, value); } = true;

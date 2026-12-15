@@ -134,6 +134,7 @@
   <data name="Chatlet_IsFollowEnabled" xml:space="preserve"><value>Follow replies until I scroll up</value></data>
   <data name="Chatlet_ShowActivities" xml:space="preserve"><value>Show reasoning and tool activity</value></data>
   <data name="Chatlet_ShowActivities_Help" xml:space="preserve"><value>Use the same expandable process, tool results and progress cards as full chat. Turn off to show only status and answers.</value></data>
+  <data name="Chatlet_ShowTaskList" xml:space="preserve"><value>Show assistant tasks and progress</value></data>
   <data name="Chatlet_ShowUserText" xml:space="preserve"><value>Show my questions</value></data>
   <data name="Chatlet_ShowTopic" xml:space="preserve"><value>Show conversation title in the bubble</value></data>
   <data name="Chatlet_HasContextMeter" xml:space="preserve"><value>Show usage and Context Insight shortcut</value></data>
