@@ -31,12 +31,12 @@
     <InternalsVisibleTo Include="Chatlet.Proof" />
     <EverywhereModLocalization Include="en">
       <Name>Chatlet</Name>
-      <Description>Read and reply in a movable chat bubble. Fold it into a capsule, then return to the same conversation in Everywhere. Choose how selections and screenshots open.</Description>
+      <Description>Read and reply beside a selection or screenshot. Click away to fold, zoom to full chat, inspect tools and switch models without losing your draft.</Description>
       <Readme>README.md</Readme>
     </EverywhereModLocalization>
     <EverywhereModLocalization Include="zh-hans">
       <Name>浮语</Name>
-      <Description>划词或截图后，在可移动的气泡中阅读和追问。收成一枚胶囊，随时回到原来的完整对话。可分别设置触发方式、位置、外观和动效。</Description>
+      <Description>划词或截图后，在原处阅读、追问。点到外面收成胶囊，点双箭头缩放到完整聊天。可在气泡内查看思考与工具、切换模型和添加文件。</Description>
       <Readme>README.zh-Hans.md</Readme>
     </EverywhereModLocalization>
     <EmbeddedResource Update="I18N/Strings.resx" LogicalName="$(EverywhereI18NNamespace).Strings.resources" />
