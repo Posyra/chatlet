@@ -60,6 +60,7 @@ internal sealed partial class FloatingChat
         _observePopups ??= Popup.IsOpenProperty.Changed.AddClassHandler<Popup>(PopupChanged);
         if (!_s.FoldOnOutsideClick)
         {
+            if (_watch is not null) ++_watchGeneration;
             _watch?.Dispose(); _watch = null;
             _windowPress?.Dispose(); _windowPress = null;
             return;
@@ -78,13 +79,19 @@ internal sealed partial class FloatingChat
             // A toolbar dismissal can mean typing or scrolling as well as clicking. Never read
             // the editor or hit-test Avalonia from the hook thread, and never consume the event.
             var version = _watchGeneration;
-            _watch ??= watcher.Watch(bounds, () => Dispatcher.UIThread.Post(() =>
+            _watch ??= watcher.Watch(bounds, () =>
             {
-                if (version != _watchGeneration || _disposed || _watch is null) return;
-                var outsideClick = _bridge.PointerPressed() == true;
-                WatchOutside(); // The host disarms each registration after one dismissal.
-                if (outsideClick) DelayFold(true);
-            }, DispatcherPriority.Input), static _ => { });
+                // A fast click can already be up by the time a long response finishes
+                // laying out. Windows may expose the down state only after its hook returns.
+                var pressedAtDismissal = _bridge.PointerPressed() == true;
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (version != _watchGeneration || _disposed || _watch is null) return;
+                    var outsideClick = pressedAtDismissal || _bridge.PointerPressed() == true;
+                    WatchOutside(); // The host disarms each registration after one dismissal.
+                    if (outsideClick) DelayFold(true);
+                }, DispatcherPriority.Input);
+            }, static _ => { });
             _watch.Update(bounds, _bubble?.MenuBounds is { } menu ? [menu] : null);
         }
         catch (Exception error) when (error is not OutOfMemoryException)

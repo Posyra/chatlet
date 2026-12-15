@@ -67,8 +67,14 @@ internal static class OutsideChecks
         floating.Present(ViewChoice.Bubble, null, null, true);
         await Pump(host);
         watcher.ClickAt(outside);
+        pressed = false;
+        await Pump(host, 7);
+        check(actions.Count == 3 && actions.Last() == Intent.AutoFold,
+            "an outside click released before the UI callback still folds exactly once");
+        pressed = true;
+        watcher.ClickAt(outside);
         floating.Dismiss(false);
         await Pump(host, 7);
-        check(watcher.Active == 0 && actions.Count == 2, "hiding cancels a queued outside click and removes its observer");
+        check(watcher.Active == 0 && actions.Count == 3, "hiding cancels a queued outside click and removes its observer");
     }
 }
