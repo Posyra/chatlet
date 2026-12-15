@@ -56,14 +56,14 @@ internal sealed class ShowcaseView
     [
         new("bubble", Of("轻声追问", "In conversation"), Of("在气泡里读回复、切换助手并接着问。输入框与完整聊天共用同一份草稿。",
             "Read a reply, choose an assistant and follow up. The full chat shares this draft.")),
-        new("capsule", Of("收成胶囊", "Fold to a capsule"), Of("点减号收起。拖动胶囊移位，点一下继续。生成期间仍可看见状态。",
-            "Fold with the minus button. Drag to move, click to return. Keep an eye on a reply in progress.")),
-        new("full", Of("完整聊天", "Full chat"), Of("从标题栏在两种视图间切换。要查看历史、工具详情或上下文洞察，请打开完整聊天。",
-            "Switch at the title bar. Open the full chat for history, tool details or Context Insight.")),
+        new("capsule", Of("收成胶囊", "Fold to a capsule"), Of("点气泡外部，窗口缩成胶囊。拖动移位，点一下回到对话。生成期间仍可看见状态。",
+            "Click outside to fold. Drag the capsule, then click it to return. Keep an eye on a reply in progress.")),
+        new("full", Of("完整聊天", "Full chat"), Of("点两端标题栏的双箭头缩放，保留正在编辑的草稿。思考、工具调用和用量也能在气泡内展开。",
+            "Zoom from either title bar with your draft intact. Inspect reasoning, tools and usage inside the bubble.")),
         new("home", Of("场景与外观", "Scenes and style"), Of("从侧栏打开浮语。为不同的聊天入口分别选择气泡、胶囊或完整窗口。",
             "Open Chatlet in the sidebar. Pick a bubble, capsule or full window for each way you start a chat.")),
-        new("selection", Of("划词提问", "Ask about text"), Of("从划词工具栏发起对话，阅读解释，再用快捷短语准备追问。",
-            "Start from the selection toolbar, read the explanation and use a shortcut to draft a follow-up.")),
+        new("selection", Of("划词提问", "Ask about text"), Of("从划词工具栏提问。点闪电后可挑选指令，点旁边的箭头直接发送，或先编辑再提问。",
+            "Select text, then open quick actions. Click an action to edit it or its arrow to send it immediately.")),
         new("vision", Of("接住截图", "Continue with an image"), Of("使用 Everywhere 截图或帧贴的带图提问。核对附件，随时切回完整窗口。",
             "Use Everywhere’s capture or ask from Framelet. Check the attachment and switch back at any time."))
     ];
