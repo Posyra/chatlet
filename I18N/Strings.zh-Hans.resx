@@ -101,8 +101,8 @@
   <data name="Chatlet_OnEscape" xml:space="preserve"><value>按 Esc 时</value></data>
   <data name="Chatlet_OnDoubleTap" xml:space="preserve"><value>双击气泡标题</value></data>
   <data name="Chatlet_HasTitleButton" xml:space="preserve"><value>在完整聊天标题栏显示入口</value></data>
-  <data name="Chatlet_ShouldRevealRequests" xml:space="preserve"><value>需要确认时打开完整聊天</value></data>
-  <data name="Chatlet_ShouldRevealRequests_Help" xml:space="preserve"><value>只在浮语已展开时生效。所有确认和授权均由 Everywhere 处理。</value></data>
+  <data name="Chatlet_UseInlineRequests" xml:space="preserve"><value>在气泡内回答问题和确认工具调用</value></data>
+  <data name="Chatlet_UseInlineRequests_Help" xml:space="preserve"><value>使用 Everywhere 原生卡片。收起时只提示待处理，展开后由你决定。关闭后改用完整聊天。</value></data>
   <data name="Chatlet_Group_Capsule" xml:space="preserve"><value>收起的胶囊</value></data>
   <data name="Chatlet_CapsuleStyle" xml:space="preserve"><value>胶囊内容</value></data>
   <data name="Chatlet_CapsuleStyle_Help" xml:space="preserve"><value>普通会话默认显示标题，临时对话始终隐藏标题。</value></data>

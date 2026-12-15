@@ -238,9 +238,9 @@ public sealed partial class ChatletSettings : ObservableObject
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Window)]
     public bool HasTitleButton { get; set => SetProperty(ref field, value); } = true;
 
-    [DynamicLocaleKey(LocaleKey.Chatlet_ShouldRevealRequests, LocaleKey.Chatlet_ShouldRevealRequests_Help)]
+    [DynamicLocaleKey(LocaleKey.Chatlet_UseInlineRequests, LocaleKey.Chatlet_UseInlineRequests_Help)]
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Window)]
-    public bool ShouldRevealRequests { get; set => SetProperty(ref field, value); } = true;
+    public bool UseInlineRequests { get; set => SetProperty(ref field, value); } = true;
 
     [DynamicLocaleKey(LocaleKey.Chatlet_CapsuleStyle, LocaleKey.Chatlet_CapsuleStyle_Help)]
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Capsule)]

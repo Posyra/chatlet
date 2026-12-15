@@ -157,6 +157,7 @@ internal sealed partial class ChatSession : IDisposable
         if (name is nameof(_s.SavedPosition) or nameof(_s.ManualView)) return;
         OnUi(() =>
         {
+            if (name == nameof(_s.UseInlineRequests)) ChatChanged();
             if (name == nameof(_s.ShouldRememberPosition) && !_s.ShouldRememberPosition) _s.SavedPosition = string.Empty;
             if (name is nameof(_s.ToggleKey) or nameof(_s.FoldKey) or nameof(_s.GlobalKey)) Keys.Schedule();
             if (name is nameof(_s.HasTitleButton) or nameof(_s.ToggleKey)) { Unmount(); Mount(); }
@@ -197,7 +198,7 @@ internal sealed partial class ChatSession : IDisposable
     {
         if (_disposed || _shell?.IsOpen != true) return;
         if (Bridge.Current.Input.Edit is not null || Bridge.Current.Data.Metadata.IsArchived ||
-            Bridge.HasRequest && _s.ShouldRevealRequests && _shell.Mode == ViewChoice.Bubble && !_shell.IsComposing)
+            Bridge.HasRequest && Bridge.InlineRequest is null && _shell.Mode == ViewChoice.Bubble && !_shell.IsComposing)
         {
             Native(false);
             return;

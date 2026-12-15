@@ -9,6 +9,7 @@ using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Messaging;
 using DynamicData;
 using Everywhere.Chat;
+using Everywhere.Chat.Plugins;
 using Everywhere.Configuration;
 using Everywhere.Harness;
 using Everywhere.I18N;
@@ -231,15 +232,65 @@ internal sealed class RoutingChecks : IDisposable
             var request = framelet.UserInterfaceBroker.HandleConsentRequestAsync(new DirectLocaleKey("Fixture approval"), null,
                 Everywhere.Chat.Plugins.RequestConsentRememberMasks.AllowOnce, null, cancellationToken: cancel.Token);
             await Pump(host,14);
-            check(chat.IsVisible && !shell.IsVisible && !request.IsCompleted, "consent requests reveal the native prompt and stay undecided");
+            check(!chat.IsVisible && shell.IsVisible && !request.IsCompleted && shell.GetVisualDescendants().OfType<ConsentDecisionCard>().Any(c => c.IsEffectivelyVisible),
+                "the bubble shows the host consent card without granting a request");
+            KeyPress(shell, Key.Escape);
+            await Pump(host, 24);
+            check(!request.IsCompleted && !chat.IsVisible && Find<Control>(shell, "Capsule") is not null,
+                "folding pending consent neither accepts nor rejects it");
+            Click(shell, Find<Control>(shell, "CapsuleGrip")!);
+            await Pump(host, 24);
+            check(!request.IsCompleted && shell.GetVisualDescendants().OfType<ConsentDecisionCard>().Any(c => c.IsEffectivelyVisible),
+                "reopening restores the same undecided prompt");
             cancel.Cancel();
             try { await request; } catch (OperationCanceledException) { }
         }
         await Pump(host);
+        await QuestionsAsync(host, shell, chat, framelet, output, check);
         check(!host.ModManager.IsRestartRequired, "the live session has no pending restart");
-        KeyPress(chat, Key.B, primary | KeyModifiers.Shift);
-        await Pump(host, 24);
         check(shell.IsVisible, "deactivation test starts with a visible live bubble");
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static async Task QuestionsAsync(IModTestContext host, Window shell, ChatWindow chat, RootChatContext root, string output, Action<bool,string> check)
+    {
+        using var cancel = new CancellationTokenSource();
+        var original = root.Input.Draft.Text;
+        var question = root.UserInterfaceBroker.HandleAskQuestionAsync([new ChatPluginQuestion
+        {
+            Id = "walk", Question = "Which walk should I plan?", Options = [new() { Content = "Sea wall", Description = "The shortest path to the lighthouse" },
+                new() { Content = "Dunes", Description = "A little longer, with views of the bay" }]
+        }], cancel.Token);
+        await Pump(host, 28);
+        AskQuestionCard Card() => shell.GetVisualDescendants().OfType<AskQuestionCard>().Single(c => c.IsEffectivelyVisible);
+        var card = Card();
+        check(card.WrappedQuestions is [{ OptionWrappers.Count: 2 }] && !chat.IsVisible && !question.IsCompleted &&
+            Find<ChatTextEditor>(shell,"Editor")?.IsEffectivelyVisible == false, "native option cards replace the editor in place");
+        card.CurrentQuestion!.OptionWrappers[1].IsSelected = true;
+        card.CurrentQuestion.FreeformText = "Before sunset";
+        await Pump(host, 6);
+        Save((Control)shell.Content!, output, "inline-question");
+        KeyPress(shell, Key.Escape);
+        await Pump(host, 24);
+        Click(shell, Find<Control>(shell,"CapsuleGrip")!);
+        await Pump(host, 25);
+        card = Card();
+        check(card.CurrentQuestion is { FreeformText: "Before sunset", OptionWrappers: [_, { IsSelected: true }] } && !question.IsCompleted,
+            "unsubmitted option and free text survive a capsule round trip");
+        Click(shell, Find<Button>(shell, "Full")!);
+        await Wait(host, () => chat.IsVisible && !shell.IsVisible, "expand to the native question");
+        var originalCard = chat.GetVisualDescendants().OfType<AskQuestionCard>().Single(c => c.IsEffectivelyVisible);
+        check(!question.IsCompleted && originalCard.CurrentQuestion is { FreeformText: "Before sunset", OptionWrappers: [_, { IsSelected: true }] },
+            "zooming to the full host carries the unsubmitted choices into its own card");
+        Click(chat, Entry(chat)!);
+        await Pump(host, 26);
+        card = Card();
+        var submit = card.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && b.Command == card.NextPageCommand);
+        Click(shell, submit);
+        var answers = await question.WaitAsync(TimeSpan.FromSeconds(4));
+        await Pump(host, 22);
+        check(answers is [{ FreeText: "Before sunset", Selected: ["Dunes"] }] && root.Input.Draft.Text == original &&
+            Find<ChatTextEditor>(shell,"Editor")?.IsEffectivelyVisible == true, "only the explicit host submit resolves the answer and restores the draft");
     }
 
     public void Dispose()

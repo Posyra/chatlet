@@ -5,6 +5,8 @@ using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Messaging;
 using Everywhere.Chat;
+using Everywhere.Chat.Plugins;
+using Posyra.Chatlet.Views;
 using Everywhere.Messages;
 using Everywhere.ViewModels;
 using Everywhere.Views;
@@ -32,9 +34,13 @@ internal sealed class ChatBridge(ChatWindow host, ChatletSettings settings, Func
     public RootChatContext Current => Manager.Current;
     public bool HasFramelet => isAvailable(FrameletId);
     public bool HasInsights => isAvailable(InsightsId);
+    public QuestionBookmarks Questions { get; } = new();
+    public ChatPluginUserInterfaceItem? InlineRequest => settings.UseInlineRequests &&
+        Current.UserInterfaceBroker.ChatPluginUserInterfaceItems.FirstOrDefault() is ChatPluginUserInterfaceItem item &&
+        item is ChatPluginUserInterfaceAskQuestionItem or ChatPluginUserInterfaceConsentRequestItem ? item : null;
     public bool HasRequest => Current.UserInterfaceBroker.ChatPluginUserInterfaceItems.Count > 0;
     public bool NeedsFull => Model.EditingMessageNode is not null || Current.Input.Edit is not null || Model.TextSearch.IsOpen ||
-        Current.Data.Metadata.IsArchived || Model.IsPickingFiles || Current.Data.IsDisposed || HasRequest;
+        Current.Data.Metadata.IsArchived || Model.IsPickingFiles || Current.Data.IsDisposed || HasRequest && InlineRequest is null;
     public string Topic => settings.ShowTopic && !string.IsNullOrWhiteSpace(Current.Data.Metadata.Topic) ? Current.Data.Metadata.Topic :
         Current.Data.Metadata.IsTemporary ? Of("临时对话", "Temporary chat") : Title;
     public string Status => HasRequest ? Of("等你确认", "Needs you") : Current.IsBusy ? Of("正在回复", "Responding") :
@@ -64,6 +70,7 @@ internal sealed class ChatBridge(ChatWindow host, ChatletSettings settings, Func
 
     public void Submit(bool alternate = false)
     {
+        if (InlineRequest is not null) return;
         if (NeedsFull || Manager.CaptureNavigationSnapshot().WasSwitching) { Run(Intent.Full); return; }
         // An installed local handler must take precedence over either send gesture.
         var native = host.FindControl<ChatInputArea>("ChatInputArea");

@@ -101,8 +101,8 @@
   <data name="Chatlet_OnEscape" xml:space="preserve"><value>Escape action</value></data>
   <data name="Chatlet_OnDoubleTap" xml:space="preserve"><value>Double-click the header</value></data>
   <data name="Chatlet_HasTitleButton" xml:space="preserve"><value>Show the full chat title-bar button</value></data>
-  <data name="Chatlet_ShouldRevealRequests" xml:space="preserve"><value>Reveal requests in full chat</value></data>
-  <data name="Chatlet_ShouldRevealRequests_Help" xml:space="preserve"><value>Only while the bubble is open. Everywhere handles all questions and approvals.</value></data>
+  <data name="Chatlet_UseInlineRequests" xml:space="preserve"><value>Answer questions and review tools in the bubble</value></data>
+  <data name="Chatlet_UseInlineRequests_Help" xml:space="preserve"><value>Use Everywhere’s own cards. A folded chat only shows an indicator and waits for your decision. Turn off to review in full chat.</value></data>
   <data name="Chatlet_Group_Capsule" xml:space="preserve"><value>Folded capsule</value></data>
   <data name="Chatlet_CapsuleStyle" xml:space="preserve"><value>Capsule content</value></data>
   <data name="Chatlet_CapsuleStyle_Help" xml:space="preserve"><value>Saved chats show their title by default. Temporary titles stay private.</value></data>

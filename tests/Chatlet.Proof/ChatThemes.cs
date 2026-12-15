@@ -10,7 +10,7 @@ internal static class ChatThemes
     public static void Install(Application app)
     {
         var baseUri = new Uri("avares://Everywhere.Core/App.axaml");
-        foreach (var item in new[] { "Chat/ActivityMarker", "Chat/ChatActionBubble", "Chat/ChatActivityPreviewPresenter", "Chat/ChatAttachmentItemsControl",
+        foreach (var item in new[] { "Chat/AskQuestionCard", "Chat/ConsentDecisionCard", "Chat/ActivityMarker", "Chat/ChatActionBubble", "Chat/ChatActivityPreviewPresenter", "Chat/ChatAttachmentItemsControl",
             "Chat/ChatAssistantPromptSelector", "Chat/ChatCustomAssistantSelector", "Chat/ToolApprovalSelector", "Chat/SoftwareUpdateButton", "Chat/ChatInputArea",
             "Chat/ChatMessageControl", "Chat/ChatMessageItemsControl", "Chat/ChatPluginDisplayBlockPresenter", "Chat/ChatPluginUserInterfaceHost", "Chat/ChatPresentationRowPresenter",
             "Chat/ChatSubagentView", "Chat/ChatTextEditor", "Controls/ConditionalContentControl", "Controls/KeyboardShortcutLabel", "Controls/GlowBorder", "Controls/Evy", "Controls/IconPresenter" })
