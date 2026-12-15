@@ -134,6 +134,7 @@ internal static class CompanionChecks
             "a direct Framelet image question never offers plain text regeneration");
         var meter = Find<Button>(shell, "Meter");
         var enhanced = meter is { IsEffectivelyVisible: true, Content: Control { Name: "ContextInsightBubbleMeter" } };
+        check(enhanced, "the installed Context Insight release publishes the versioned meter contract");
         if (enhanced)
         {
             check(meter!.TranslatePoint(default, shell) is { } p && p.X > shell.Bounds.Width * .48 && p.Y > shell.Bounds.Height * .5,
@@ -147,12 +148,17 @@ internal static class CompanionChecks
             editorDraft("Inspect without losing this draft");
             await Pump(host, 10);
             Save((Control)shell.Content!, output, "linked-bubble");
+            await PinAsync(host, shell, Find<Button>(shell, "PinReply")!, output, "answer-pin", text => text == OfflineModel.Answer, check);
             Click(shell, meter!);
             await Pump(host, 24);
             check(!chat.IsVisible && shell.IsVisible && Find<Control>(shell, "Insights")?.IsEffectivelyVisible == true &&
                 shell.GetVisualDescendants().OfType<Control>().Any(c => c.Name == "ContextInsightBubbleDetails" && c.IsEffectivelyVisible),
                 "the ring opens the real multi-tab Context Insight surface without revealing full chat");
             Save((Control)shell.Content!, output, "linked-insights");
+            var usagePin = shell.GetVisualDescendants().OfType<Button>().Single(b =>
+                Avalonia.Automation.AutomationProperties.GetAutomationId(b) == "ContextInsight.PinUsage" && b.IsEffectivelyVisible);
+            await PinAsync(host, shell, usagePin, output, "usage-pin", text => text.Contains("tokens") && !text.Contains("Inspect without") &&
+                !text.Contains(OfflineModel.Answer), check);
             KeyPress(shell, Key.Escape);
             await Pump(host, 22);
             check(Find<ChatTextEditor>(shell, "Editor") is { Text: "Inspect without losing this draft", IsEffectivelyVisible: true },
@@ -207,6 +213,29 @@ internal static class CompanionChecks
         await Pump(host);
         KeyPress(shell, Key.B, primary | KeyModifiers.Shift);
         await Pump(host,20);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static async Task PinAsync(IModTestContext host, Window shell, Button button, string output, string name,
+        Func<string, bool> verify, Action<bool, string> check)
+    {
+        Window? pin = null;
+        using var listen = Window.WindowOpenedEvent.AddClassHandler<Window>((w, _) =>
+        {
+            if (w.GetType().Name == "PinWindow") pin = w;
+        }, RoutingStrategies.Direct, true);
+        check(button is { IsEffectivelyVisible: true }, name + " is available in the linked UI");
+        if (button is null || !button.IsEffectivelyVisible) return;
+        Click(shell, button);
+        await Wait(host, () => pin?.IsVisible == true, name + " opens a real Framelet pin");
+        await Pump(host, 21);
+        var original = pin!.GetType().GetProperty("Original")!.GetValue(pin)!;
+        var content = original.GetType().GetProperty("Text")!.GetValue(original) as string;
+        check(content is not null && verify(content) && shell.IsVisible, name + " contains just the selected data and leaves the bubble in place");
+        Save((Control)pin.Content!, output, name);
+        pin.Close();
+        pin = null;
+        await Pump(host);
     }
 
     // This test-only adapter calls the installed Framelet assembly to build and send the fixture.

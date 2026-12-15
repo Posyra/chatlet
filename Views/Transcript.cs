@@ -8,6 +8,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using CommunityToolkit.Mvvm.Messaging;
 using Everywhere.Chat;
 using Everywhere.Views;
 using Posyra.Chatlet.Core;
@@ -260,7 +261,7 @@ internal sealed class TurnView : StackPanel, IDisposable
     private readonly StackPanel _figures = Col(6);
     private readonly StackPanel _actions;
     private readonly ReplyChoices _choices;
-    private readonly Button _details, _copy, _quote;
+    private readonly Button _details, _copy, _quote, _pin;
     private readonly Signal _signal;
     private readonly TextBlock _state;
     private readonly List<BufferedMarkdownRenderer> _renderers = [];
@@ -289,7 +290,8 @@ internal sealed class TurnView : StackPanel, IDisposable
         _state.TextTrimming = TextTrimming.CharacterEllipsis;
         _signal = new Signal(kit);
         _choices = new ReplyChoices(bridge, kit);
-        _actions = Row(3, _choices, _copy, _quote, _details);
+        _pin = kit.Button(Glyph.Pin, null, Of("用帧贴固定回答正文", "Pin the answer with Framelet"), PinReply, height: 26, iconSize: 15).Named("PinReply");
+        _actions = Row(3, _choices, _copy, _quote, _pin, _details);
         var status = Columns("Auto,*", 4, _signal, _state);
         Children.AddRange([_question, _replies, _figures, status, _actions]);
         _status = status;
@@ -377,9 +379,25 @@ internal sealed class TurnView : StackPanel, IDisposable
         UpdateActions(turn, next);
     }
 
+    private void PinReply()
+    {
+        if (!_pin.IsEffectivelyVisible || _content is not { } content || _bridge.Current.IsBusy || !_bridge.FrameAction("can-pin-reply")) return;
+        var received = false;
+        try
+        {
+            WeakReferenceMessenger.Default.Send(Tuple.Create(_bridge.Current.Data.Metadata.Id, content.Id,
+                new Action(() => received = true)), "posyra.framelet/pin-reply/v1");
+        }
+        catch (Exception error) when (error is not OutOfMemoryException) { /* Independent hot unload. */ }
+        if (!received) _pin.IsVisible = false;
+    }
+
     private void UpdateActions(ChatTurn turn, TurnContent next)
     {
         _choices.Update(turn, next);
+        _pin.IsVisible = _copy.IsVisible && !_bridge.Current.IsBusy && !next.IsBusy && !next.IsCanceled &&
+            _bridge.FrameAction("can-pin-reply") && _bridge.Current.Presentation.Rows.OfType<AssistantTextOutputPresentationRow>()
+                .Any(row => row.IsFinal && _bridge.Current.Presentation.GetUserTurnNode(row) == turn.UserNode);
         _actions.IsVisible = _copy.IsVisible || _details.IsVisible || _choices.IsVisible;
     }
 
