@@ -85,6 +85,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
         if (!opening && Mode == ViewChoice.Bubble && mode != Mode && !_hiding) _bubble?.SaveCursor();
         _hiding = false;
         Mode = mode;
+        if (entered || wasHiding) _activeForBubble = !opening && activate && Mode == ViewChoice.Bubble && IsActive;
         if (mode == ViewChoice.Capsule) StopWatching();
         _shownChat = _bridge.Current.Data.Metadata.Id;
         if (!_kit.Matches(_s)) ResetStyle();

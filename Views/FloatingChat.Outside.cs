@@ -14,7 +14,7 @@ internal sealed partial class FloatingChat
     private readonly HashSet<Popup> _popups = [];
     private long _lastPopupClosed;
     private int _watchGeneration;
-    private bool _watchUnavailable;
+    private bool _watchUnavailable, _activeForBubble;
 
     private bool Interacting => IsComposing || _bridge.IsPicking || _bridge.Model.IsPickingFiles || _gesture is not null ||
         _bubble?.HasPopup == true || _popups.Count != 0 || _lastPopupClosed != 0 && Environment.TickCount64 - _lastPopupClosed < 135;
@@ -82,6 +82,10 @@ internal sealed partial class FloatingChat
 
     private void Blur(object? sender, EventArgs e)
     {
+        // An old deactivation may arrive after a picker has already restored a passive
+        // bubble in the same native Window. It does not belong to the new presentation.
+        if (!_activeForBubble) return;
+        _activeForBubble = false;
         // Deactivation is also the fallback on desktops that do not expose global input.
         var clicked = _s.FoldOnOutsideClick && (_bridge.PointerPressed() ?? true);
         if (clicked || _s.OnBlur != BlurChoice.Keep) DelayFold(clicked);

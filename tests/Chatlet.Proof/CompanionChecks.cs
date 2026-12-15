@@ -162,8 +162,9 @@ internal static class CompanionChecks
             check(!shell.IsVisible && !chat.IsVisible && hidden is not null, "Framelet temporarily excludes both chat views from the captured pixels");
             hidden?.Dispose(); hidden = null;
             await Pump(host, 24);
+            if (shell.IsVisible) Save((Control)shell.Content!, output, "capture-restored");
             check(shell.IsVisible && !chat.IsVisible && Find<ChatTextEditor>(shell,"Editor")?.Text == "Inspect without losing this draft",
-                "capture cancellation restores the same draft without flashing the main window");
+                $"capture cancellation restores the same draft without flashing the main window (chat={chat.IsVisible}, shell={shell.IsVisible}, capsule={Find<Control>(shell, "Capsule") is not null}, draft={model.ChatInputAreaText?.Length}, input={Find<ChatTextEditor>(shell, "Editor")?.Text?.Length})");
             KeyPress(shell, Key.I, primary | KeyModifiers.Shift);
             await Pump(host, 24);
             Click(shell, Find<Button>(shell, "Insights.Full")!);

@@ -189,6 +189,7 @@ internal sealed partial class FloatingChat
 
     private void ActivatedWindow(object? sender, EventArgs e)
     {
+        _activeForBubble = IsOpen && Mode == ViewChoice.Bubble;
         _blur?.Dispose(); _blur = null;
         _lastInput = Environment.TickCount64;
     }
