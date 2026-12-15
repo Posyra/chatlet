@@ -1,0 +1,48 @@
+# Framelet
+
+**From a small detail to a question.** An Everywhere mod by [Posyra](https://github.com/Posyra). Try drawing an arrow to the tram in the example above, then ask how to crop a portrait poster that keeps the coast in view.
+
+## Capture, adjust and pin
+
+- **F1** freezes the full display under your pointer. Drag a region. Press **C** to sample a color, **F4** to put away the tools or **F5** to show a thirds grid. Press **Enter** to copy or **Esc** to go back one step.
+- **V** selects a mark. Drag its body to move, pull a handle to resize or drag either end of an arrow to redirect it. **X** reverses an arrow. Double-click text to edit. Use **Delete** to remove, **Ctrl/⌘+D** to duplicate and **Ctrl/⌘+Z** to undo. Hold **Alt** to move the crop through a mark.
+- **F3** pins the current clipboard image, text or color. Inside the editor it pins the selection. Use the wheel to zoom, right-click for more options or press **M** for a thumbnail. Recover hidden and click-through references in Pins.
+
+## Ask Everywhere
+
+Press **F2** to make a selection or use an existing one. A new image opens with an empty Custom question. Choose a recipe or type your own. Click the assistant name to search for a different image-capable assistant for this send. Enlarge the preview to inspect it. Finish IME composition before pressing **Ctrl/⌘+Enter**. Direct send passes the marked image and question without chat history. Drafts use the assistant in the destination chat and wait for your review.
+
+## Continue in Chatlet
+
+With Chatlet 1.1 or later, **Show questions and drafts in** follows Chatlet’s scene rules or opens a bubble, capsule or full chat. Capture hides Chatlet by default. The bubble also offers annotation, scroll capture and clipboard editing. With text and companion pins enabled, click the pin to keep an answer or a usage snapshot from Context Insight 1.3 or later on your desktop without changing the clipboard.
+
+## Clipboard history
+
+- While typing, press **Ctrl+Shift+V** or **⌘⇧V** on Mac. Search, use the arrow keys and press **Enter** to paste into the original field. If the target cannot be confirmed or the OS prevents automatic paste, the selected item stays on the clipboard for manual paste.
+- Press **Shift+F3** to choose a past item to pin. Use **F4** to preview and **Ctrl/⌘+S** to favorite. Favorites expire with the original entry. In the picker, **Shift+Enter** switches between paste and pin for one action. **Ctrl+C** or **⌘C** copies only.
+- A small seven-row popup opens by default and closes when you click outside it. Press **Ctrl/⌘+E** to expand. Adjust default layout, width, row count, density and dismissal in Settings.
+- Recording keeps up to 50 items, 48 MiB or four hours in memory by default. Pause, delete, clear or disable history at any time. Sensitive-content filtering is imperfect. Pause recording before handling private information.
+
+## Scroll a page
+
+Choose Scroll or press **J** in the editor. Select the region and scroll in one direction, keeping some overlap. Click the thumbnail to resize it. A magnified view shows the newest part of a tall page. Drag the dimensions or status line to move the toolbar and double-click to reset. Sampling pauses during a drag and resumes on release. Each fixed side panel appears once, with its background extended to fill the gap.
+
+If you scroll too far, roll back slightly to restore overlap. Pause to step through captures. Use the adjustment control to refine difficult seams, or undo the join. If continuous capture stops working, pick an equally sized frame manually. **F1** finishes and reopens the image with editable annotations.
+
+In the long-page editor, **W** fits the width. Use the wheel, right-hand slider or **Page Up / Page Down** to read. **Home / End** jump to the ends and **0** restores the full page. Framelet imposes no fixed sample count, edge length or total pixel limit. Large captures use private temporary files that are released after use. Free storage, memory and file formats affect practical size.
+
+Save with **Ctrl/⌘+S**. If the page exceeds JPEG or WebP dimensions, quick save uses full-size PNG. Framelet can reopen its exported PNG even if the clipboard, history or another viewer cannot hold it. You can stop assembly or rendering and keep your work.
+
+## Corners, margins and shadows
+
+New captures have 32 px corners, automatic transparent margins and a soft shadow. Preview with **G**. Choose Auto to fit the image or drag the slider for a fixed width. Enabling the shadow turns on margins. Set the margin to zero to remove both. Choose Original for just the marked crop or select Use as default to keep your settings.
+
+PNG and WebP retain alpha. JPEG uses white. Choose Mint, Sky, Iris or Peach in the workspace and reduce or turn off animation in settings.
+
+## Access and privacy
+
+Check Shortcuts in the workspace. Rebind conflicts or leave a shortcut blank to disable it. Macs may need Fn and Screen Recording permission for Everywhere. Automatic paste can also require Accessibility permission. Wayland capture and shortcuts depend on the desktop portal and can require manual paste.
+
+Recent captures stay in memory by default. Optional disk history saves the finished PNG locally. Use a solid cover for confidential content before sharing. Blur and mosaic only soften detail.
+
+This independent community mod has no telemetry. It registers global shortcuts, reads screen pixels and pointer position during captures, and checks the foreground target before simulating paste. Clipboard history starts enabled and can be paused or disabled. Image import and export use the files you choose. Large images can use temporary storage. Clicking a reply pin reads the selected final answer from the active conversation. Sending a question lets Everywhere share the image and question with the selected model provider.

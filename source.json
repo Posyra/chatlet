@@ -1,0 +1,30 @@
+{
+  "format": 2,
+  "id": "posyra.mods",
+  "layout": "directory",
+  "inlineVersionLimit": 1,
+  "title": {
+    "en": "Posyra Mods",
+    "zh-Hans": "Posyra 模组源"
+  },
+  "description": {
+    "en": "Chatlet, Context Insight and Framelet. Signed by Posyra, with packages from each project’s GitHub Releases.",
+    "zh-Hans": "浮语、上下文洞察和帧贴的作者签名源。安装包来自各项目的 GitHub Releases。"
+  },
+  "metadata": {
+    "categories": {
+      "tools": {
+        "title": {
+          "en": "Tools & Plugins",
+          "zh-Hans": "工具与插件"
+        }
+      },
+      "utilities": {
+        "title": {
+          "en": "Utilities",
+          "zh-Hans": "实用工具"
+        }
+      }
+    }
+  }
+}

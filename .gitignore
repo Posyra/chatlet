@@ -1,0 +1,8 @@
+*.pem
+*.p8
+*.key
+*.pfx
+*.zip
+*.sha256
+__pycache__/
+.DS_Store

@@ -1,0 +1,238 @@
+{
+  "format": 2,
+  "id": "posyra.mods",
+  "title": {
+    "en": "Posyra Mods",
+    "zh-Hans": "Posyra 模组源"
+  },
+  "description": {
+    "en": "Chatlet, Context Insight and Framelet. Signed by Posyra, with packages from each project’s GitHub Releases.",
+    "zh-Hans": "浮语、上下文洞察和帧贴的作者签名源。安装包来自各项目的 GitHub Releases。"
+  },
+  "generatedAt": 1797364521,
+  "publicKey": "ecdsa-p256:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE5xxGTpC2m1RgihJTDHDVbW4cnzG3FdqQDPjsBVh7eb6TFlMPMlUsBaLc/39VorrU2aK1PTfBsyvZOfS4+7UYGw==",
+  "signature": "ecdsa-p256:02VQIN3CzuC7377M6V1Z1TM9m7PGmrH2rqD1khsEXmsRqw4Dat77UO75W4LwxI5LNnhA/DuugztLiDu6Ab2nsw==",
+  "mirrors": [],
+  "metadata": {
+    "categories": {
+      "tools": {
+        "title": {
+          "en": "Tools & Plugins",
+          "zh-Hans": "工具与插件"
+        }
+      },
+      "utilities": {
+        "title": {
+          "en": "Utilities",
+          "zh-Hans": "实用工具"
+        }
+      }
+    },
+    "labels": {},
+    "sortKeys": {}
+  },
+  "mods": [
+    {
+      "id": "posyra.chatlet",
+      "name": {
+        "en": "Chatlet",
+        "zh-hans": "浮语"
+      },
+      "description": {
+        "en": "Read and reply beside a selection or screenshot. Click away to fold, zoom to full chat, inspect tools and switch models without losing your draft.",
+        "zh-hans": "划词或截图后，在原处阅读、追问。点到外面收成胶囊，点双箭头缩放到完整聊天。可在气泡内查看思考与工具、切换模型和添加文件。"
+      },
+      "author": "Posyra",
+      "icon": "icons/posyra.chatlet.svg",
+      "homepage": "https://github.com/Posyra/chatlet#readme",
+      "repository": {
+        "url": "https://github.com/Posyra/chatlet"
+      },
+      "license": {
+        "spdx": "Apache-2.0",
+        "isAcceptanceRequired": false
+      },
+      "metadata": {
+        "category": "utilities",
+        "labels": [],
+        "keywords": [],
+        "sortValues": {}
+      },
+      "isDefaultEnabled": false,
+      "channels": {
+        "stable": "1.1.0"
+      },
+      "totalVersionCount": 1,
+      "versions": [
+        {
+          "version": "1.1.0",
+          "publishedAt": 1797364449,
+          "readme": {
+            "en": "details/posyra.chatlet/1.1.0/README.md",
+            "zh-hans": "details/posyra.chatlet/1.1.0/README.zh-Hans.md"
+          },
+          "licenseUrl": "details/posyra.chatlet/1.1.0/LICENSE",
+          "thirdPartyLicenseUrls": [],
+          "entry": {
+            "$type": "universal",
+            "assembly": "Chatlet.dll",
+            "type": "Posyra.Chatlet.ChatletMod",
+            "framework": "net11.0",
+            "modApiVersion": "[1.0.0,2.0.0-0)",
+            "hostVersion": "[1.0.0-canary.20261214.40,2.0.0)",
+            "assemblies": [
+              "Chatlet.dll",
+              "zh-Hans/Chatlet.resources.dll"
+            ],
+            "dependencies": [
+              {
+                "id": "posyra.context-insight",
+                "version": "[1.1.2,2.0.0)",
+                "isOptional": true,
+                "assemblies": []
+              },
+              {
+                "id": "posyra.framelet",
+                "version": "[1.0.0,2.0.0)",
+                "isOptional": true,
+                "assemblies": []
+              }
+            ]
+          },
+          "artifact": {
+            "url": "https://github.com/Posyra/chatlet/releases/download/v1.1.0/posyra.chatlet-1.1.0.zip",
+            "size": 13922529,
+            "sha256": "980ae403256e985f64ac988ecf438f0b344c21967d4acfff4f16734f6991a4f0",
+            "signature": "ecdsa-p256:CkMGfxfCmdvWRDkEE+bsrRtXkyAex3gmQrek/I/v/w8ooP2VeqvqLLeZOrr93jKPfnXCZoqQ36mJvyW+rdvaeA=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "posyra.framelet",
+      "name": {
+        "en": "Framelet",
+        "zh-hans": "帧贴"
+      },
+      "description": {
+        "en": "Capture, annotate and stitch images. Pin references and answers on your desktop, search clipboard history or ask an assistant in Chatlet or full chat.",
+        "zh-hans": "框选、标注、拼接长图，搜索剪贴板，贴出图片和回答。带图提问时，可在浮语气泡或完整聊天里继续。"
+      },
+      "author": "Posyra",
+      "icon": "icons/posyra.framelet.svg",
+      "homepage": "https://github.com/Posyra/framelet#readme",
+      "repository": {
+        "url": "https://github.com/Posyra/framelet"
+      },
+      "license": {
+        "spdx": "Apache-2.0",
+        "isAcceptanceRequired": false
+      },
+      "metadata": {
+        "category": "utilities",
+        "labels": [],
+        "keywords": [],
+        "sortValues": {}
+      },
+      "isDefaultEnabled": false,
+      "channels": {
+        "stable": "1.4.0"
+      },
+      "totalVersionCount": 1,
+      "versions": [
+        {
+          "version": "1.4.0",
+          "publishedAt": 1797363116,
+          "readme": {
+            "en": "details/posyra.framelet/1.4.0/README.md",
+            "zh-hans": "details/posyra.framelet/1.4.0/README.zh-Hans.md"
+          },
+          "licenseUrl": "details/posyra.framelet/1.4.0/LICENSE",
+          "thirdPartyLicenseUrls": [],
+          "entry": {
+            "$type": "universal",
+            "assembly": "Framelet.dll",
+            "type": "Posyra.Framelet.FrameletMod",
+            "framework": "net11.0",
+            "modApiVersion": "[1.0.0,2.0.0-0)",
+            "hostVersion": "[1.0.0-canary.20261214.40,2.0.0)",
+            "assemblies": [
+              "Framelet.dll",
+              "zh-Hans/Framelet.resources.dll"
+            ],
+            "dependencies": []
+          },
+          "artifact": {
+            "url": "https://github.com/Posyra/framelet/releases/download/v1.4.0/posyra.framelet-1.4.0.zip",
+            "size": 14418671,
+            "sha256": "2ec3fa19947df4b2603e5979a488fa3c7c41bd15a58dab931cad2a25c64bf964",
+            "signature": "ecdsa-p256:m7CuE1NfXrn/BSABDDcXbXwRut+IfDIt5p4C6aSYFMK4UDNafAUr1OnrSGj6ss+xGBGA8doyTj2iToEUT42Lng=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "posyra.context-insight",
+      "name": {
+        "en": "Context Insight",
+        "zh-hans": "上下文洞察"
+      },
+      "description": {
+        "en": "Trace a chat’s context usage down to a single turn, explore model trends and check the live meter in Everywhere or Chatlet.",
+        "zh-hans": "从一日用量追溯到单次请求。按助手、模型查看趋势，在聊天侧栏或浮语气泡里展开上下文占用、工具结果与附件明细。"
+      },
+      "author": "Posyra",
+      "icon": "icons/posyra.context-insight.svg",
+      "homepage": "https://github.com/Posyra/context-insight#readme",
+      "repository": {
+        "url": "https://github.com/Posyra/context-insight"
+      },
+      "license": {
+        "spdx": "Apache-2.0",
+        "isAcceptanceRequired": false
+      },
+      "metadata": {
+        "category": "tools",
+        "labels": [],
+        "keywords": [],
+        "sortValues": {}
+      },
+      "isDefaultEnabled": false,
+      "channels": {
+        "stable": "1.3.0"
+      },
+      "totalVersionCount": 1,
+      "versions": [
+        {
+          "version": "1.3.0",
+          "publishedAt": 1797362329,
+          "readme": {
+            "en": "details/posyra.context-insight/1.3.0/README.md",
+            "zh-hans": "details/posyra.context-insight/1.3.0/README.zh-Hans.md"
+          },
+          "licenseUrl": "details/posyra.context-insight/1.3.0/LICENSE",
+          "thirdPartyLicenseUrls": [],
+          "entry": {
+            "$type": "universal",
+            "assembly": "ContextInsight.dll",
+            "type": "Posyra.ContextInsight.ContextInsightMod",
+            "framework": "net11.0",
+            "modApiVersion": "[1.0.0,2.0.0-0)",
+            "hostVersion": "[1.0.0-canary.20261214.40,2.0.0)",
+            "assemblies": [
+              "ContextInsight.dll",
+              "zh-Hans/ContextInsight.resources.dll"
+            ],
+            "dependencies": []
+          },
+          "artifact": {
+            "url": "https://github.com/Posyra/context-insight/releases/download/v1.3.0/posyra.context-insight-1.3.0.zip",
+            "size": 6653044,
+            "sha256": "00644f810095da30d7c2494c17fd50ab4e62d8876336d2adc478ca88ad857161",
+            "signature": "ecdsa-p256:nxal7plSU7VvbgyV3T1ITc+n+PtQ1SyQBnvgSDdV0XgGvv+K63RvxiAbmZAfOG+A90BZmSrYjonVz8AvsQzRzw=="
+          }
+        }
+      ]
+    }
+  ]
+}

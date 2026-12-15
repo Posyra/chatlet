@@ -1,0 +1,32 @@
+# Chatlet
+
+**Ask without losing your place.** An independent community mod by [Posyra](https://github.com/Posyra). Select a sentence and ask from Everywhere’s selection toolbar. Click back in the document and the bubble folds into a capsule while the answer continues.
+
+## One conversation, three sizes
+
+- **Bubble**　Choose **Open bubble** in the sidebar or click the inward arrows in full chat. A new conversation starts on one line. Drag the kitten or header to move, or the bottom corner to resize. The window snaps to edges by default.
+- **Capsule**　Click outside or press `Esc` to fold. Click the capsule to continue, drag to move or right-click for full chat. Pin the bubble open or turn off outside-click folding in Settings.
+- **Full chat**　Click the outward arrows at top right for search, history and edits to earlier messages. Click the inward arrows to return with your draft, strategy and attachments intact.
+
+## Select, then ask
+
+- Use `+` for images, documents, a screenshot or clipboard content. Drop files directly or click the target to pick one or more windows or controls.
+- Open the lightning menu to get help, summarize or identify a selection. With attachments alone, click a name to edit or its arrow to send immediately. Both behaviors are configurable. Custom follow-ups always go into the draft.
+- Choose an assistant and model in the composer. Reasoning options follow the model and are also available under **More**. Expand activity to see provider-visible reasoning, tool calls and progress. Answer questions and approve or decline requests yourself.
+- While a reply streams, queue a message. Expand the queue to withdraw, remove or steer. Check the task list when one is available. Scroll up to pause following and use **Latest** to return.
+
+## Optional companions
+
+With Framelet 1.4 or later, open `F2` questions and drafts in the bubble or pin a final answer on your desktop. With Context Insight 1.3 or later, click the meter at the lower right of the composer to inspect usage, tools and the timeline. Return to your draft in place. With both mods you can also pin a usage snapshot.
+
+## Customize and navigate
+
+The sidebar has independent choices for selections, screenshots, elements and Framelet. Open all settings to change size, docking, accent, type, timing and motion. Manual resizing fixes the height. Enable **Shorten for small conversations** to let it grow with the answer again.
+
+Use `Ctrl+Shift+B` to switch views and `Ctrl+Shift+M` to fold or expand. On Mac use `⌘⇧B` and `⌘⇧M`. In the editor, `Ctrl/⌘+K` opens quick actions. `Shift+F10` opens More. The global shortcut starts unbound.
+
+## Permissions and privacy
+
+Chatlet reads the active conversation, draft and attachments. You initiate file selection, clipboard operations, screenshots and element picks. Everywhere handles model and tool requests under its usual permissions. Chatlet has no telemetry, separate network client or conversation database.
+
+Placement and outside-click folding use pointer coordinates, mouse-button state and the host’s overlay notifications. Chatlet keeps no keystroke or pointer log. Zooming may render a brief in-memory view of the chat window, released at the end of the transition. Position memory stores coordinates. Ordinary capsules can show a title by default. Temporary chats hide titles and previews. Switch to status only or hide Chatlet before screen sharing.
