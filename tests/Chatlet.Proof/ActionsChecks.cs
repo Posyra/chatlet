@@ -145,6 +145,36 @@ internal static class ActionsChecks
             "the More menu and the native chat assistant selector share one selection");
         check(root.Input.Draft.Text == "保留草稿" && offline.Requests == count && !native.IsVisible,
             "using the menus never submitted or replaced the draft or exposed the hidden window");
+        check(!popups.ContainsKey("SendStrategy1"), "the model menu has no immediate shortcut");
+        root.Input.Draft.Text = string.Empty;
+        shell.Refresh();
+        await Pump(host, 8);
+        await Show("Prompts", "SendStrategy2", "menu-one-click");
+        var pick = popups["Strategy2"];
+        var direct = popups["SendStrategy2"];
+        pick.Focus();
+        KeyPress(pick, Key.Right);
+        await Pump(host, 2);
+        check(direct.IsKeyboardFocusWithin, "right arrow focuses an explicit one-click send beside a draft action");
+        KeyPress(direct, Key.Down);
+        await Pump(host, 2);
+        check(popups["Strategy3"].IsKeyboardFocusWithin, "vertical navigation skips direct send buttons");
+        root.Input.Draft.Text = "New text";
+        direct.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await Pump(host, 6);
+        check(offline.Requests == count && root.Input.Draft.Text == "New text" && model.SelectedStrategy is null,
+            "a newly typed draft invalidates pending one-click submission");
+        await Show("Prompts", "Strategy2", "menu-no-quick-send");
+        check(!popups.ContainsKey("SendStrategy2"), "one-click controls disappear when the draft contains text");
+        KeyPress(popups["Strategy2"], Key.Escape);
+        root.Input.Draft.Text = string.Empty;
+        shell.Refresh();
+        await Pump(host, 8);
+        await Show("Prompts", "SendStrategy2", "menu-summarize");
+        popups["SendStrategy2"].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await Wait(host, () => offline.Requests > count && !root.IsBusy, "summary shortcut", 16000);
+        check(offline.Requests == count + 1 && !native.IsVisible && root.Input.Draft.Attachments.Count == 0,
+            "one click sends the selection exactly once through the real host without revealing full chat");
         shell.Dismiss(false);
         model.Settings.Model.CustomAssistants.Remove(first);
         model.Settings.Model.CustomAssistants.Remove(selected);

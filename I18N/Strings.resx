@@ -144,6 +144,8 @@
   <data name="Chatlet_HasScreenPicker" xml:space="preserve"><value>Show the screen picker beside the editor</value></data>
   <data name="Chatlet_HasReasoningPicker" xml:space="preserve"><value>Show supported reasoning levels</value></data>
   <data name="Chatlet_HasStrategies" xml:space="preserve"><value>Show Everywhere actions in the lightning menu</value></data>
+  <data name="Chatlet_HasStrategySendButton" xml:space="preserve"><value>Show a send arrow next to each quick action</value></data>
+  <data name="Chatlet_HasStrategySendButton_Help" xml:space="preserve"><value>When the draft contains only attachments, use the arrow to send once. Clicking the name selects the action for editing unless send on click is enabled.</value></data>
   <data name="Chatlet_SendSelectedStrategy" xml:space="preserve"><value>Send on action click only for attachments without draft text</value></data>
   <data name="Chatlet_HasAssistantPicker" xml:space="preserve"><value>Show assistant picker</value></data>
   <data name="Chatlet_AllowDrop" xml:space="preserve"><value>Drop images, files and text onto the bubble</value></data>

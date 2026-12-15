@@ -144,6 +144,8 @@
   <data name="Chatlet_HasScreenPicker" xml:space="preserve"><value>直接显示屏幕元素选取按钮</value></data>
   <data name="Chatlet_HasReasoningPicker" xml:space="preserve"><value>显示模型支持的思考等级</value></data>
   <data name="Chatlet_HasStrategies" xml:space="preserve"><value>在闪电菜单中显示宿主快捷指令</value></data>
+  <data name="Chatlet_HasStrategySendButton" xml:space="preserve"><value>快捷指令旁显示发送箭头</value></data>
+  <data name="Chatlet_HasStrategySendButton_Help" xml:space="preserve"><value>仅有附件时，点箭头按该指令直接提问。点名称先选择并编辑。开启点选即发送后，不再显示单独的箭头。</value></data>
   <data name="Chatlet_SendSelectedStrategy" xml:space="preserve"><value>只有附件且无草稿文字时，点选快捷指令立即发送</value></data>
   <data name="Chatlet_HasAssistantPicker" xml:space="preserve"><value>显示助手选择器</value></data>
   <data name="Chatlet_AllowDrop" xml:space="preserve"><value>允许拖入图片、文件和文字</value></data>

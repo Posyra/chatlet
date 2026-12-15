@@ -118,7 +118,9 @@ internal sealed class ActionsMenu(Kit kit) : IDisposable
         {
             var targets = Targets();
             if (targets.Length == 0) return;
-            var active = Array.FindIndex(targets, button => button.IsKeyboardFocusWithin);
+            var active = Array.FindIndex(targets, button => button.IsKeyboardFocusWithin ||
+                button.Parent is Grid group && group.Children.Count == 2 && group.Children[1] is Button arrow &&
+                arrow.Classes.Contains("QuickSend") && arrow.IsKeyboardFocusWithin);
             var index = args.Key switch
             {
                 Key.End => targets.Length - 1, Key.Home => 0,
@@ -132,7 +134,7 @@ internal sealed class ActionsMenu(Kit kit) : IDisposable
     }
 
     private Button[] Targets() => _scroll is null ? [] : [.. _scroll.GetVisualDescendants().OfType<Button>()
-        .Where(b => b.Focusable && b.IsEffectivelyEnabled && b.IsEffectivelyVisible && b.Tag is Tone)];
+        .Where(b => b.Focusable && b.IsEffectivelyEnabled && b.IsEffectivelyVisible && b.Tag is Tone && !b.Classes.Contains("QuickSend"))];
     private void FocusAt(int index)
     {
         if (Targets().ElementAtOrDefault(index) is not { } button) return;
@@ -189,9 +191,10 @@ internal sealed class ActionsMenu(Kit kit) : IDisposable
             text.MaxWidth = 85;
             var content = Columns("19,*,Auto", 8, kit.Icon(icon, 16, selected ? kit.Accent : kit.Muted), label,
                 selected ? kit.Icon(Glyph.Check, 15, kit.Accent) : text);
-            Put(content, title, action, id, selected, 31);
+            Content.Children.Add(Build(content, title, action, id, selected, 31));
         }
-        public void Detail(Control icon, string title, string? description, Action action, string id, Swatch shade, bool selected = false)
+        public Button Detail(Control icon, string title, string? description, Action action, string id, Swatch shade,
+            bool selected = false, (string Label, Action Trigger)? send = null)
         {
             var glyph = new Border { Width = 29, Height = 29, CornerRadius = new CornerRadius(10),
                 Background = shade.Tint, VerticalAlignment = VerticalAlignment.Center, Child = icon };
@@ -201,7 +204,23 @@ internal sealed class ActionsMenu(Kit kit) : IDisposable
             var marker = kit.Icon(Glyph.Check, 15, kit.Accent);
             marker.IsVisible = selected;
             var row = Columns("Auto,*,Auto", 9, glyph, Col(1, heading, sub), marker);
-            Put(row, title, action, id, selected, 48);
+            var option = Build(row, title, action, id, selected, 48);
+            if (send is { } quick)
+            {
+                var arrow = kit.Button(Glyph.ArrowUp, null, quick.Label, () => { close(); quick.Trigger(); }, Tone.Accent, 31, 16)
+                    .Named("Menu.Send" + id);
+                arrow.VerticalAlignment = VerticalAlignment.Center;
+                arrow.CornerRadius = new CornerRadius(16);
+                arrow.Margin = new Thickness(0, 0, 5, 0);
+                // The arrow is an explicit secondary action. Up/down move between actions,
+                // right/left select a side, and Tab still traverses both controls.
+                arrow.Classes.Add("QuickSend");
+                option.KeyDown += (_, e) => { if (e.Key == Key.Right && e.KeyModifiers == KeyModifiers.None) e.Handled = arrow.Focus(NavigationMethod.Directional); };
+                arrow.KeyDown += (_, e) => { if (e.Key == Key.Left && e.KeyModifiers == KeyModifiers.None) e.Handled = option.Focus(NavigationMethod.Directional); };
+                Content.Children.Add(Columns("*,Auto", 3, option, arrow));
+            }
+            else Content.Children.Add(option);
+            return option;
         }
         public void Toggles(params (Glyph Icon, string Text, string Id, bool Active, Action Change)[] items)
         {
@@ -222,7 +241,7 @@ internal sealed class ActionsMenu(Kit kit) : IDisposable
             }
             Content.Children.Add(grid.Margin(2, 3));
         }
-        private void Put(Control content, string title, Action action, string id, bool selected, int height)
+        private Button Build(Control content, string title, Action action, string id, bool selected, int height)
         {
             var button = kit.Surface(content, title, () => { close(); action(); }, selected ? Tone.Accent : Tone.Plain).Named("Menu." + id);
             button.MinHeight = height;
@@ -230,7 +249,7 @@ internal sealed class ActionsMenu(Kit kit) : IDisposable
             button.Padding = new Thickness(9, 4);
             button.GotFocus += (_, e) => { if (e.NavigationMethod == NavigationMethod.Directional) button.Background = kit.Hover; };
             button.LostFocus += (_, _) => button.Background = selected ? kit.Tint : Brushes.Transparent;
-            Content.Children.Add(button);
+            return button;
         }
     }
 }

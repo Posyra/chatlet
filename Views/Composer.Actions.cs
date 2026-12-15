@@ -21,7 +21,7 @@ internal sealed partial class Composer
     private bool _canThink;
     private bool CanUseStrategy => !_disposed && !IsComposing && _draft == _bridge.Current.Input.ActiveDraft &&
         !_bridge.HasRequest && !_bridge.IsPicking && !_bridge.Manager.CaptureNavigationSnapshot().WasSwitching;
-    private bool Immediate => _bridge.Settings.SendSelectedStrategy && string.IsNullOrWhiteSpace(_model.ChatInputAreaText) &&
+    private bool CanAskNow => !_bridge.NeedsFull && _model.CanSendDraft && string.IsNullOrWhiteSpace(_model.ChatInputAreaText) &&
         _model.SelectedStrategy is null && !_model.IsBusy && _draft?.Attachments.Count > 0;
 
     public void ShowPrompts() => ShowPrompts(false);
@@ -31,12 +31,16 @@ internal sealed partial class Composer
         if (_disposed || !_prompts.IsVisible || !CanUseStrategy) return;
         var original = _draft;
         var input = original!.Attachments.ToArray();
-        var send = Immediate;
+        var assistant = _model.Settings.Model.SelectedCustomAssistant;
+        var modelId = assistant?.Configuration.ModelId;
+        var send = CanAskNow && _bridge.Settings.SendSelectedStrategy;
+        var arrows = CanAskNow && !send && _bridge.Settings.HasStrategySendButton;
         _menu.Show(_prompts, rows =>
         {
             if (_bridge.Settings.HasStrategies && _model.StrategiesSnapshot is { Count: > 0 } strategies)
             {
-                rows.Caption(send ? Of("快捷指令 · 点按即发送", "Quick actions · send on click") : Of("快捷指令", "Quick actions"));
+                rows.Caption(send ? Of("快捷指令 · 点按即发送", "Quick actions · send on click") :
+                    arrows ? Of("点名称编辑 · 点 ↑ 直接发送", "Select to edit · ↑ to send now") : Of("快捷指令", "Quick actions"));
                 // Keep the three universal host actions in reach. The next two entries adapt
                 // to the attachment, and all additional strategies remain on the second page.
                 var ranked = strategies.OrderBy(x => x.Id.Split('.')[^1] switch
@@ -56,9 +60,11 @@ internal sealed partial class Composer
                     var name = strategy.NameKey.ToString() ?? strategy.Id;
                     var description = strategy.DescriptionKey.ToString();
                     var selected = _model.SelectedStrategy?.Id == strategy.Id;
-                    rows.Detail(icon, name, description, () =>
+                    void Select(bool submit)
                     {
-                        if (!CanUseStrategy || _draft != original || !input.SequenceEqual(_draft!.Attachments) ||
+                        if (!CanUseStrategy || !_bridge.Settings.HasStrategies || _draft != original || !input.SequenceEqual(_draft!.Attachments) ||
+                            submit && (!CanAskNow || assistant != _model.Settings.Model.SelectedCustomAssistant || modelId != assistant?.Configuration.ModelId ||
+                                (arrows ? !_bridge.Settings.HasStrategySendButton : !_bridge.Settings.SendSelectedStrategy)) ||
                             _model.StrategiesSnapshot?.FirstOrDefault(x => x.Id == strategy.Id) is not { } live)
                         {
                             _alert(Of("上下文已变化，请重新选择", "Context changed. Select the action again."));
@@ -67,14 +73,15 @@ internal sealed partial class Composer
                         if (selected && _model.SelectedStrategy?.Id == live.Id) _model.SelectedStrategy = null;
                         else
                         {
-                            var submit = send && Immediate;
                             if (!ChatBridge.Execute(_model.SelectStrategyCommand, live)) return;
                             if (submit && _model.SelectedStrategy == live && _model.CanSendDraft) _bridge.Submit();
                         }
                         Refresh();
                         FocusEditor(true);
-                    }, "Strategy" + ++i, badge, selected);
-                    if (!string.IsNullOrWhiteSpace(description)) HintTip.Set(rows.Content.Children[^1], Transcript.Short(description, 220));
+                    }
+                    var option = rows.Detail(icon, name, description, () => Select(send), "Strategy" + ++i, badge, selected,
+                        arrows ? (Of($"立即发送「{name}」", $"Send “{name}” now"), () => Select(true)) : null);
+                    if (!string.IsNullOrWhiteSpace(description)) HintTip.Set(option, Transcript.Short(description, 220));
                 }
                 if (more) return;
                 if (ranked.Length > 5) rows.Add(Glyph.Dots, Of("其他快捷指令", "More actions"), () => ShowPrompts(true), "MoreStrategies", $"+{ranked.Length - 5}");

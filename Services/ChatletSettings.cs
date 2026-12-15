@@ -374,6 +374,10 @@ public sealed partial class ChatletSettings : ObservableObject
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Chat)]
     public bool HasStrategies { get; set => SetProperty(ref field, value); } = true;
 
+    [DynamicLocaleKey(LocaleKey.Chatlet_HasStrategySendButton, LocaleKey.Chatlet_HasStrategySendButton_Help)]
+    [SettingsItem(Group = LocaleKey.Chatlet_Group_Chat)]
+    public bool HasStrategySendButton { get; set => SetProperty(ref field, value); } = true;
+
     [DynamicLocaleKey(LocaleKey.Chatlet_SendSelectedStrategy)]
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Chat)]
     public bool SendSelectedStrategy { get; set => SetProperty(ref field, value); }
