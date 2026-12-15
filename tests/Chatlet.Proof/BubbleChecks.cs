@@ -78,6 +78,7 @@ internal static class BubbleChecks
                 win.Height = 86;
                 await Pump(host);
                 check(Find<ChatAttachmentItemsControl>(win, "Attachments")?.ItemsSource?.Cast<object>().Single() == attachment, "borrowed draft attachments stay in the native strip");
+                check(Find<Control>(win, "Selection")?.IsVisible == false, "ordinary text selection does not display the repeated element controls");
                 Save(surface,output,"attached-" + theme,2);
                 root.Input.Draft.RemoveAttachment(attachment);
                 await root.DispatchAsync(() =>

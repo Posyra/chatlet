@@ -25,7 +25,7 @@ internal sealed partial class FloatingChat
         if (_disposed || !IsOpen || e.Source is not Visual target || IsComposing) return;
         var chain = target.GetSelfAndVisualAncestors().TakeWhile(v => v != this).ToList();
         if (chain.Any(item => item is Button or ScrollBar)) return;
-        if (Mode == ViewChoice.Bubble && _s.FoldOnOutsideClick && !_stage.Layers.IsPointerOver &&
+        if (Mode == ViewChoice.Bubble && _s.FoldOnOutsideClick &&
             !new Rect(_stage.Layers.Bounds.Size).Contains(e.GetPosition(_stage.Layers))) { DelayFold(true); return; }
         var isPill = Mode == ViewChoice.Capsule;
         var resize = !isPill && _bubble is not null && chain.Contains(_bubble.ResizeGrip);

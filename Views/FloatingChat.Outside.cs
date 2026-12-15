@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Everywhere.Interop;
 using Posyra.Chatlet.Services;
@@ -10,7 +12,7 @@ namespace Posyra.Chatlet.Views;
 internal sealed partial class FloatingChat
 {
     private IOverlayInputWatch? _watch;
-    private IDisposable? _observePopups;
+    private IDisposable? _observePopups, _windowPress;
     private readonly HashSet<Popup> _popups = [];
     private long _lastPopupClosed;
     private int _watchGeneration;
@@ -42,6 +44,7 @@ internal sealed partial class FloatingChat
     {
         ++_watchGeneration;
         _observePopups?.Dispose(); _observePopups = null;
+        _windowPress?.Dispose(); _windowPress = null;
         _watch?.Dispose(); _watch = null;
         _popups.Clear();
         _lastPopupClosed = 0;
@@ -55,7 +58,18 @@ internal sealed partial class FloatingChat
             return;
         }
         _observePopups ??= Popup.IsOpenProperty.Changed.AddClassHandler<Popup>(PopupChanged);
-        if (!_s.FoldOnOutsideClick) { _watch?.Dispose(); _watch = null; return; }
+        if (!_s.FoldOnOutsideClick)
+        {
+            _watch?.Dispose(); _watch = null;
+            _windowPress?.Dispose(); _windowPress = null;
+            return;
+        }
+        // A second Avalonia window need not deactivate the first (e.g. a non-activating
+        // tool panel). Ignore events within the bubble, its menus and owned dialogs.
+        _windowPress ??= InputElement.PointerPressedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window != this && window.Owner != this && window.Name != "ChatletMenu") DelayFold(true);
+        }, RoutingStrategies.Tunnel, true);
         if (_watchUnavailable || _bridge.InputWatcher is not { IsSupported: true } watcher) return;
         var paper = _stage.Target;
         var bounds = new PixelRect(paper.Position, new PixelSize(_desktop.Px(paper.Size.Width), _desktop.Px(paper.Size.Height)));

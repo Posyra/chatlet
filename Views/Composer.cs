@@ -114,7 +114,7 @@ internal sealed partial class Composer : Border, IDisposable
             () => bridge.Run(Intent.Pick), Tone.Soft, 26, 14).Named("Selection.Add");
         var done = kit.Button(Glyph.Check, Of("完成", "Done"), Of("结束选取并继续编辑", "Finish picking and return to the editor"), () =>
         {
-            if (_draft?.Attachments.OfType<VisualElementAttachment>().LastOrDefault() is not { } element) return;
+            if (_draft?.Attachments.OfType<VisualElementAttachment>().LastOrDefault(item => item is not TextSelectionAttachment) is not { } element) return;
             _bridge.FinishSelection(element);
             Refresh();
             FocusEditor();
@@ -266,11 +266,11 @@ internal sealed partial class Composer : Border, IDisposable
             if (!ReferenceEquals(_editor.LeadingContent, draft.SelectedStrategy)) _editor.LeadingContent = draft.SelectedStrategy;
             _attachments.ItemsSource = draft.Attachments;
             _attachmentArea.IsVisible = _strip.IsVisible = draft.Attachments.Count > 0;
-            _selection.IsVisible = _bridge.Settings.ContinuePicking && draft.Attachments.LastOrDefault() is VisualElementAttachment latest &&
+            _selection.IsVisible = _bridge.Settings.ContinuePicking && draft.Attachments.LastOrDefault() is VisualElementAttachment latest and not TextSelectionAttachment &&
                 !_bridge.IsReviewed(latest);
             if (_selection.IsVisible)
             {
-                var n = draft.Attachments.Count(a => a is VisualElementAttachment);
+                var n = draft.Attachments.Count(a => a is VisualElementAttachment and not TextSelectionAttachment);
                 _selectionCount.Text = Of($"已选 {n} 个元素", $"{n} selected");
                 _addElement.IsEnabled = draft.Attachments.Count < _model.PersistentState.MaxChatAttachmentCount && _model.PickVisualElementCommand.CanExecute(null);
             }
