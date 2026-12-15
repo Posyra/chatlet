@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media.Imaging;
+using Avalonia.Media;
 using System.Runtime.InteropServices;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -51,6 +52,49 @@ internal static class StageChecks
                Alpha(size.Width/2,size.Height/2) > 220 && Alpha(size.Width/2,size.Height-(int)(scale*10)) is > 3 and < 150;
     }
 
+    private static async Task ZoomAsync(IModTestContext host, string output, Action<bool, string> check)
+    {
+        var clock = new SampleClock();
+        var target = new Window { Width = 720, Height = 510, Position = new(125, 102), WindowDecorations = WindowDecorations.None,
+            Background = Brushes.White, Content = new TextBlock { Text = "Full view", FontSize = 29 } };
+        var compact = new Window { WindowDecorations = WindowDecorations.None };
+        var bubble = new Border { Background = Brushes.LightBlue };
+        var stage = new FloatingStage(compact, clock);
+        var desktop = new Desktop(new(0, 0, 1440, 900), 1);
+        var start = new SurfaceFrame(new(245, 194), new(428, 330), 18, 1, 0);
+        try
+        {
+            target.Show();
+            stage.Style(new Kit(false, PaletteChoice.Mint, MotionChoice.Full), true);
+            stage.Bind(bubble, null);
+            stage.Place(desktop, start);
+            compact.Show();
+            await Pump(host, 5);
+            check(FullPreview.Capture(target, MotionChoice.Reduced) is null, "reduced motion never renders a transition image");
+            var preview = FullPreview.Capture(target, MotionChoice.Full) ?? throw new InvalidOperationException("No full-window preview");
+            check(preview.Fits(desktop, start) && !preview.Fits(new Desktop(new(1600, 0, 1600, 900), 1), start),
+                "shared zoom has a bounded single-display workspace");
+            clock.Freeze();
+            stage.BindFull(preview);
+            stage.To(desktop, preview.Frame, MotionChoice.Full, 300);
+            clock.Step(56);
+            await Wait(host, () => stage.Painted.Full is > .4 and < .55, "shared zoom frame");
+            check(preview.Visual is { Opacity: > 0 and < 1, RenderTransform: ScaleTransform { ScaleX: < .94 } } &&
+                bubble is { Opacity: > 0 and < 1, RenderTransform: ScaleTransform { ScaleX: > 1.1 } },
+                "the actual host preview and live bubble zoom in the same moving frame");
+            Save((Control)compact.Content!, output, "zoom-middle");
+            var from = stage.Painted;
+            stage.To(desktop, start, MotionChoice.Full, 250);
+            check(stage.Painted == from, "reversing the shared zoom preserves the on-screen frame");
+            clock.Step(260);
+            await Wait(host, () => !stage.Moving, "return to bubble");
+            stage.BindFull(null);
+            check(preview.Visual.Source is null && preview.Visual.Parent is null && target.ClientSize == new Size(720, 510),
+                "a completed zoom releases its snapshot and never resizes the full window");
+        }
+        finally { stage.Cancel(); stage.BindFull(null); compact.Close(); target.Close(); }
+    }
+
     public static async Task RunAsync(IModTestContext host, string output, Action<bool, string> check)
     {
         var sample = new Window { WindowDecorations = WindowDecorations.None };
@@ -71,6 +115,7 @@ internal static class StageChecks
             check(aligned && InFrame() && control.Height == 318, "the composer follows every frame of a growing answer without changing text width");
         }
         finally { sample.Close(); }
+        await ZoomAsync(host, output, check);
         var native = host.Services.GetRequiredService<ChatWindow>();
         var s = new ChatletSettings { Motion = MotionChoice.Full, Duration = 184, ManualAnchor = AnchorChoice.Center, HasHoverPeek = true };
         var fired = new List<Intent>();
@@ -131,6 +176,9 @@ internal static class StageChecks
         await Wait(host, () => Find<Control>(floating, "Capsule")?.Opacity is > 0 and < 1, "a partial capsule frame");
         check(editor is not null && Find<ChatTextEditor>(floating,"Editor") == editor,
             "both real surfaces participate in the transition");
+        check(floating.GetVisualDescendants().OfType<BubbleView>().Single().RenderTransform is ScaleTransform { ScaleX: > .25 and < .86 } &&
+            Find<Control>(floating, "Capsule")!.RenderTransform is ScaleTransform { ScaleX: > 1.15 },
+            "a fold decreases the whole bubble scale as the capsule settles to natural size");
         for (var i=0; i<7; i++)
         {
             floating.Present(i % 2 == 0 ? ViewChoice.Bubble : ViewChoice.Capsule, null, null, true);

@@ -110,7 +110,7 @@ internal sealed partial class ChatSession : IDisposable
         if (_button is not null && _tools == tools && _s.HasTitleButton && _button.Parent == tools) return;
         Unmount();
         if (!_s.HasTitleButton || tools is null) return;
-        var button = new Button { Name = "ChatletOpen", Padding = default, Content = Brand.Mark(20),
+        var button = new Button { Name = "ChatletOpen", Padding = default, Content = new Tabler.Avalonia.TablerIcon { Kind = Tabler.Avalonia.TablerIconKind.ArrowsMinimize, Size = 16 },
             FlowDirection = Avalonia.Media.FlowDirection.LeftToRight, Focusable = false, Width = 28, Height = 28 };
         button.Classes.Add("TitleBar");
         AutomationProperties.SetName(button, Of("切换至浮语气泡", "Switch to Chatlet"));
@@ -119,8 +119,9 @@ internal sealed partial class ChatSession : IDisposable
         button.Click += ButtonPressed;
         _tools = tools;
         _button = button;
-        var first = _host.FindControl<Control>("TemporaryChatButton");
-        tools.Children.Insert(first is null ? 0 : Math.Max(0, tools.Children.IndexOf(first)), button);
+        // Keep the reciprocal zoom actions adjacent to the pin on both surfaces.
+        var pin = tools.Children.OfType<ToggleButton>().LastOrDefault();
+        tools.Children.Insert(pin is null ? 0 : tools.Children.IndexOf(pin) + 1, button);
     }
 
     private void Unmount()
@@ -287,10 +288,16 @@ internal sealed partial class ChatSession : IDisposable
         var placement = anchor ?? (reopen ? _s.ManualAnchor : null);
         var pointer = !_isolated && !resume && placement is AnchorChoice.Pointer or AnchorChoice.Last ? PointerLocation.Read() : null;
         if (manual) _s.ManualView = mode;
+        var motion = MotionPreference.Resolve(_s.Motion);
+        var preview = manual && showing ? FullPreview.Capture(_host, motion) : null;
         if (showing && !manual) HideHost();
-        _shell.Present(mode, placement, pointer, activate, resume: resume);
+        try { _shell.Present(mode, placement, pointer, activate, resume: resume, source: preview); }
+        catch { preview?.Dispose(); throw; }
         if (showing && manual && _host.IsVisible)
-            _transition.Fade(false, Math.Min(140, _s.Duration / 2), MotionPreference.Resolve(_s.Motion), HideHost);
+        {
+            if (preview is not null) HideHost();
+            else _transition.Fade(false, _s.Duration, motion, HideHost);
+        }
         if (activate && mode == ViewChoice.Bubble && !_shell.IsActive) _windows.BringToForeground(_shell);
         Notify();
     }
@@ -304,14 +311,24 @@ internal sealed partial class ChatSession : IDisposable
         try
         {
             if (wasOpen && !manual) _shell?.Dismiss(false);
-            if (wasOpen && manual) _shell?.Dismiss(true);
+            if (wasOpen && manual) _shell?.ClosePopups();
             ShowHost();
+            if (wasOpen && manual)
+            {
+                var motion = MotionPreference.Resolve(_s.Motion);
+                var preview = FullPreview.Capture(_host, motion);
+                if (preview is not null) _transition.Mask();
+                if (preview is null || !_shell!.ZoomToHost(preview, _transition.Reset))
+                {
+                    _shell?.Dismiss(true);
+                    _transition.Fade(true, _s.Duration, motion);
+                }
+            }
             if (wasOpen) Dispatcher.UIThread.Post(() =>
             {
                 if (!_disposed && _host.IsVisible && _shell?.IsOpen != true)
                     Bridge.Bookmark.Restore(Bridge.Current.Input.ActiveDraft, Bridge.FullEditor);
             }, DispatcherPriority.Loaded);
-            if (wasOpen && manual) _transition.Fade(true, Math.Min(215, _s.Duration), MotionPreference.Resolve(_s.Motion));
         }
         finally { _internal = false; }
         Notify();

@@ -87,7 +87,9 @@ internal sealed class Gallery(IModTestContext host, string output, Action<bool,s
             try
             {
                 await Send(hold: true);
-                Click(Shell,B("Fold"));
+                Shell.MouseMove(new Point(2, 2));
+                Shell.MouseDown(new Point(2, 2), MouseButton.Left);
+                Shell.MouseUp(new Point(2, 2), MouseButton.Left);
                 await Settle();
                 check(Find<Control>(Shell,"Capsule")?.IsVisible == true && Current.IsBusy, "the capsule captures the ongoing second answer");
                 CheckCapsule();

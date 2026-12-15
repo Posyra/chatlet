@@ -7,7 +7,7 @@ using Posyra.Chatlet.Services;
 namespace Posyra.Chatlet.Ui;
 
 /// <summary>Position is the visible paper in desktop units. The shadow is outside that rectangle.</summary>
-internal readonly record struct SurfaceFrame(PixelPoint Position, Size Size, double Radius, double Alpha, double Fold)
+internal readonly record struct SurfaceFrame(PixelPoint Position, Size Size, double Radius, double Alpha, double Fold, double Full = 0)
 {
     public SurfaceFrame Lerp(SurfaceFrame target, double progress)
     {
@@ -16,7 +16,7 @@ internal readonly record struct SurfaceFrame(PixelPoint Position, Size Size, dou
         double At(double a, double b) => a + (b - a) * progress;
         return new(new PixelPoint((int)Math.Round(At(Position.X, target.Position.X)), (int)Math.Round(At(Position.Y, target.Position.Y))),
             new Size(At(Size.Width, target.Size.Width), At(Size.Height, target.Size.Height)),
-            At(Radius, target.Radius), At(Alpha, target.Alpha), At(Fold, target.Fold));
+            At(Radius, target.Radius), At(Alpha, target.Alpha), At(Fold, target.Fold), At(Full, target.Full));
     }
 
     public SurfaceFrame Inset(Desktop screen, double factor, PixelPoint? origin)
@@ -53,6 +53,8 @@ internal sealed class FloatingStage
     private readonly Panel _sheet;
     private readonly ScaleTransform _bubbleZoom = new();
     private readonly ScaleTransform _pillZoom = new();
+    private readonly ScaleTransform _fullZoom = new();
+    private FullPreview? _full;
     private Desktop _screen;
     private PixelPoint _start;
     private Control? _bubble, _pill;
@@ -94,12 +96,22 @@ internal sealed class FloatingStage
         {
             if (_pill is not null) Layers.Children.Remove(_pill);
             _pill = pill;
-            if (pill is not null) { pill.RenderTransform = _pillZoom; Layers.Children.Add(pill); }
+            if (pill is not null) { pill.RenderTransformOrigin = RelativePoint.TopLeft; pill.RenderTransform = _pillZoom; Layers.Children.Add(pill); }
         }
+    }
+
+    public void BindFull(FullPreview? full)
+    {
+        if (_full is not null) { Layers.Children.Remove(_full.Visual); _full.Dispose(); }
+        _full = full;
+        if (full is null) return;
+        full.Visual.RenderTransform = _fullZoom;
+        Layers.Children.Add(full.Visual);
     }
 
     public void Fit(SurfaceFrame frame)
     {
+        if (frame.Full == 1) return;
         var content = frame.Fold == 1 ? _pill : _bubble;
         if (content is null) return;
         content.Width = Math.Max(1, frame.Size.Width - 2);
@@ -136,8 +148,8 @@ internal sealed class FloatingStage
             duration = Math.Min(100, duration);
         }
         // A move between unrelated displays must not allocate a desktop-sized transparent surface.
-        if (Math.Abs((double)from.Position.X - frame.Position.X) > desktop.Px(930) ||
-            Math.Abs((double)from.Position.Y - frame.Position.Y) > desktop.Px(1100)) from = frame with { Alpha = 0 };
+        if (_full is null && (Math.Abs((double)from.Position.X - frame.Position.X) > desktop.Px(930) ||
+            Math.Abs((double)from.Position.Y - frame.Position.Y) > desktop.Px(1100))) from = frame with { Alpha = 0 };
         Envelope(from, frame);
         Paint(from);
         _clock.Start(duration, p =>
@@ -175,33 +187,50 @@ internal sealed class FloatingStage
         _sheet.Opacity = frame.Alpha;
         _shadow.Round(frame.Radius);
         _paper.CornerRadius = new CornerRadius(frame.Radius);
+        var width = Math.Max(1, frame.Size.Width - 2);
+        var height = Math.Max(1, frame.Size.Height - 2);
         var folded = frame.Fold;
+        var full = frame.Full;
+        // Fit each already-laid-out surface into the same changing paper. This is an actual
+        // uniform zoom, with a short overlapping dissolve instead of clipping text in place.
+        void Zoom(Control view, ScaleTransform transform, double min, double max)
+        {
+            if (!(view.Width > 0 && view.Height > 0)) return;
+            var factor = Math.Clamp(Math.Min(width / view.Width, height / view.Height), min, max);
+            transform.ScaleX = transform.ScaleY = factor;
+            Canvas.SetLeft(view, (width - view.Width * factor) * .5);
+            Canvas.SetTop(view, (height - view.Height * factor) * .5);
+        }
+        static double Blend(double x)
+        {
+            var t = Math.Clamp((x - .22) / .56, 0, 1);
+            return t * t * (3 - 2 * t);
+        }
         if (_bubble is not null)
         {
-            _bubble.Opacity = Math.Clamp(1 - folded * 2.3, 0, 1);
-            var width = Math.Max(1, frame.Size.Width - 2);
-            var height = Math.Max(1, frame.Size.Height - 2);
-            var top = 0d;
-            var scale = 1 - folded * .095;
-            if (folded == 0 && Target.Fold == 0 && Math.Abs(width - _bubble.Width) < .01)
+            _bubble.Opacity = 1 - Blend(Math.Min(1, folded + full));
+            if (folded == 0 && full == 0 && Target.Fold == 0 && Target.Full == 0 && Math.Abs(width - _bubble.Width) < .01)
             {
-                // While streaming, only the viewport changes height. Keep the bottom input
-                // in frame instead of clipping the composer against the previous window size.
+                // During streaming the composer follows the growing viewport without rewrapping.
                 var floor = Math.Min(155, Math.Max(1, Target.Size.Height - 2));
                 _bubble.Height = Math.Max(floor, height);
-                top = Math.Min(0, height - _bubble.Height);
+                Canvas.SetLeft(_bubble, 0);
+                Canvas.SetTop(_bubble, Math.Min(0, height - _bubble.Height));
+                _bubbleZoom.ScaleX = _bubbleZoom.ScaleY = 1;
             }
-            else if (folded == 0 && _bubble.Width > 0 && _bubble.Height > 0)
-                scale = Math.Clamp(Math.Min(width / _bubble.Width, height / _bubble.Height), .90, 1);
-            Canvas.SetTop(_bubble, top);
-            _bubbleZoom.ScaleX = _bubbleZoom.ScaleY = scale;
-            _bubble.IsHitTestVisible = Target.Fold == 0;
+            else Zoom(_bubble, _bubbleZoom, .18, 1.6);
+            _bubble.IsHitTestVisible = Target.Fold == 0 && Target.Full == 0;
         }
         if (_pill is not null)
         {
-            _pill.Opacity = Math.Clamp((folded - .49) * 2, 0, 1);
-            _pillZoom.ScaleX = _pillZoom.ScaleY = .94 + folded * .06;
+            _pill.Opacity = Blend(folded);
+            Zoom(_pill, _pillZoom, .5, 1.65);
             _pill.IsHitTestVisible = Target.Fold == 1;
+        }
+        if (_full is not null)
+        {
+            _full.Visual.Opacity = Blend(full);
+            Zoom(_full.Visual, _fullZoom, .12, 1.25);
         }
     }
 

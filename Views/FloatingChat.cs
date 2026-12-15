@@ -71,9 +71,9 @@ internal sealed partial class FloatingChat : Window, IDisposable
         _stage.Style(_kit, _s.HasShadow);
     }
 
-    public void Present(ViewChoice mode, AnchorChoice? anchor, PixelPoint? pointer, bool activate, bool animate = true, bool resume = false)
+    public void Present(ViewChoice mode, AnchorChoice? anchor, PixelPoint? pointer, bool activate, bool animate = true, bool resume = false, FullPreview? source = null)
     {
-        if (_disposed) return;
+        if (_disposed) { source?.Dispose(); return; }
         StopDelays();
         _lastInput = Environment.TickCount64;
         var opening = !IsVisible;
@@ -120,6 +120,11 @@ internal sealed partial class FloatingChat : Window, IDisposable
             _ => pointer
         };
         _desktop = Desktop.For(Screens, location, pointer ?? rect.Center);
+        if (opening && mode == ViewChoice.Bubble && _s.IsAutoHeight && _bubble is not null)
+        {
+            var bounds = _desktop.Fit(new Size(_s.BubbleWidth, _s.BubbleHeight), _s.EdgeMargin);
+            _bubble.Measure(new Size(Math.Max(1, bounds.Width - 2), Math.Max(1, bounds.Height - 2)));
+        }
         var size = Desired(_desktop);
         var position = anchor is { } placement
             ? _desktop.Locate(size, _s.EdgeMargin, placement, pointer, _s.PointerGap, saved, rect)
@@ -132,10 +137,19 @@ internal sealed partial class FloatingChat : Window, IDisposable
             ShowActivated = activate && mode == ViewChoice.Bubble;
             Show();
             initial = _kit.Motion.Mode == MotionChoice.Full
-                ? next.Inset(_desktop, mode == ViewChoice.Bubble ? .925 : .86, pointer)
+                ? next.Inset(_desktop, mode == ViewChoice.Bubble ? .81 : .76, pointer)
                 : next with { Alpha = 0 };
         }
         else if (wasHiding) initial = _stage.Painted;
+        if (source is not null)
+        {
+            if (source.Fits(_desktop, next))
+            {
+                _stage.BindFull(source);
+                if (!wasHiding) initial = source.Frame;
+            }
+            else source.Dispose();
+        }
         Move(next, animate ? entered ? _s.Duration : 145 : 0, initial);
         if (mode == ViewChoice.Bubble && activate)
         {
@@ -177,6 +191,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
     private void Arrived()
     {
         if (_disposed || _hiding) return;
+        _stage.BindFull(null);
         WatchOutside();
         if (Mode == ViewChoice.Bubble) ReleaseCapsule();
         else ReleaseBubble();
@@ -220,6 +235,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
     private void ResetStyle()
     {
         _stage.Cancel();
+        _stage.BindFull(null);
         ReleaseBubble();
         ReleaseCapsule();
         _stage.Bind(null, null);
@@ -253,7 +269,17 @@ internal sealed partial class FloatingChat : Window, IDisposable
         }, DispatcherPriority.Loaded);
     }
 
-    public void Dismiss(bool animate, Action? after = null)
+    public void ClosePopups() => _bubble?.CloseMenu();
+
+    public bool ZoomToHost(FullPreview preview, Action after)
+    {
+        if (_disposed || !IsOpen || !preview.Fits(_desktop, _stage.Painted)) { preview.Dispose(); return false; }
+        _stage.BindFull(preview);
+        Dismiss(true, after, preview.Frame);
+        return true;
+    }
+
+    public void Dismiss(bool animate, Action? after = null, SurfaceFrame? destination = null)
     {
         if (_disposed || !IsVisible) { after?.Invoke(); return; }
         StopDelays();
@@ -265,11 +291,12 @@ internal sealed partial class FloatingChat : Window, IDisposable
         _bubble?.CloseMenu();
         _idle.Stop();
         var origin = _stage.Painted;
-        var target = _kit.Motion.Mode == MotionChoice.Full ? origin.Inset(_desktop, .959, null) : origin with { Alpha = 0 };
-        _stage.To(_desktop, target, _kit.Motion.Mode, animate ? Math.Min(140, _s.Duration / 2) : 0, () =>
+        var target = destination ?? (_kit.Motion.Mode == MotionChoice.Full ? origin.Inset(_desktop, .83, null) : origin with { Alpha = 0 });
+        _stage.To(_desktop, target, _kit.Motion.Mode, destination.HasValue ? _s.Duration : animate ? Math.Min(155, _s.Duration / 2) : 0, () =>
         {
             if (!_hiding || _disposed) return;
             Hide();
+            _stage.BindFull(null);
             ReleaseBubble();
             ReleaseCapsule();
             _stage.Bind(null, null);
@@ -335,6 +362,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
         _idle.Stop();
         _idle.Tick -= Idle;
         _stage.Cancel();
+        _stage.BindFull(null);
         if (IsKeyboardFocusWithin) FocusManager?.Focus(null);
         _gesture = null;
         ReleaseBubble();

@@ -95,7 +95,7 @@ internal sealed class Composer : Border, IDisposable
         _send = kit.Button(Glyph.ArrowUp, null, Of("发送", "Send"), () => Submit(false), Tone.Solid, buttonSize + 2, 19).Named("Send");
         _stop = kit.Button(Glyph.PlayerStop, null, Of("停止回复", "Stop generating"), () => ChatBridge.Execute(_model.CancelCommand), Tone.Solid,
             buttonSize + 2, 14).Named("Stop");
-        _expand = kit.Button(Glyph.ArrowsDiagonal, null, Of("完整聊天", "Full chat"), () => bridge.Run(Intent.Full), height: buttonSize).Named("InlineFull");
+        _expand = kit.Button(Glyph.ArrowsMaximize, null, Of("完整聊天", "Full chat"), () => bridge.Run(Intent.Full), height: buttonSize).Named("InlineFull");
         _more = kit.Button(Glyph.Dots, null, Of("更多选项", "More options"), () => openMenu(_more!), height: buttonSize).Named("InlineMore");
         foreach (var button in new[] { _send, _stop, _add, _prompts, _expand, _more }) button.CornerRadius = new CornerRadius(20);
         var right = Row(2, _expand, _more, _prompts, _meter, _send, _stop);

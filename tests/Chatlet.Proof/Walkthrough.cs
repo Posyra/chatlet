@@ -109,7 +109,11 @@ internal sealed class Walkthrough(IModTestContext host, string folder, FileStrea
             await Click(Bubble,B("Send"),14);
             await Frames(12);
             Caption(Of("收成胶囊，回复继续", "Fold it while the reply continues"));
-            await Click(Bubble, B("Fold"), 18);
+            var outside = new Point(3, 18);
+            await Move(ToStage(Bubble, outside), 18, point => Bubble.MouseMove(ToLocal(Bubble, point)));
+            Bubble.MouseDown(outside, MouseButton.Left);
+            _tap = _frame;
+            Bubble.MouseUp(outside, MouseButton.Left);
             await Frames(23);
             check(chat.IsBusy && _client.Requests == 2 && Find<Control>(Bubble,"Capsule") is not null, "the pending second request continues in the capsule");
             Caption(Of("拖到顺手的位置", "Drag it into place"));

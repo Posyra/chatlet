@@ -69,17 +69,15 @@ internal sealed partial class BubbleView : Panel, IDisposable
         }.Named("Grip");
         var buttonSize = _compact ? 28 : 32;
         _pin = kit.Button(Glyph.Pin, null, Of("固定展开", "Pin open"), TogglePin, height: buttonSize, iconSize: 16).Named("Pin");
-        var fold = kit.Button(Glyph.Minus, null, Of("收为胶囊", "Fold to capsule"), () => bridge.Run(Intent.Fold),
-            height: buttonSize).Named("Fold");
-        var expand = kit.Button(Glyph.ArrowsDiagonal, null, Of("完整聊天", "Full chat"), () => bridge.Run(Intent.Full),
+        var expand = kit.Button(Glyph.ArrowsMaximize, null, Of("完整聊天", "Full chat"), () => bridge.Run(Intent.Full),
             height: buttonSize, iconSize: 16).Named("Full");
         _more = kit.Button(Glyph.Dots, null, Of("更多选项", "More options"), ShowMenu, height: buttonSize, iconSize: 18).Named("More");
-        foreach (var action in new[] { _pin, fold, expand, _more })
+        foreach (var action in new[] { _pin, expand, _more })
         {
             action.CornerRadius = new CornerRadius(buttonSize / 2d);
             if (action.Content is StackPanel panel && panel.Children[0] is Tabler.Avalonia.TablerIcon symbol) symbol.Foreground = kit.Muted;
         }
-        var actions = Row(_compact ? 1 : 3, _pin, fold, expand, _more);
+        var actions = Row(_compact ? 1 : 3, _pin, expand, _more);
         actions.VerticalAlignment = VerticalAlignment.Center;
         var row = Columns("Auto,*,Auto", 4, _insight, grip, actions);
         var ridge = new Border
@@ -207,7 +205,7 @@ internal sealed partial class BubbleView : Panel, IDisposable
                 rows.Add(Glyph.ChartDonut, _bridge.HasInsights ? Of("上下文洞察", "Context Insight") : Of("上下文用量", "Context usage"),
                     ShowContext, "Usage", TurnContent.Usage(_bridge.Current.ContextUsage.Snapshot));
             rows.Break();
-            if (IsMinimal) rows.Add(Glyph.Minus, Of("收为胶囊", "Fold to capsule"), () => _bridge.Run(Intent.Fold), "Fold");
+            rows.Add(Glyph.Minus, Of("收为胶囊", "Fold to capsule"), () => _bridge.Run(Intent.Fold), "Fold");
             rows.Add(Glyph.Pin, Of("保持展开", "Pin open"), TogglePin, "Pin", selected: _settings.IsPinned);
             rows.Add(Glyph.LayersIntersect, Of("置于其他窗口上方", "Always on top"), () => _settings.IsAlwaysOnTop = !_settings.IsAlwaysOnTop,
                 "AlwaysOnTop", selected: _settings.IsAlwaysOnTop);

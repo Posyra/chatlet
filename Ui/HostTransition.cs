@@ -45,7 +45,7 @@ internal sealed class HostTransition(Window host) : IDisposable
         {
             var p = opening ? t : 1 - t;
             _opacity?.OnNext(_baseline * (.08 + .92 * p));
-            if (_scale is not null) _scale.ScaleX = _scale.ScaleY = .963 + .037 * p;
+            if (_scale is not null) _scale.ScaleX = _scale.ScaleY = .76 + .24 * p;
             if (t < 1) return;
             try { complete?.Invoke(); }
             finally { Reset(); }
