@@ -133,6 +133,8 @@
   <data name="Chatlet_ShowUserText" xml:space="preserve"><value>显示我的提问</value></data>
   <data name="Chatlet_ShowTopic" xml:space="preserve"><value>在气泡标题栏显示话题</value></data>
   <data name="Chatlet_HasContextMeter" xml:space="preserve"><value>显示上下文用量与洞察入口</value></data>
+  <data name="Chatlet_HasInlineInsights" xml:space="preserve"><value>在气泡内打开上下文洞察</value></data>
+  <data name="Chatlet_HasFrameletTools" xml:space="preserve"><value>在附件菜单显示帧贴工具</value></data>
   <data name="Chatlet_HasAssistantPicker" xml:space="preserve"><value>显示助手选择器</value></data>
   <data name="Chatlet_HasAttachmentMenu" xml:space="preserve"><value>显示附件菜单</value></data>
   <data name="Chatlet_HasTurnActions" xml:space="preserve"><value>显示复制和引用操作</value></data>

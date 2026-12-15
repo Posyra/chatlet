@@ -9,6 +9,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform;
 using Avalonia.VisualTree;
+using CommunityToolkit.Mvvm.Messaging;
 using Everywhere.Chat;
 using Everywhere.Configuration;
 using Everywhere.Harness;
@@ -131,7 +132,44 @@ internal static class CompanionChecks
               TurnContent.Read(sent.Data.SelectedTurns[^1]).Answer() == OfflineModel.Answer, "the image sent by Framelet reaches one vision request, then opens a bubble");
         check(Find<Button>(shell, "Retry")?.IsEffectivelyVisible != true,
             "a direct Framelet image question never offers plain text regeneration");
-        Click(shell, Find<Button>(shell, "Usage")!);
+        var meter = Find<Button>(shell, "Meter");
+        var enhanced = meter is { IsEffectivelyVisible: true, Content: Control { Name: "ContextInsightBubbleMeter" } };
+        if (enhanced)
+        {
+            check(meter!.TranslatePoint(default, shell) is { } p && p.X > shell.Bounds.Width * .48 && p.Y > shell.Bounds.Height * .5,
+                "the real live composition ring is beside Send at the bottom right");
+            var probe = new ChatBridge(chat, new ChatletSettings(), host.Mods.IsAvailable, _ => { });
+            check(probe.FrameAction("probe") && !probe.FrameAction("send") && !probe.FrameAction("unknown"),
+                "Framelet advertises its UI with no arbitrary send or string commands");
+            bool stale = false;
+            WeakReferenceMessenger.Default.Send(Tuple.Create(Guid.NewGuid(), "framelet.draft.full", new Action(() => stale = true)), Companions.Present);
+            check(!stale && shell.IsVisible && !chat.IsVisible, "stale chat identifiers cannot steal the current window");
+            editorDraft("Inspect without losing this draft");
+            await Pump(host, 10);
+            Save((Control)shell.Content!, output, "linked-bubble");
+            Click(shell, meter!);
+            await Pump(host, 24);
+            check(!chat.IsVisible && shell.IsVisible && Find<Control>(shell, "Insights")?.IsEffectivelyVisible == true &&
+                shell.GetVisualDescendants().OfType<Control>().Any(c => c.Name == "ContextInsightBubbleDetails" && c.IsEffectivelyVisible),
+                "the ring opens the real multi-tab Context Insight surface without revealing full chat");
+            Save((Control)shell.Content!, output, "linked-insights");
+            KeyPress(shell, Key.Escape);
+            await Pump(host, 22);
+            check(Find<ChatTextEditor>(shell, "Editor") is { Text: "Inspect without losing this draft", IsEffectivelyVisible: true },
+                "Escape returns from a detail sheet and keeps the draft");
+            IDisposable? hidden = null;
+            WeakReferenceMessenger.Default.Send(Tuple.Create("framelet.capture", new Action<IDisposable>(handle => hidden = handle)), Companions.Conceal);
+            check(!shell.IsVisible && !chat.IsVisible && hidden is not null, "Framelet temporarily excludes both chat views from the captured pixels");
+            hidden?.Dispose(); hidden = null;
+            await Pump(host, 24);
+            check(shell.IsVisible && !chat.IsVisible && Find<ChatTextEditor>(shell,"Editor")?.Text == "Inspect without losing this draft",
+                "capture cancellation restores the same draft without flashing the main window");
+            KeyPress(shell, Key.I, primary | KeyModifiers.Shift);
+            await Pump(host, 24);
+            Click(shell, Find<Button>(shell, "Insights.Full")!);
+        }
+        else Click(shell, Find<Button>(shell, "Usage")!);
+        void editorDraft(string value) => Find<ChatTextEditor>(shell, "Editor")!.Text = value;
         await Pump(host, 24);
         check(chat.IsVisible && !shell.IsVisible && Insights()?.IsChecked == true && manager.Current == sent &&
             chat.GetVisualDescendants().OfType<Control>().Any(c => c.Name == "ContextInsightDrawer" && c.IsEffectivelyVisible),
@@ -148,9 +186,10 @@ internal static class CompanionChecks
             "a local command changes the composer action before submission");
         Click(shell, Find<Button>(shell, "Send")!);
         await Pump(host,26);
-        check(chat.IsVisible && !shell.IsVisible && string.IsNullOrEmpty(model.ChatInputAreaText) && transport.Requests == 1 && sent.Data.SelectedTurns.Count == 1,
+        check((enhanced ? !chat.IsVisible && shell.IsVisible && Find<Control>(shell, "Insights")?.IsEffectivelyVisible == true : chat.IsVisible && !shell.IsVisible) && string.IsNullOrEmpty(model.ChatInputAreaText) && transport.Requests == 1 && sent.Data.SelectedTurns.Count == 1,
             "a local /context command executes without a second model request");
-        KeyPress(chat, Key.B, primary | KeyModifiers.Shift);
+        if (enhanced) KeyPress(shell, Key.Escape);
+        else KeyPress(chat, Key.B, primary | KeyModifiers.Shift);
         await Pump(host,22);
         editor = Find<ChatTextEditor>(shell, "Editor")!;
         editor.Text = "/context overview";
@@ -180,7 +219,9 @@ internal static class CompanionChecks
         var preferences = Activator.CreateInstance(Get("Services.FrameletSettings"))!;
         var delivery = ActivatorUtilities.CreateInstance(host.Services, Get("Services.AskEverywhere"), preferences);
         using var sample = (IDisposable)Get("Core.Pixels").GetMethod("Decode", [typeof(byte[])])!.Invoke(null, [File.ReadAllBytes("tests/fixtures/bay.png")])!;
-        var clip = Get("Core.Clip").GetMethod("Picture", BindingFlags.Public | BindingFlags.Static)!.Invoke(null, [sample, null]);
+        var picture = Get("Core.Clip").GetMethod("Picture", BindingFlags.Public | BindingFlags.Static)!;
+        var pictureArgs = new object?[] { sample, null, CancellationToken.None };
+        var clip = picture.Invoke(null, pictureArgs[..picture.GetParameters().Length]);
         var assistant = host.Services.GetRequiredService<Settings>().Model.SelectedCustomAssistant!;
         var question = Get("Services.Question").GetConstructors().Single();
         var args = new object?[] { prompt, Enum.Parse(Get("Services.ChatTarget"), "Temporary"), draft, assistant.Id, null, false };

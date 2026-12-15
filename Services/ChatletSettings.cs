@@ -338,6 +338,14 @@ public sealed partial class ChatletSettings : ObservableObject
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Chat)]
     public bool HasContextMeter { get; set => SetProperty(ref field, value); } = true;
 
+    [DynamicLocaleKey(LocaleKey.Chatlet_HasInlineInsights)]
+    [SettingsItem(Group = LocaleKey.Chatlet_Group_Chat)]
+    public bool HasInlineInsights { get; set => SetProperty(ref field, value); } = true;
+
+    [DynamicLocaleKey(LocaleKey.Chatlet_HasFrameletTools)]
+    [SettingsItem(Group = LocaleKey.Chatlet_Group_Chat)]
+    public bool HasFrameletTools { get; set => SetProperty(ref field, value); } = true;
+
     [DynamicLocaleKey(LocaleKey.Chatlet_HasAssistantPicker)]
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Chat)]
     public bool HasAssistantPicker { get; set => SetProperty(ref field, value); } = true;

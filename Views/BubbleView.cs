@@ -1,4 +1,5 @@
 using Avalonia;
+using CommunityToolkit.Mvvm.Messaging;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -16,7 +17,7 @@ using Glyph = Tabler.Avalonia.TablerIconKind;
 namespace Posyra.Chatlet.Views;
 
 /// <summary>A single continuous reading surface. Empty chats use just the editor and its attachment strip.</summary>
-internal sealed class BubbleView : Panel, IDisposable
+internal sealed partial class BubbleView : Panel, IDisposable
 {
     public Control Header { get; }
     public Control EditorGrip => _composer.Grip;
@@ -48,7 +49,7 @@ internal sealed class BubbleView : Panel, IDisposable
         _settings = bridge.Settings;
         _compact = _settings.Density == DensityChoice.Compact;
         _menu = new ActionsMenu(kit);
-        _composer = new Composer(bridge, kit, _menu, OpenMenu, Notify);
+        _composer = new Composer(bridge, kit, _menu, OpenMenu, Notify, OpenDetails);
         _composer.SizeRequested += Reflow;
         _feed = new Transcript(bridge, kit, Copy, text => _composer.Append(text, true));
         _feed.ExtentChanged += Reflow;
@@ -115,6 +116,7 @@ internal sealed class BubbleView : Panel, IDisposable
         ResizeGrip.PointerExited += (_, _) => ResizeGrip.Opacity = .04;
         kit.Motion.Fade(ResizeGrip);
         Children.AddRange([_layout, ResizeGrip, _toast]);
+        BindInsights();
         Refresh();
     }
 
@@ -122,6 +124,7 @@ internal sealed class BubbleView : Panel, IDisposable
 
     public double PreferredHeight(double limit)
     {
+        if (_details is not null) return limit;
         var composer = Math.Max(IsMinimal ? 46 : 69, _composer.DesiredSize.Height);
         if (IsMinimal) return Math.Min(limit, composer + 2);
         var fixedHeight = Header.DesiredSize.Height + _notice.DesiredSize.Height + composer + 4;
@@ -133,6 +136,7 @@ internal sealed class BubbleView : Panel, IDisposable
     {
         if (_disposed) return;
         var current = _bridge.Current;
+        if (_details is not null && (_insightChat != current.Data.Metadata.Id || _bridge.HasRequest)) CloseDetails(false);
         var pending = current.PendingInputs.WaitingCount;
         var minimal = _settings.IsAutoHeight && !current.Data.HasHistory && !current.IsBusy && !_bridge.HasRequest && pending == 0;
         var changed = minimal != IsMinimal;
@@ -160,7 +164,7 @@ internal sealed class BubbleView : Panel, IDisposable
         _noticeText.Text = _bridge.HasRequest ? Of("需要你确认 · 打开完整聊天", "Needs your input · Open full chat") :
             current.Input.Edit is not null ? Of("正在编辑消息", "Editing a message") :
             Of($"{pending} 条待处理 · 查看队列", $"{pending} waiting · View queue");
-        ResizeGrip.IsVisible = !_settings.IsLocked && !minimal;
+        ResizeGrip.IsVisible = _details is null && !_settings.IsLocked && !minimal;
         if (changed) Reflow();
     }
 
@@ -180,7 +184,7 @@ internal sealed class BubbleView : Panel, IDisposable
 
     private void ShowContext()
     {
-        if (_bridge.HasInsights) { _bridge.Run(Intent.Insights); return; }
+        if (_bridge.HasInsights) { if (!OpenDetails()) _bridge.Run(Intent.Insights); return; }
         var usage = _bridge.Current.ContextUsage.Snapshot;
         Notify(usage.HasUsage ? Of("上下文 ", "Context ") + TurnContent.Usage(usage) +
             (usage.HasUsageRatio ? $"  ·  {usage.TotalTokenCount:N0} / {usage.ContextLimit:N0}" : "") : Of("尚无用量数据", "No usage reported yet"));
@@ -254,6 +258,8 @@ internal sealed class BubbleView : Panel, IDisposable
         if (_disposed) return;
         _disposed = true;
         _clearToast?.Dispose();
+        CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger.Default.UnregisterAll(this);
+        ReleaseInsights();
         _menu.Dispose();
         _signal.Pause();
         _feed.ExtentChanged -= Reflow;

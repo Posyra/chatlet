@@ -133,6 +133,8 @@
   <data name="Chatlet_ShowUserText" xml:space="preserve"><value>Show my questions</value></data>
   <data name="Chatlet_ShowTopic" xml:space="preserve"><value>Show conversation title in the bubble</value></data>
   <data name="Chatlet_HasContextMeter" xml:space="preserve"><value>Show usage and Context Insight shortcut</value></data>
+  <data name="Chatlet_HasInlineInsights" xml:space="preserve"><value>Open Context Insight inside the bubble</value></data>
+  <data name="Chatlet_HasFrameletTools" xml:space="preserve"><value>Show Framelet tools in the attachment menu</value></data>
   <data name="Chatlet_HasAssistantPicker" xml:space="preserve"><value>Show assistant picker</value></data>
   <data name="Chatlet_HasAttachmentMenu" xml:space="preserve"><value>Show attachment menu</value></data>
   <data name="Chatlet_HasTurnActions" xml:space="preserve"><value>Show copy and quote actions</value></data>

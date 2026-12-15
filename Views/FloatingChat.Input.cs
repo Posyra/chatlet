@@ -146,13 +146,17 @@ internal sealed partial class FloatingChat
         else if (Shortcuts.Match(args, _s.FoldKey)) _bridge.Run(pill ? Intent.Expand : Intent.Fold);
         else if (args.Key == Key.Escape && args.KeyModifiers == KeyModifiers.None)
         {
+            if (_bubble?.CloseDetails() == true) { args.Handled = true; return; }
             _bridge.Run(pill || _s.OnEscape == EscapeChoice.Hide ? Intent.Hide : _s.OnEscape == EscapeChoice.Full ? Intent.Full : Intent.Fold);
         }
         else if (pill && args.Key is Key.Enter or Key.Space) _bridge.Run(Intent.Expand);
         else if (args.Key == Key.W && args.KeyModifiers == primary) _bridge.Run(Intent.Hide);
         else if (args.Key == Key.N && args.KeyModifiers == primary) _bridge.Run(Intent.New);
         else if (args.Key == Key.H && args.KeyModifiers == primary) _bridge.Run(Intent.History);
-        else if (args.Key == Key.I && args.KeyModifiers == (primary | KeyModifiers.Shift) && _bridge.HasInsights) _bridge.Run(Intent.Insights);
+        else if (args.Key == Key.I && args.KeyModifiers == (primary | KeyModifiers.Shift) && _bridge.HasInsights)
+        {
+            if (pill || _bubble?.OpenDetails() != true) _bridge.Run(Intent.Insights);
+        }
         else if (args.Key == Key.D && args.KeyModifiers == primary) _s.IsPinned = !_s.IsPinned;
         else if (args.Key == Key.End && args.KeyModifiers == primary) _bubble?.GoToEnd();
         else if (args.Key == Key.F10 && args.KeyModifiers == KeyModifiers.Shift) _bubble?.ShowMenu();

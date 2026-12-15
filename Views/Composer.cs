@@ -44,6 +44,8 @@ internal sealed class Composer : Border, IDisposable
     private readonly ChatAttachmentItemsControl _attachments;
     private readonly ScrollViewer _strip;
     private readonly ChatCustomAssistantSelector _assistant;
+    private readonly Func<string, bool> _details;
+    private readonly Button _meter;
     private readonly Button _send, _stop, _add, _prompts, _expand, _more;
     private readonly Grid _rows, _bar;
     private readonly ActionsMenu _menu;
@@ -54,12 +56,19 @@ internal sealed class Composer : Border, IDisposable
     private bool? _minimal;
     private Glyph? _glyph;
 
-    public Composer(ChatBridge bridge, Kit kit, ActionsMenu menu, Action<Button> openMenu, Action<string> alert)
+    public Composer(ChatBridge bridge, Kit kit, ActionsMenu menu, Action<Button> openMenu, Action<string> alert, Func<string, bool> details)
     {
         _bridge = bridge;
         _kit = kit;
         _menu = menu;
         _alert = alert;
+        _details = details;
+        var usage = Of("上下文洞察", "Context Insight");
+        _meter = kit.Surface(new Border(), usage, () => { if (!details("overview")) bridge.Run(Intent.Insights); }).Named("Meter");
+        _meter.Padding = new Thickness(3, 1);
+        _meter.CornerRadius = new CornerRadius(14);
+        _meter.IsVisible = false;
+        HintTip.Set(_meter, usage);
         _model = bridge.Model;
         var compact = bridge.Settings.Density == DensityChoice.Compact;
         _editor = new ChatTextEditor
@@ -89,7 +98,7 @@ internal sealed class Composer : Border, IDisposable
         _expand = kit.Button(Glyph.ArrowsDiagonal, null, Of("完整聊天", "Full chat"), () => bridge.Run(Intent.Full), height: buttonSize).Named("InlineFull");
         _more = kit.Button(Glyph.Dots, null, Of("更多选项", "More options"), () => openMenu(_more!), height: buttonSize).Named("InlineMore");
         foreach (var button in new[] { _send, _stop, _add, _prompts, _expand, _more }) button.CornerRadius = new CornerRadius(20);
-        var right = Row(2, _expand, _more, _prompts, _send, _stop);
+        var right = Row(2, _expand, _more, _prompts, _meter, _send, _stop);
         right.VerticalAlignment = VerticalAlignment.Center;
         Grip = new Border { Child = Brand.Mark(24), Padding = new Thickness(3, 0), Background = Brushes.Transparent,
             Cursor = new Cursor(StandardCursorType.SizeAll) }.Named("ComposerGrip");
@@ -105,6 +114,13 @@ internal sealed class Composer : Border, IDisposable
         ApplyLayout(false);
         Refresh();
     }
+
+    public void SetMeter(Control? visual)
+    {
+        _meter.Content = visual;
+        _meter.IsVisible = visual is not null;
+    }
+    public void FocusMeter() { if (_meter.IsVisible) _meter.Focus(); else FocusEditor(); }
 
     public void ApplyLayout(bool minimal)
     {
@@ -163,6 +179,19 @@ internal sealed class Composer : Border, IDisposable
             if (_bridge.HasFramelet)
             {
                 rows.Break();
+                if (_bridge.FrameAction("probe"))
+                {
+                    rows.Caption(Of("帧贴", "Framelet"));
+                    void Add(Glyph glyph, string title, string action) => rows.Add(glyph, title, () =>
+                    {
+                        if (!_bridge.FrameAction(action)) _alert(Of("暂时无法使用帧贴，请稍后重试", "Framelet is busy or unavailable"));
+                    }, "Framelet." + action);
+                    Add(Glyph.PhotoUp, Of("截图提问", "Ask about a screenshot"), "ask");
+                    Add(Glyph.PhotoEdit, Of("截图并标注", "Capture and annotate"), "capture");
+                    Add(Glyph.ArrowsVertical, Of("滚动长截图", "Scrolling capture"), "scroll");
+                    Add(Glyph.Clipboard, Of("编辑剪贴板内容", "Edit clipboard contents"), "clipboard");
+                    if (_bridge.FrameAction("can-repeat")) Add(Glyph.Refresh, Of("重截上次区域", "Capture last region again"), "repeat");
+                }
                 rows.Add(Glyph.Photo, Of("打开帧贴工作台", "Open Framelet"), () => _bridge.Run(Intent.Framelet), "Framelet");
             }
         }, true);
@@ -231,7 +260,7 @@ internal sealed class Composer : Border, IDisposable
                 _ => (Glyph.ArrowUp, Of("发送", "Send"))
             };
             if (_bridge.IsInsightCommand)
-                (icon, label) = (Glyph.ChartDonut, Of("在完整聊天中处理本地洞察命令", "Review the local insight command in full chat"));
+                (icon, label) = (Glyph.ChartDonut, Of("打开本地洞察，不发送消息", "Open local insights without sending"));
             if (_glyph != icon)
             {
                 _glyph = icon;
@@ -273,6 +302,11 @@ internal sealed class Composer : Border, IDisposable
     private void Submit(bool alternate)
     {
         if (_disposed || _updating || IsComposing || _draft != _bridge.Current.Input.ActiveDraft || _editor.Text != _model.ChatInputAreaText) return;
+        if (_bridge.IsInsightCommand && _details("command:" + _model.ChatInputAreaText))
+        {
+            _model.ChatInputAreaText = string.Empty;
+            return;
+        }
         _bridge.Submit(alternate);
         FocusEditor();
     }
