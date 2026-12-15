@@ -52,8 +52,30 @@ internal static class StageChecks
                Alpha(size.Width/2,size.Height/2) > 220 && Alpha(size.Width/2,size.Height-(int)(scale*10)) is > 3 and < 150;
     }
 
+    // Place a high-contrast chip at the extreme lower right. A logical-to-physical
+    // source rectangle mistake can clip this corner while all window bounds still pass.
+    private static bool PreviewHasCorner(double scale)
+    {
+        var input = new RenderTargetBitmap(PixelSize.FromSize(new Size(200, 120), scale), new Vector(96 * scale, 96 * scale));
+        using (var g = input.CreateDrawingContext())
+        {
+            g.DrawRectangle(Brushes.Black, null, new Rect(0, 0, 200, 120));
+            g.DrawRectangle(Brushes.White, null, new Rect(184, 108, 16, 12));
+        }
+        using var source = new FullPreview(input, default, new Size(202, 122));
+        source.Visual.Measure(new Size(200, 120));
+        source.Visual.Arrange(new Rect(0, 0, 200, 120));
+        using var result = new RenderTargetBitmap(new PixelSize(200, 120), new Vector(96, 96));
+        result.Render(source.Visual);
+        var pixels = GC.AllocateArray<byte>(200 * 120 * 4, pinned: true);
+        result.CopyPixels(new PixelRect(0, 0, 200, 120), Marshal.UnsafeAddrOfPinnedArrayElement(pixels, 0), pixels.Length, 800);
+        return pixels[(116 * 200 + 195) * 4] > 230 && pixels[(100 * 200 + 169) * 4] < 25;
+    }
+
     private static async Task ZoomAsync(IModTestContext host, string output, Action<bool, string> check)
     {
+        foreach (var scale in new[] { .8, 1d, 1.12, 1.25, 1.5, 2d })
+            check(PreviewHasCorner(scale), $"the full-chat snapshot preserves the bottom right at {scale:P0} backing scale");
         var clock = new SampleClock();
         var target = new Window { Width = 720, Height = 510, Position = new(125, 102), WindowDecorations = WindowDecorations.None,
             Background = Brushes.White, Content = new TextBlock { Text = "Full view", FontSize = 29 } };

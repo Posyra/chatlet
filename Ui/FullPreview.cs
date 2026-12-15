@@ -14,17 +14,30 @@ namespace Posyra.Chatlet.Ui;
 /// </summary>
 internal sealed class FullPreview : IDisposable
 {
-    private RenderTargetBitmap? _pixels;
-    public SurfaceFrame Frame { get; }
-    public Image Visual { get; }
-
-    private FullPreview(RenderTargetBitmap pixels, PixelPoint origin, Size size)
+    // RenderTargetBitmap reports a logical Size, while the renderer addresses its
+    // source rectangle in backing pixels. An Image with Stretch.Fill silently crops
+    // the right and bottom at fractional DPI and at Retina backing scales.
+    internal sealed class PreviewSurface(RenderTargetBitmap bitmap) : Control
     {
-        _pixels = pixels;
-        Frame = new(origin, size, 11, 1, 0, 1);
-        Visual = new Image
+        internal RenderTargetBitmap? Source { get; set; } = bitmap;
+
+        public override void Render(DrawingContext context)
         {
-            Source = pixels, Width = size.Width - 2, Height = size.Height - 2, Stretch = Stretch.Fill,
+            if (Source is not { } source) return;
+            var pixels = source.PixelSize;
+            context.DrawImage(source, new Rect(0, 0, pixels.Width, pixels.Height), new Rect(Bounds.Size));
+        }
+    }
+
+    public SurfaceFrame Frame { get; }
+    public PreviewSurface Visual { get; }
+
+    internal FullPreview(RenderTargetBitmap pixels, PixelPoint origin, Size size)
+    {
+        Frame = new(origin, size, 11, 1, 0, 1);
+        Visual = new PreviewSurface(pixels)
+        {
+            Width = size.Width - 2, Height = size.Height - 2,
             IsHitTestVisible = false, RenderTransformOrigin = RelativePoint.TopLeft
         }.Named("Transition.Full");
         RenderOptions.SetBitmapInterpolationMode(Visual, BitmapInterpolationMode.MediumQuality);
@@ -64,8 +77,8 @@ internal sealed class FullPreview : IDisposable
 
     public void Dispose()
     {
+        var source = Visual.Source;
         Visual.Source = null;
-        _pixels?.Dispose();
-        _pixels = null;
+        source?.Dispose();
     }
 }
