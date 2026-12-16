@@ -198,7 +198,6 @@ internal sealed partial class FloatingChat
     private void StopDelays()
     {
         _hover?.Dispose(); _hover = null;
-        _unpeek?.Dispose(); _unpeek = null;
     }
 
     private void ActivatedWindow(object? sender, EventArgs e)
@@ -222,7 +221,6 @@ internal sealed partial class FloatingChat
 
     private void Entered(object? sender, PointerEventArgs args)
     {
-        _unpeek?.Dispose(); _unpeek = null;
         if (_disposed || _captureHolds > 0 || !IsOpen || Mode != ViewChoice.Capsule || _capsule is not { CanPeek: true, IsPeeking: false } || _gesture is not null) return;
         _hover?.Dispose();
         _hover = DispatcherTimer.RunOnce(() =>
@@ -235,12 +233,7 @@ internal sealed partial class FloatingChat
     private void Left(object? sender, PointerEventArgs args)
     {
         _hover?.Dispose(); _hover = null;
-        if (_disposed || _captureHolds > 0 || _capsule?.IsPeeking != true) return;
-        _unpeek?.Dispose();
-        _unpeek = DispatcherTimer.RunOnce(() =>
-        {
-            _unpeek = null;
-            if (!_disposed && !IsPointerOver && _gesture is null && _capsule?.SetPeek(false) == true) QueueReflow();
-        }, TimeSpan.FromMilliseconds(120));
+        if (_disposed || _captureHolds > 0 || !IsOpen || Mode != ViewChoice.Capsule || _gesture is not null) return;
+        if (_capsule?.SetPeek(false) == true) QueueReflow();
     }
 }

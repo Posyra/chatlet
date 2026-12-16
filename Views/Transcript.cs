@@ -346,7 +346,8 @@ internal sealed class TurnView : StackPanel, IDisposable
                     FontSize = _bridge.Settings.TextSize, Foreground = _kit.Ink, AllowLocalLinks = false,
                     HorizontalAlignment = HorizontalAlignment.Stretch, ClipToBounds = true
                 };
-                var animate = _bridge.Settings.HasMessageMotion && _kit.Motion.Mode == MotionChoice.Full;
+                // Reopening a folded sheet must not replay the reveal of settled text.
+                var animate = live && _bridge.Settings.HasMessageMotion && _kit.Motion.Mode == MotionChoice.Full;
                 renderer.StreamingRevealDuration = TimeSpan.FromMilliseconds(animate ? 128 : 0);
                 renderer.StreamingRevealRiseDuration = TimeSpan.FromMilliseconds(animate ? 176 : 0);
                 renderer.StreamingRevealOffset = animate ? 1.8 : 0;

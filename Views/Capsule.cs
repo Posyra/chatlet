@@ -70,7 +70,7 @@ internal sealed class Capsule : Border, IDisposable
         if (current.IsBusy || !settings.HasCompletionCue) _unread = false;
         else if (_wasBusy && settings.HasCompletionCue) _unread = true;
         _wasBusy = current.IsBusy;
-        if (!CanPeek && IsPeeking) SetPeek(false);
+        if (IsPeeking && !CanPeek) { IsPeeking = false; _peek.Text = null; }
         var orb = settings.CapsuleStyle == CapsuleChoice.Orb && !IsPeeking;
         var showTitle = settings.CapsuleStyle == CapsuleChoice.Topic && !current.Data.Metadata.IsTemporary;
         var small = !IsPeeking && settings.CapsuleWidth < 158;
@@ -96,18 +96,19 @@ internal sealed class Capsule : Border, IDisposable
 
     public bool SetPeek(bool show)
     {
+        if (IsPeeking == show) return false;
         if (!show)
         {
             IsPeeking = false;
             _peek.Text = null;
-            _peek.IsVisible = false;
+            Refresh(); // Restore orb padding, centered grip and title in the same pass.
             return true;
         }
         if (!CanPeek || TurnContent.Read(_bridge.Current.Data.SelectedTurns[^1]).Preview(155) is not { Length: > 0 } text) return false;
         IsPeeking = true;
         _peek.Text = text;
         Refresh();
-        _kit.Motion.Enter(_peek, 3, delay: 50, duration: 135);
+        _kit.Motion.Enter(_peek, 3, duration: 135);
         return true;
     }
 

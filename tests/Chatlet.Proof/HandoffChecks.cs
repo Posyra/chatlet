@@ -1,6 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input;
+using Avalonia.VisualTree;
 using Avalonia.Media.Imaging;
 using System.Runtime.InteropServices;
 using DynamicData;
@@ -127,6 +127,30 @@ internal static class HandoffChecks
             await Pump(host, 4);
             check(!native.IsVisible && native.Opacity == 1 && !shell.IsVisible && Find<Control>(shell, "Transition.Full") is null,
                 "hiding in the middle of a full zoom leaves neither a flash nor a late host reveal");
+            bridge.Run(Intent.Expand);
+            await Pump(host, 23);
+            bridge.Run(Intent.AutoFold);
+            await Wait(host, () => Find<ChatTextEditor>(shell, "Editor") is null, "the restored launcher");
+            check(shell.Position == capsulePosition && !native.IsVisible, "Last position remembers both origins after a manual hide in the same chat");
+            settings.HasHoverPeek = true;
+            settings.CapsuleStyle = CapsuleChoice.Orb;
+            await chat.DispatchAsync(() =>
+            {
+                chat.Data.StartTurn(new UserChatMessage("A fixture", []));
+                var answer = new AssistantChatMessage();
+                answer.AddSpan(new AssistantChatMessageTextSpan("A short preview"));
+                chat.Data.Append(answer);
+            });
+            await Pump(host, 15);
+            var orb = Find<Capsule>(shell, "Capsule")!;
+            check(orb.SetPeek(true) && Find<TextBlock>(orb, "Peek")?.IsVisible == true, "a saved chat supports hover preview on an orb");
+            check(orb.SetPeek(false) && Find<Button>(orb, "CapsuleHide")?.IsVisible == false &&
+                Find<TextBlock>(orb, "CapsuleLabel")?.IsVisible == false && orb.Padding == default,
+                "the orb restores its centered artwork and hides both labels immediately after preview");
+            bridge.Run(Intent.Expand);
+            await Wait(host, () => Find<Capsule>(shell, "Capsule") is null, "finish orb expansion");
+            check(shell.GetVisualDescendants().OfType<BufferedMarkdownRenderer>().Any(r => r.StreamingRevealDuration == TimeSpan.Zero),
+                "completed Markdown does not run a second reveal when expanding an orb");
         }
         finally
         {

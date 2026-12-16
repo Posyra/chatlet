@@ -36,7 +36,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
     private Guid _shownChat;
     private int _presentation;
     private readonly DispatcherTimer _idle = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
-    private IDisposable? _hover, _unpeek;
+    private IDisposable? _hover;
     private long _lastInput;
 
     public FloatingChat(ChatBridge bridge, TimeProvider? time = null)
@@ -102,14 +102,15 @@ internal sealed partial class FloatingChat : Window, IDisposable
                 _bubble.SizeRequested += QueueReflow;
                 _bubble.MenuChanged += MenuChanged;
             }
-            _bubble.Refresh();
-            _capsule?.SetPeek(false);
+            else _bubble.Refresh();
+            // Let a live hover preview fade with the outgoing capsule. Clearing
+            // it here would flash the small layout inside the larger rectangle.
         }
         else
         {
             _bubble?.CloseMenu();
-            _capsule ??= new Capsule(_bridge, _kit);
-            _capsule.Refresh();
+            if (_capsule is null) _capsule = new Capsule(_bridge, _kit);
+            else if (!_capsule.SetPeek(false)) _capsule.Refresh();
         }
         _stage.Bind(_bubble, _capsule);
         var previous = ((resume && opening) || wasHiding) && _lastVisible.HasValue ? _lastVisible.Value : _stage.Target;
@@ -234,7 +235,13 @@ internal sealed partial class FloatingChat : Window, IDisposable
     public void Rebuild()
     {
         if (_disposed || _rebuilding) return;
-        if (_hiding) _stage.Finish();
+        if (_hiding)
+        {
+            // The target may still be waiting for its first committed frame.
+            // Leave the cover intact and resolve the new style on the next open.
+            _stage.Finish();
+            if (_hiding) { _hasDeferredStyle = true; return; }
+        }
         if (IsComposing) { _hasDeferredStyle = true; return; }
         _hasDeferredStyle = false;
         _rebuilding = true;

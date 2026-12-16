@@ -356,7 +356,7 @@ internal sealed partial class ChatSession : IDisposable
         var reopen = _shell?.IsOpen != true;
         if (manual && showing && reopen) Bridge.Bookmark.Save(Bridge.Current.Input.ActiveDraft, Bridge.FullEditor);
         _shell ??= new FloatingChat(Bridge);
-        resume |= manual && reopen && showing && anchor is null && _s.ManualAnchor == AnchorChoice.Last &&
+        resume |= manual && reopen && anchor is null && _s.ManualAnchor == AnchorChoice.Last &&
             _s.ShouldRememberPosition && _shell.CanResume;
         var placement = anchor ?? (reopen ? _s.ManualAnchor : null);
         var pointer = !_isolated && !resume && placement is AnchorChoice.Pointer or AnchorChoice.Last ? PointerLocation.Read() : null;
