@@ -52,6 +52,8 @@ internal static class TranscriptChecks
             BufferedMarkdownRenderer[] Renderers() => win.GetVisualDescendants().OfType<BufferedMarkdownRenderer>().ToArray();
             await Wait(host, () => Renderers() is [_, { DocumentUpdate: not null }], "initial Markdown");
             var renderer = Renderers()[^1];
+            check(Find<ScrollViewer>(win, "Feed") is { } feedScroll && !ShadUI.ScrollViewerAssist.GetIsScrollEdgeFadeEnabled(feedScroll),
+                "the streaming feed can follow the last line without switching a full-viewport mask");
             check(feed.GetVisualDescendants().OfType<TurnView>().Count() == 2 && renderer.Source == text.ContentMarkdownBuilder,
                 "the last two turns share their host text buffers");
             var version = renderer.DocumentUpdate!.Version;
