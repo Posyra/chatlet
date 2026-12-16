@@ -49,6 +49,11 @@ try
     {
         Check(Dispatcher.UIThread.CheckAccess(), "isolated Everywhere UI thread");
         ChatThemes.Install(Application.Current!);
+        if (args.Contains("--scenes"))
+        {
+            await SceneChecks.RunAsync(host, Check);
+            return;
+        }
         if (args.Contains("--handoff"))
         {
             await HandoffChecks.RunAsync(host, output, Check);

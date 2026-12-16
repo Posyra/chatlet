@@ -296,7 +296,15 @@ internal sealed partial class FloatingChat : Window, IDisposable
     public bool ZoomToHost(FullPreview preview, HostTransition transition)
     {
         if (_disposed || !IsOpen || !preview.Fits(_desktop, _stage.Painted)) { preview.Dispose(); return false; }
-        _stage.BindFull(preview);
+        // A same-frame reversal may already be painted at full size. The final
+        // callback can run synchronously, so schedule the read before starting it.
+        if (_stage.HasPreview && _stage.Painted.Full > 0)
+            preview.Dispose();
+        else
+        {
+            _stage.BindFull(preview);
+            transition.PreparePreview(preview);
+        }
         Dismiss(true, destination: preview.Frame, transition: transition);
         return true;
     }
@@ -315,7 +323,11 @@ internal sealed partial class FloatingChat : Window, IDisposable
         _idle.Stop();
         var origin = _stage.Painted;
         var target = destination ?? (_kit.Motion.Mode == MotionChoice.Full ? origin.Inset(_desktop, .83, null) : origin with { Alpha = 0 });
-        _stage.To(_desktop, target, _kit.Motion.Mode, destination.HasValue ? _s.Duration : animate ? Math.Min(155, _s.Duration / 2) : 0, () =>
+        // Reserve the last fifth of the selected duration for the live window.
+        // The overlap belongs to the same zoom, not a second animation afterwards.
+        var dissolve = Math.Min(55, _s.Duration / 5);
+        var duration = destination.HasValue ? _s.Duration - dissolve : animate ? Math.Min(155, _s.Duration / 2) : 0;
+        _stage.To(_desktop, target, _kit.Motion.Mode, duration, () =>
         {
             if (!_hiding || _disposed || presentation != _presentation) return;
             if (transition is null) Finish();
@@ -323,7 +335,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
             {
                 if (!_hiding || _disposed || presentation != _presentation) return;
                 var frame = _stage.Painted;
-                _stage.To(_desktop, frame with { Alpha = 0 }, _kit.Motion.Mode, 58, Finish, retiring: true);
+                _stage.To(_desktop, frame with { Alpha = 0 }, _kit.Motion.Mode, dissolve, Finish, retiring: true);
             });
         }, retiring: true);
 

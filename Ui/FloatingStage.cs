@@ -45,6 +45,7 @@ internal sealed class FloatingStage
     public SurfaceFrame Painted { get; private set; }
     public SurfaceFrame Target { get; private set; }
     public bool Moving => _clock.Moving;
+    public bool HasPreview => _full?.Visual.Source is not null;
     private readonly Window _window;
     private readonly FrameClock _clock;
     private readonly Canvas _canvas = new();

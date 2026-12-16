@@ -54,6 +54,7 @@ internal sealed class HostTransition(Window host) : IDisposable
 
     private void AfterPaint(Window incoming, Action completed)
     {
+        CancelPaint();
         if (!incoming.IsVisible || ElementComposition.GetElementVisual(incoming) is not { } visual)
         {
             completed();
@@ -121,14 +122,19 @@ internal sealed class HostTransition(Window host) : IDisposable
         else if (_leaving) _clock.Complete();
     }
 
-    public void Reset()
+    private void CancelPaint()
     {
-        _leaving = false;
-        _exit = null;
         var paint = _paint;
         _paint = null;
         paint?.Cancel();
         paint?.Dispose();
+    }
+
+    public void Reset()
+    {
+        _leaving = false;
+        _exit = null;
+        CancelPaint();
         _clock.Cancel();
         _nativeCover?.Dispose(); _nativeCover = null;
         _lease?.Dispose(); _lease = null;

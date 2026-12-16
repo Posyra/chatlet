@@ -394,9 +394,7 @@ internal sealed partial class ChatSession : IDisposable
             if (wasOpen && manual)
             {
                 var preview = FullPreview.Plan(_host, motion);
-                if (preview is not null && _shell!.ZoomToHost(preview, _transition))
-                    _transition.PreparePreview(preview);
-                else
+                if (preview is null || !_shell!.ZoomToHost(preview, _transition))
                 {
                     _shell?.Dismiss(true);
                     _transition.Fade(true, _s.Duration, motion);

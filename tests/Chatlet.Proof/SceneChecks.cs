@@ -232,7 +232,7 @@ internal static class SceneChecks
         await Pump(host, 5);
         bridge.Run(Intent.Expand);
         bridge.Run(Intent.Full);
-        await Pump(host, 20);
+        await Wait(host, () => !shell.IsVisible && chat.IsVisible && chat.Opacity == 1, "the immediate full reversal to commit", 1400);
         check(!shell.IsVisible && chat.IsVisible && chat.Opacity == 1 && interrupted == bridge.Current && offline.Requests == requests,
             "reversing the handoff immediately restores exactly one visible full chat");
         chat.Hide();
