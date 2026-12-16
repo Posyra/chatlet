@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Posyra.Chatlet.Core;
+using Posyra.Chatlet.Platform;
 using Posyra.Chatlet.Services;
 
 namespace Posyra.Chatlet.Ui;
@@ -63,6 +64,7 @@ internal sealed class FloatingStage
     public FloatingStage(Window window, TimeProvider? time = null)
     {
         _window = window;
+        MacPresentation.PrepareOverlay(window);
         _clock = new FrameClock(window, time: time);
         _paper = new Border { BorderThickness = new Thickness(1), ClipToBounds = true, Child = Layers };
         _sheet = new Panel { RenderTransform = _offset, Children = { _shadow, _paper } };

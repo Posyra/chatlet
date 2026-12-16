@@ -17,7 +17,11 @@ internal static class MacFrameChecks
     public static void Run(Action<bool, string> check)
     {
         if (!OperatingSystem.IsMacOS()) throw new PlatformNotSupportedException();
-        AppBuilder.Configure<Application>().UsePlatformDetect().SetupWithoutStarting();
+        // Match the host's accessory process and avoid spawning a separate Stage Manager task.
+        AppBuilder.Configure<Application>().UsePlatformDetect().With(new MacOSPlatformOptions
+        {
+            ShowInDock = false, DisableDefaultApplicationMenuItems = true
+        }).SetupWithoutStarting();
         var window = new Window
         {
             ShowActivated = false, ShowInTaskbar = false, Topmost = true, WindowDecorations = WindowDecorations.None,

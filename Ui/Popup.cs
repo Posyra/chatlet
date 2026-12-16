@@ -7,6 +7,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Posyra.Chatlet.Platform;
 using static Posyra.Chatlet.Ui.Kit;
 using Glyph = Tabler.Avalonia.TablerIconKind;
 
@@ -58,6 +59,7 @@ internal sealed class ActionsMenu(Kit kit) : IDisposable
             Background = Brushes.Transparent, Topmost = parent.Topmost, RequestedThemeVariant = kit.Theme,
             TransparencyLevelHint = [WindowTransparencyLevel.Transparent], Width = width + 26
         };
+        MacPresentation.PrepareOverlay(popup);
         _popup = popup;
         // Measure the rows directly. A detached ScrollViewer has no template or extent yet.
         rows.Content.Measure(new Size(width - 14, double.PositiveInfinity));

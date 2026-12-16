@@ -43,7 +43,6 @@ internal sealed partial class FloatingChat : Window, IDisposable
         _bridge = bridge;
         _s = bridge.Settings;
         _kit = Kit.For(_s);
-        _stage = new FloatingStage(this, time);
         SetValue(ChatLinkInteraction.InteractionProperty, bridge.Host.GetValue(ChatLinkInteraction.InteractionProperty));
         Name = "ChatletWindow";
         Title = Tr.Title;
@@ -54,6 +53,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.Manual;
         SizeToContent = SizeToContent.Manual;
+        _stage = new FloatingStage(this, time);
         Configure();
         InstallDropTarget();
         _idle.Tick += Idle;
