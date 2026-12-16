@@ -49,6 +49,13 @@ try
     {
         Check(Dispatcher.UIThread.CheckAccess(), "isolated Everywhere UI thread");
         ChatThemes.Install(Application.Current!);
+        if (args.Contains("--motion"))
+        {
+            CoreChecks.Run(Check);
+            await StageChecks.RunAsync(host, output, Check);
+            await OutsideChecks.RunAsync(host, Check);
+            return;
+        }
         if (args.Contains("--walkthrough"))
         {
             LocaleManager.CurrentLocale = args.Contains("--english") ? LocaleName.En : LocaleName.ZhHans;

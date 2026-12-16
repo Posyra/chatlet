@@ -125,13 +125,25 @@ internal sealed partial class FloatingChat
         _desktop = Desktop.For(Screens, center, current.Position);
         var size = Desired(_desktop);
         var (point, docked) = _desktop.Snap(current.Position, size, _s.EdgeMargin, _s.Edge == EdgeChoice.Free || drag.Resize ? 0 : _s.SnapDistance);
-        if (_s.ShouldRememberPosition) _s.SavedPosition = _desktop.Remember(point, size, _s.EdgeMargin).Encode();
+        RememberMove(point, size);
         if (docked && _s.Edge == EdgeChoice.Fold && Mode == ViewChoice.Bubble)
         {
             _stage.Place(_desktop, Frame(point, size));
             _bridge.Run(Intent.Fold);
         }
         else Move(Frame(point, size), 145);
+    }
+
+    private void RememberMove(PixelPoint point, Size size)
+    {
+        if (Mode == ViewChoice.Capsule && _capsule?.IsPeeking == true)
+        {
+            var normal = CapsuleSize(_desktop);
+            point = _desktop.Resize(point, size, normal, _s.EdgeMargin);
+            size = normal;
+        }
+        _origins.Remember(_desktop, Mode, point, size, _s.EdgeMargin, moved: true);
+        if (_s.ShouldRememberPosition) _s.SavedPosition = _desktop.Remember(point, size, _s.EdgeMargin).Encode();
     }
 
     private void Keys(object? sender, KeyEventArgs args)
@@ -174,7 +186,7 @@ internal sealed partial class FloatingChat
             var y = args.Key == Key.Up ? -1 : args.Key == Key.Down ? 1 : 0;
             var point = _desktop.TravelFor(source.Size, _s.EdgeMargin).Clamp(new PixelPoint(source.Position.X + _desktop.Px(x * 20),
                 source.Position.Y + _desktop.Px(y * 20)));
-            if (_s.ShouldRememberPosition) _s.SavedPosition = _desktop.Remember(point, source.Size, _s.EdgeMargin).Encode();
+            RememberMove(point, source.Size);
             Move(Frame(point, source.Size), 105);
         }
         else return;

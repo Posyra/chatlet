@@ -24,6 +24,8 @@ internal sealed partial class FloatingChat : Window, IDisposable
     private readonly ChatBridge _bridge;
     private readonly ChatletSettings _s;
     private readonly FloatingStage _stage;
+    private readonly CompactOrigins _origins = new();
+    public bool CanResume => _lastVisible is not null && _shownChat == _bridge.Current.Data.Metadata.Id;
     private readonly List<Task> _pending = [];
     private BubbleView? _bubble;
     private Capsule? _capsule;
@@ -108,20 +110,21 @@ internal sealed partial class FloatingChat : Window, IDisposable
             _capsule.Refresh();
         }
         _stage.Bind(_bubble, _capsule);
-        var previous = resume && opening && _lastVisible.HasValue ? _lastVisible.Value : _stage.Target;
+        var previous = ((resume && opening) || wasHiding) && _lastVisible.HasValue ? _lastVisible.Value : _stage.Target;
         var saved = _s.ShouldRememberPosition ? Core.Dock.Parse(_s.SavedPosition) : null;
         var host = _bridge.Host;
         var hostPosition = host.Position;
         var hostSize = host.ClientSize;
         var forChat = Desktop.For(Screens, hostPosition, pointer);
         var rect = new PixelRect(hostPosition.X, hostPosition.Y, forChat.Px(hostSize.Width), forChat.Px(hostSize.Height));
-        if (resume && opening && _lastVisible.HasValue) anchor = null;
+        if (resume && (opening || wasHiding) && _lastVisible.HasValue) anchor = null;
         else if (opening && anchor is null) anchor = _s.ManualAnchor;
+        if (anchor is not null) _origins.Reset();
         var location = anchor switch
         {
             AnchorChoice.Last when saved is { } dock => dock.Display,
             AnchorChoice.Chat => rect.Center,
-            null => previous.Position,
+            null => _origins.For(mode) ?? previous.Position,
             _ => pointer
         };
         _desktop = Desktop.For(Screens, location, pointer ?? rect.Center);
@@ -133,7 +136,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
         var size = Desired(_desktop);
         var position = anchor is { } placement
             ? _desktop.Locate(size, _s.EdgeMargin, placement, pointer, _s.PointerGap, saved, rect)
-            : _desktop.Resize(previous.Position, previous.Size, size, _s.EdgeMargin);
+            : _origins.Resolve(_desktop, mode, size, _s.EdgeMargin, previous.Position, previous.Size);
         var next = Frame(position, size);
         SurfaceFrame? initial = null;
         if (opening)
@@ -178,14 +181,13 @@ internal sealed partial class FloatingChat : Window, IDisposable
         return new(position, size, radius, (folded ? _s.CapsuleOpacity : _s.BubbleOpacity) / 100d, folded ? 1 : 0);
     }
 
+    private Size CapsuleSize(Desktop screen) => screen.Fit(_s.CapsuleStyle == CapsuleChoice.Orb ? new Size(46, 46) :
+        new Size(_s.CapsuleWidth, _s.Density == DensityChoice.Compact ? 42 : 46), _s.EdgeMargin);
+
     private Size Desired(Desktop screen)
     {
         if (Mode == ViewChoice.Capsule)
-        {
-            var size = _capsule?.IsPeeking == true ? new Size(Math.Max(270, _s.CapsuleWidth), 111) :
-                _s.CapsuleStyle == CapsuleChoice.Orb ? new Size(46, 46) : new Size(_s.CapsuleWidth, _s.Density == DensityChoice.Compact ? 42 : 46);
-            return screen.Fit(size, _s.EdgeMargin);
-        }
+            return _capsule?.IsPeeking == true ? screen.Fit(new Size(Math.Max(270, _s.CapsuleWidth), 111), _s.EdgeMargin) : CapsuleSize(screen);
         var fit = screen.Fit(new Size(_s.BubbleWidth, _s.BubbleHeight), _s.EdgeMargin);
         if (_bubble is null || !_s.IsAutoHeight) return fit;
         var h = _bubble.PreferredHeight(fit.Height);
@@ -194,6 +196,8 @@ internal sealed partial class FloatingChat : Window, IDisposable
 
     private void Move(SurfaceFrame next, int duration, SurfaceFrame? initial = null)
     {
+        if (Mode != ViewChoice.Capsule || _capsule?.IsPeeking != true)
+            _origins.Remember(_desktop, Mode, next.Position, next.Size, _s.EdgeMargin);
         _stage.To(_desktop, next, _kit.Motion.Mode, duration, Arrived, initial);
     }
 
@@ -272,7 +276,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
             if (_stage.Moving) { _afterMotion = true; return; }
             var old = _stage.Target;
             var size = Desired(_desktop);
-            var position = _desktop.Resize(old.Position, old.Size, size, _s.EdgeMargin);
+            var position = _origins.Resolve(_desktop, Mode, size, _s.EdgeMargin, old.Position, old.Size);
             var frame = Frame(position, size);
             if (frame != old) Move(frame, Math.Min(165, _s.Duration));
         }, DispatcherPriority.Loaded);
@@ -348,8 +352,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
         var point = _stage.Target.Position;
         _desktop = Desktop.For(Screens, point);
         var size = Desired(_desktop);
-        _stage.Place(_desktop, Frame(_desktop.TravelFor(size, _s.EdgeMargin).Clamp(point), size));
-        Arrived();
+        Move(Frame(_desktop.TravelFor(size, _s.EdgeMargin).Clamp(point), size), 0);
     }
 
     protected override void OnClosing(WindowClosingEventArgs args)

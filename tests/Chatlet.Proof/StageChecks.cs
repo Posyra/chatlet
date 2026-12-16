@@ -279,6 +279,7 @@ internal static class StageChecks
         await Pump(host,23);
         check(floating.ClientSize.Width == s.CapsuleWidth + 26 && floating.ClientSize.Height == 68 && Find<ChatTextEditor>(floating,"Editor") is null,
             $"fold releases the renderer and shrinks the native hit surface ({floating.ClientSize})");
+        check(floating.Position == moved, "a bubble opened first folds to its upper-left corner, even in the lower half of the screen");
         var capsule = Find<Control>(floating,"CapsuleGrip")!;
         var center = capsule.TranslatePoint(new Point(49,18), floating)!.Value;
         floating.MouseMove(center);
@@ -288,7 +289,7 @@ internal static class StageChecks
         s.Motion = MotionChoice.Off;
         floating.Present(ViewChoice.Bubble, null, null, true);
         await Pump(host,15);
-        check(floating.ClientSize == expanded && root.Input.Draft.Text == "unsent draft" &&
+        check(floating.Position == moved && floating.ClientSize == expanded && root.Input.Draft.Text == "unsent draft" &&
             Find<ChatTextEditor>(floating,"Editor") is { } renewed && renewed != editor, $"reopen restores current history and draft in a new editor with animations disabled · {floating.ClientSize} vs {expanded} at {floating.Position}");
         Save((Control)floating.Content!, output, "stage-after", 2);
         var resize = Find<Control>(floating, "Resize")!;
@@ -298,6 +299,26 @@ internal static class StageChecks
         floating.MouseUp(r + new Point(82,72), MouseButton.Left);
         await Pump(host);
         check(!s.IsAutoHeight && s.BubbleWidth > 400 && s.BubbleHeight >= 278, $"manual resize persists in bubble units ({s.BubbleWidth}×{s.BubbleHeight})");
+        var resized = floating.Position;
+        floating.Present(ViewChoice.Capsule, AnchorChoice.BottomRight, null, false);
+        var launcher = floating.Position;
+        floating.Present(ViewChoice.Bubble, null, null, true);
+        var openedAt = floating.Position;
+        var primary = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
+        floating.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Left, KeyModifiers = primary | KeyModifiers.Alt });
+        var nudged = floating.Position;
+        floating.Present(ViewChoice.Capsule, null, null, false);
+        check(launcher != resized && launcher != openedAt && nudged != openedAt && floating.Position == launcher,
+            "moving the expanded sheet preserves the original bottom-right capsule position");
+        floating.Present(ViewChoice.Bubble, null, null, true);
+        check(floating.Position == nudged, "re-expansion restores the last bubble position independently");
+        floating.Present(ViewChoice.Capsule, null, null, false);
+        floating.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Left, KeyModifiers = primary | KeyModifiers.Alt });
+        var shifted = floating.Position;
+        floating.Present(ViewChoice.Bubble, null, null, true);
+        floating.Present(ViewChoice.Capsule, null, null, false);
+        check(shifted != launcher && floating.Position == shifted, "moving the capsule changes the return point immediately");
+        floating.Present(ViewChoice.Bubble, null, null, true);
         s.Motion = MotionChoice.Reduced;
         floating.Rebuild();
         await Pump(host, 9);

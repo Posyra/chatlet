@@ -49,6 +49,7 @@ internal static class CoreChecks
         {
             var rng = new Random(412);
             var valid = true;
+            var paired = true;
             for (var i=0; i<2500; i++)
             {
                 var bounds = new PixelRect(rng.Next(-4100,1200),rng.Next(-3200,800),rng.Next(260,4100),rng.Next(226,2200));
@@ -59,6 +60,21 @@ internal static class CoreChecks
                 var point = new PixelPoint(rng.Next(bounds.X-99,bounds.Right+99),rng.Next(bounds.Y-99,bounds.Bottom+99));
                 var snap = screen.Snap(point,size,margin,rng.Next(81));
                 var dock = Dock.Parse(screen.Remember(snap.Point,size,margin).Encode());
+                var pair = new CompactOrigins();
+                var launcher = screen.TravelFor(capsule, margin).At(rng.NextDouble(), rng.NextDouble());
+                var firstFold = pair.Resolve(screen, ViewChoice.Capsule, capsule, margin, snap.Point, size);
+                paired &= firstFold == screen.TravelFor(capsule, margin).Clamp(snap.Point);
+                pair.Remember(screen, ViewChoice.Capsule, launcher, capsule, margin, moved: true);
+                var opened = pair.Resolve(screen, ViewChoice.Bubble, size, margin, launcher, capsule);
+                pair.Remember(screen, ViewChoice.Bubble, opened, size, margin);
+                var home = pair.Resolve(screen, ViewChoice.Capsule, capsule, margin, opened, size);
+                paired &= launcher == home && pair.Resolve(screen, ViewChoice.Bubble, size, margin, home, capsule) == opened;
+                pair.Remember(screen, ViewChoice.Bubble, snap.Point, size, margin, moved: true);
+                paired &= pair.Resolve(screen, ViewChoice.Capsule, capsule, margin, snap.Point, size) == launcher;
+                pair.Remember(screen, ViewChoice.Capsule, firstFold, capsule, margin, moved: true);
+                paired &= pair.For(ViewChoice.Bubble) is null;
+                pair.Reset();
+                paired &= pair.For(ViewChoice.Capsule) is null;
                 var folded = screen.Resize(snap.Point,size,capsule,margin);
                 var expanded = screen.Resize(folded,capsule,size,margin);
                 valid &= screen.Locate(size,margin,AnchorChoice.Last,null,13,dock,default) == snap.Point;
@@ -70,6 +86,7 @@ internal static class CoreChecks
                 }
                 if (!valid) throw new InvalidOperationException($"Counterexample {screen} {size} {margin} {snap.Point} {folded} {expanded}");
             }
+            check(paired, $"2,500 independently moved bubble/capsule origins return to their exact points at {scale:P0}");
             check(valid,$"2,500 randomized docking and fold round trips at {scale:P0} scale");
         }
     }
