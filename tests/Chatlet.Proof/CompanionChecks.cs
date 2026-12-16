@@ -146,6 +146,25 @@ internal static class CompanionChecks
                 .OfType<ChatPresentationRowPresenter>().Any(p => p.Content is ProcessSummaryPresentationRow or ActivityGroupPresentationRow or ReasoningActivityItemPresentationRow),
                 "an actual Framelet image reply exposes the host reasoning controls inside the bubble");
             Save((Control)shell.Content!, output, "image-reasoning");
+            var summary = shell.GetVisualDescendants().OfType<ChatPresentationRowPresenter>()
+                .FirstOrDefault(row => row.Content is ProcessSummaryPresentationRow);
+            if (summary?.GetVisualDescendants().OfType<ToggleButton>().FirstOrDefault() is { } expand)
+                Click(shell, expand);
+            await Pump(host, 25);
+            foreach (var group in sent.Presentation.Rows.OfType<ActivityGroupPresentationRow>().ToArray())
+            {
+                group.IsExpanded = true;
+                foreach (var item in group.Items) item.IsExpanded = true;
+            }
+            foreach (var item in sent.Presentation.Rows.OfType<ActivityItemPresentationRow>().ToArray()) item.IsExpanded = true;
+            await Pump(host, 30);
+            check(transport.Reasoning is { } analysis && shell.GetVisualDescendants().OfType<SelectableTextBlock>()
+                    .Any(t => t.IsEffectivelyVisible && t.Text?.Contains(analysis, StringComparison.Ordinal) == true) &&
+                  !chat.IsVisible && transport.Requests == 1,
+                "an explicit expand shows the supplied image reasoning text without replaying the request or opening full chat");
+            Save((Control)shell.Content!, output, "image-reasoning-open");
+            if (summary?.Content is ProcessSummaryPresentationRow row) row.IsExpanded = false;
+            await Pump(host, 18);
         }
         var meter = Find<Button>(shell, "Meter");
         var enhanced = meter is { IsEffectivelyVisible: true, Content: Control { Name: "ContextInsightBubbleMeter" } };
