@@ -3,6 +3,8 @@ using System.IO.Pipelines;
 using System.Reflection;
 using Avalonia;
 using Avalonia.Platform;
+using Avalonia.Threading;
+using SkiaSharp;
 using Everywhere.Automation;
 using Everywhere.Interop;
 using Everywhere.Modding.Testing;
@@ -45,6 +47,7 @@ internal sealed class OfflineDesktop : IAsyncDisposable, IVisualElementBackend
         return (ChatVisualService)constructor.Invoke([source]);
     }
 
+    public Func<PixelRect, SKBitmap>? ComposeScreen { get; set; }
     private readonly PixelRect _screen = new(0, 0, 1920, 1080);
     private readonly PixelRect _window = new(50, 45, 580, 350);
     public VisualElementQueryResult? Query(VisualElementRetention retention, VisualElementLocator locator,
@@ -66,9 +69,28 @@ internal sealed class OfflineDesktop : IAsyncDisposable, IVisualElementBackend
         }
         protected override IVisualElementCursor CreateEnumeratorCore(VisualElementRelation relation, VisualElementQueryRequest request,
             int offset, CancellationToken token) => EmptyVisualElementEnumerator.Shared;
-        protected override Task<IVisualElementCapture> CaptureCoreAsync(CancellationToken cancellationToken) =>
-            Task.FromException<IVisualElementCapture>(new InvalidOperationException("Real screen capture is disabled in this fixture."));
+        protected override async Task<IVisualElementCapture> CaptureCoreAsync(CancellationToken cancellationToken)
+        {
+            if (!screen) throw new InvalidOperationException("Only the fixture display is available.");
+            return await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var compose = backend.ComposeScreen ?? throw new InvalidOperationException("No synthetic frame supplied.");
+                return new Frame(backend._screen, compose(backend._screen));
+            });
+        }
         protected override void ReleaseCore() { }
+    }
+
+    private sealed class Frame(PixelRect bounds, SKBitmap pixels) : IVisualElementCapture
+    {
+        public PixelRect Bounds => bounds;
+        public PixelFormat Format => PixelFormat.Bgra8888;
+        public AlphaFormat AlphaFormat => AlphaFormat.Premul;
+        public nint Data => pixels.GetPixels();
+        public PixelSize Size => new(pixels.Width, pixels.Height);
+        public int Stride => pixels.RowBytes;
+        public void Dispose() => pixels.Dispose();
     }
 
     void IDisposable.Dispose() { }

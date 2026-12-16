@@ -8,6 +8,8 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform;
+using Avalonia.Media.Imaging;
+using SkiaSharp;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Messaging;
 using Everywhere.Chat;
@@ -67,10 +69,10 @@ internal static class CompanionChecks
         }
     }
 
-    public static async Task RunAsync(IModTestContext host, string zip, string output, Action<bool,string> check)
+    public static async Task RunAsync(IModTestContext host, OfflineDesktop desktop, string zip, string output, Action<bool,string> check)
     {
         await LoadAsync(host, zip, check);
-        await ExerciseAsync(host, output, check);
+        await ExerciseAsync(host, desktop, output, check);
         await Pump(host,10);
         var stopped = await WithRendering(host.ModManager.SetEnabledAsync(HostChecks.Id, false));
         foreach (var message in stopped.Diagnostics) Console.WriteLine(message);
@@ -94,7 +96,7 @@ internal static class CompanionChecks
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static async Task ExerciseAsync(IModTestContext host, string output, Action<bool,string> check)
+    private static async Task ExerciseAsync(IModTestContext host, OfflineDesktop desktop, string output, Action<bool,string> check)
     {
         using var opened = new RoutingChecks();
         var chat = host.Services.GetRequiredService<ChatWindow>();
@@ -121,12 +123,14 @@ internal static class CompanionChecks
             draft.Input.Draft.Text == "Please describe the lighthouse." && draft.Input.Draft.Attachments.Single() is FileAttachment { IsImage: true } &&
             initial.Input.Draft.Text == "Untouched" && transport.Requests == 0, "Framelet’s real draft opens a capsule without sending or replacing old input");
         await HoldAsync(host, shell, chat, "Capsule", output, check);
+        var usesNativeVision = main.Items.Single(i => i.Tag as string == ChatBridge.FrameletId).Route!.GetType().Assembly
+            .GetType("Posyra.Framelet.Services.FrameletImages") is not null;
+        if (usesNativeVision) await CapturePixelsAsync(host, desktop, shell, chat, "Capsule", output, check);
         KeyPress(shell, Key.M, primary | KeyModifiers.Shift);
         await Pump(host,24);
         check(Find<ChatTextEditor>(shell,"Editor")?.Text == draft.Input.Draft.Text && Find<ChatAttachmentItemsControl>(shell,"Attachments")?.ItemsSource?.Cast<object>().Count() == 1,
             "opening a Framelet draft retains both the text and picture");
-        var usesNativeVision = main.Items.Single(i => i.Tag as string == ChatBridge.FrameletId).Route!.GetType().Assembly
-            .GetType("Posyra.Framelet.Services.FrameletImages") is not null;
+        if (usesNativeVision) await CapturePixelsAsync(host, desktop, shell, chat, "Editor", output, check);
         if (usesNativeVision) transport.Reasoning = Tr.Of("查看海湾东侧的灯塔。", "Checking the eastern edge of the bay.");
         await HandoffAsync(host, false, "Where is the lighthouse?");
         await Pump(host,24);
@@ -245,6 +249,75 @@ internal static class CompanionChecks
             Save((Control)shell.Content!, output, "frozen-" + name);
         }
         finally { hold?.Dispose(); hold?.Dispose(); }
+    }
+
+    // Composite only the test bubble into the in-memory automation display at
+    // the instant Framelet actually asks the host for a screenshot. Inspect the
+    // editor's unannotated source, independent of the lease/visibility checks.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static async Task CapturePixelsAsync(IModTestContext host, OfflineDesktop desktop, Window shell,
+        ChatWindow chat, string name, string output, Action<bool, string> check)
+    {
+        Window? editor = null;
+        var received = 0;
+        var visible = false;
+        byte[]? expected = null;
+        PixelSize area = default;
+        var before = shell.Position;
+        var capture = new ChatBridge(chat, new ChatletSettings(), host.Mods.IsAvailable, _ => { });
+        using var listen = Window.WindowOpenedEvent.AddClassHandler<Window>((w, _) =>
+        {
+            if (w.GetType().Name == "EditorWindow") editor = w;
+        }, RoutingStrategies.Direct, true);
+        desktop.ComposeScreen = screen =>
+        {
+            received++;
+            var raster = new SKBitmap(screen.Width, screen.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
+            using var canvas = new SKCanvas(raster);
+            canvas.Clear(new SKColor(51, 69, 82));
+            visible = shell.IsVisible && !chat.IsVisible && shell.Position == before && Find<Control>(shell, name) is { IsEffectivelyVisible: true };
+            if (visible && shell.Content is Control view)
+            {
+                var size = PixelSize.FromSize(view.Bounds.Size, 1);
+                using var shot = new RenderTargetBitmap(size, new Vector(96, 96));
+                shot.Render(view);
+                using var bitmap = new SKBitmap(size.Width, size.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
+                shot.CopyPixels(new PixelRect(size), bitmap.GetPixels(), bitmap.ByteCount, bitmap.RowBytes);
+                canvas.DrawBitmap(bitmap, 160, 108);
+                canvas.Flush();
+                area = size;
+            }
+            expected = SHA256.HashData(raster.GetPixelSpan());
+            return raster;
+        };
+        try
+        {
+            check(capture.FrameAction("capture"), $"{name} dispatches a real Framelet capture");
+            await Wait(host, () => editor?.IsVisible == true, "real Framelet editor over synthetic screen", 9000);
+            await Pump(host, 3);
+            var control = editor!.GetVisualDescendants().OfType<Control>().Single(c => c.GetType().Name == "PixelCanvas");
+            using var snapshot = (SKImage)control.GetType().GetMethod("Snapshot")!.Invoke(control, null)!;
+            using var pixels = new SKBitmap(snapshot.Width, snapshot.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
+            if (!snapshot.ReadPixels(pixels.Info, pixels.GetPixels(), pixels.RowBytes, 0, 0)) throw new IOException("No frozen pixels.");
+            var same = expected is not null && SHA256.HashData(pixels.GetPixelSpan()).SequenceEqual(expected);
+            var present = false;
+            if (area.Width > 0 && area.Height > 0)
+            {
+                using var proof = snapshot.Subset(new SKRectI(160, 108, 160 + area.Width, 108 + area.Height));
+                using var encoded = proof.Encode(SKEncodedImageFormat.Png, 100);
+                File.WriteAllBytes(Path.Combine(output, "captured-" + name + ".png"), encoded.ToArray());
+                present = pixels.GetPixel(160 + area.Width / 2, 108 + area.Height / 2) != new SKColor(51, 69, 82);
+            }
+            check(received == 1 && visible && same && present,
+                $"the real Framelet frozen {name} matches the rendered screen byte-for-byte, with no full-chat window (received {received}, visible {visible}, same {same}, present {present}, {snapshot.Width}×{snapshot.Height})");
+        }
+        finally
+        {
+            desktop.ComposeScreen = null;
+            editor?.Close();
+            editor = null;
+            await Pump(host, 10);
+        }
     }
 
     private sealed class CapturePicker : Window, IDisposable

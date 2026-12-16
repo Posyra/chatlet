@@ -64,7 +64,7 @@ try
         if (args.Contains("--companions"))
         {
             LocaleManager.CurrentLocale = args.Contains("--english") ? LocaleName.En : LocaleName.ZhHans;
-            await CompanionChecks.RunAsync(host, zip, output, Check);
+            await CompanionChecks.RunAsync(host, desktop, zip, output, Check);
             return;
         }
         if (args.Contains("--attachments"))
