@@ -9,7 +9,7 @@ By [Posyra](https://github.com/Posyra)　·　English　·　[简体中文](READ
 
 **Ask without losing your place.** Select a sentence or capture a detail. The answer opens beside it. Click back in the document and the bubble shrinks to a capsule while the reply continues. Click to return, or use the arrows at the top right to open full chat with your unfinished draft.
 
-<a href="https://everywhere.sylinko.com/mods/install/posyra.chatlet?sourceUrl=https%3A%2F%2Fraw.githubusercontent.com%2FPosyra%2Fchatlet%2Fmod-source%2Findex.json">
+<a href="https://everywhere.sylinko.com/mods/install/posyra.chatlet">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://everywhere.sylinko.com/badges/mod.svg?theme=dark&amp;lang=en" />
     <img alt="Install in Everywhere" src="https://everywhere.sylinko.com/badges/mod.svg?theme=light&amp;lang=en" height="42" />
@@ -22,9 +22,9 @@ By [Posyra](https://github.com/Posyra)　·　English　·　[简体中文](READ
   </picture>
 </a>
 
-[Open in the app](https://everywhere.sylinko.com/mods/open/posyra.chatlet?sourceUrl=https%3A%2F%2Fraw.githubusercontent.com%2FPosyra%2Fchatlet%2Fmod-source%2Findex.json)　·　[Signed index](https://raw.githubusercontent.com/Posyra/chatlet/mod-source/index.json)　·　[Install from the official registry](https://everywhere.sylinko.com/mods/install/posyra.chatlet) (once listed)
+[Official listing](https://everywhere.sylinko.com/mods/open/posyra.chatlet)　·　[Install from the author’s source](https://everywhere.sylinko.com/mods/install/posyra.chatlet?sourceUrl=https%3A%2F%2Fraw.githubusercontent.com%2FPosyra%2Fchatlet%2Fmod-source%2Findex.json)　·　[Source details](https://everywhere.sylinko.com/mods/open/posyra.chatlet?sourceUrl=https%3A%2F%2Fraw.githubusercontent.com%2FPosyra%2Fchatlet%2Fmod-source%2Findex.json)　·　[Signed index](https://raw.githubusercontent.com/Posyra/chatlet/mod-source/index.json)
 
-The badges use Everywhere’s launch pages. Install and subscribe use Posyra’s independent signed source `posyra.mods`. Review the source before confirming. Older clients can import the ZIP below.
+The install badge opens the official Everywhere registry. The optional subscription badge adds the author’s signed source `posyra.mods`. Review the mod and source in the app before confirming. Older clients can import a ZIP.
 
 [**Download**](https://github.com/Posyra/chatlet/releases/latest)　·　[Changelog](CHANGELOG.md)　·　[Builds](https://github.com/Posyra/chatlet/actions/workflows/release.yml)　·　[Verify a download](docs/releasing.md#verify-a-download)　·　[Artwork](docs/artwork.md)
 
