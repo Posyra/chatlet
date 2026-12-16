@@ -190,7 +190,7 @@ internal sealed partial class Composer : Border, IDisposable
     }
 
     private void Outline() => BorderBrush = _minimal == true ? Brushes.Transparent : _editor.IsKeyboardFocusWithin
-        ? new SolidColorBrush(((ISolidColorBrush)_kit.Solid).Color, .35) : _kit.Line;
+        ? _kit.FocusedLine : _kit.Line;
 
     private void Reflow(object? sender, SizeChangedEventArgs args) { UpdateBar(); SizeRequested?.Invoke(); }
 

@@ -58,6 +58,7 @@ internal static class SceneChecks
         KeyPress(shell, Key.F10, KeyModifiers.Shift);
         await Pump(host,9);
         check(popups.TryGetValue("Settings", out var settings) && settings.IsEffectivelyVisible, "Shift+F10 anchors the menu to the empty one-line editor");
+        check(popups["New"].IsKeyboardFocusWithin, "Shift+F10 focuses the first action for keyboard navigation");
         KeyPress(shell, Key.Escape);
         await Pump(host, 5);
         check(shell.IsVisible && Find<ChatTextEditor>(shell,"Editor")?.IsEffectivelyVisible == true, "Escape dismisses the menu first");

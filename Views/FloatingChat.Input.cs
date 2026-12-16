@@ -165,7 +165,7 @@ internal sealed partial class FloatingChat
         }
         else if (args.Key == Key.D && args.KeyModifiers == primary) _s.IsPinned = !_s.IsPinned;
         else if (args.Key == Key.End && args.KeyModifiers == primary) _bubble?.GoToEnd();
-        else if (args.Key == Key.F10 && args.KeyModifiers == KeyModifiers.Shift) _bubble?.ShowMenu();
+        else if (args.Key == Key.F10 && args.KeyModifiers == KeyModifiers.Shift) _bubble?.ShowMenu(true);
         else if (args.KeyModifiers == (primary | KeyModifiers.Alt) && !_s.IsLocked && args.Key is Key.Left or Key.Up or Key.Right or Key.Down)
         {
             _stage.Finish();

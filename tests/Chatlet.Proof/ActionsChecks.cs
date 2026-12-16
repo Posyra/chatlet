@@ -67,6 +67,9 @@ internal static class ActionsChecks
             Find<Button>(shell, "Session")?.IsEffectivelyVisible == true && Find<Button>(shell, "Hide")?.IsEffectivelyVisible == true,
             "session and hide live in the title bar, never the More menu");
         var firstAction = popups["New"];
+        check(!popups.Values.Any(button => button.IsKeyboardFocusWithin) && popups.Values.All(button =>
+            button.FocusAdorner?.Build() is Border { CornerRadius.TopLeft: > 0, IsHitTestVisible: false, BorderThickness.Top: > 0 }),
+            "a pointer-opened menu has no preselected row and only uses solid rounded keyboard focus");
         firstAction.Focus();
         KeyPress(firstAction, Key.Down);
         await Pump(host, 3);

@@ -18,6 +18,8 @@ internal sealed class PaperShadow : Control
     private static IBrush[] Profile(byte r, byte g, byte b, byte[] values) =>
         values.Select(a => (IBrush)new ImmutableSolidColorBrush(Color.FromArgb(a, r, g, b))).ToArray();
 
+    public PaperShadow() => ActualThemeVariantChanged += (_, _) => Style(ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark);
+
     public void Style(bool dark)
     {
         _shades = dark ? Night : Day;

@@ -87,6 +87,7 @@ internal sealed partial class Kit
     public SolidColorBrush Scrim { get; } = new();
     public SolidColorBrush Glass { get; } = new();
     public SolidColorBrush Field { get; } = new();
+    public SolidColorBrush FocusedLine { get; } = new() { Opacity = .45 };
     private Color _primary;
 
     public IBrush Sample(PaletteChoice choice)
@@ -142,7 +143,7 @@ internal sealed partial class Kit
             Iris.Copy(Swatch.From(PaletteChoice.Iris, dark));
             Peach.Copy(Swatch.From(PaletteChoice.Peach, dark));
         }
-        var fill = Main.Solid.Color;
+        var fill = FocusedLine.Color = Main.Solid.Color;
         var onFill = Get("PrimaryForegroundColor", Colors.White);
         OnSolid.Color = Contrast(fill, onFill) >= 4.5 ? onFill : BestText(fill);
         if (Contrast(OnSolid.Color, Main.Active.Color) < 4.5) Main.Active.Color = fill;

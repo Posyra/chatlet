@@ -206,7 +206,8 @@ internal sealed partial class BubbleView : Panel, IDisposable
     public void RestoreCursor() => _composer.RestoreCursor();
     public void FocusEditor() => _composer.FocusEditor();
     public void CloseMenu() => _menu.Hide();
-    public void ShowMenu() => OpenMenu(IsMinimal ? _composer.MenuAnchor : _more);
+    public void ShowMenu() => ShowMenu(false);
+    public void ShowMenu(bool keyboard) => OpenMenu(IsMinimal ? _composer.MenuAnchor : _more, keyboard);
     public bool CollapseTray() => _tray.Collapse();
     public void GoToEnd() => _feed.Jump();
 
@@ -225,7 +226,9 @@ internal sealed partial class BubbleView : Panel, IDisposable
             (usage.HasUsageRatio ? $"  ·  {usage.TotalTokenCount:N0} / {usage.ContextLimit:N0}" : "") : Of("尚无用量数据", "No usage reported yet"));
     }
 
-    private void OpenMenu(Button anchor)
+    private void OpenMenu(Button anchor) => OpenMenu(anchor, false);
+
+    private void OpenMenu(Button anchor, bool keyboard)
     {
         _menu.Show(anchor, rows =>
         {
@@ -246,7 +249,7 @@ internal sealed partial class BubbleView : Panel, IDisposable
                 _settings.OnEscape == EscapeChoice.Fold ? "Esc" : null);
             rows.Break();
             rows.Add(Glyph.AdjustmentsHorizontal, Of("浮语设置", "Chatlet settings"), () => _bridge.Run(Intent.Settings), "Settings");
-        }, width: 262);
+        }, width: 260, keyboard: keyboard);
     }
 
     public bool CanAcceptInput => _details is null && _composer.IsVisible;

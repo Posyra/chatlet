@@ -24,7 +24,7 @@ internal sealed class ActionsMenu(Kit kit) : IDisposable
     private Window? _parent;
     private readonly List<IDisposable> _cleanup = [];
 
-    public void Show(Control anchor, Action<RowsBuilder> populate, bool above = false, int width = 254, bool alignLeft = false)
+    public void Show(Control anchor, Action<RowsBuilder> populate, bool above = false, int width = 254, bool alignLeft = false, bool keyboard = false)
     {
         if (IsOpen && _anchor == anchor) { Hide(); return; }
         Hide();
@@ -42,13 +42,13 @@ internal sealed class ActionsMenu(Kit kit) : IDisposable
         _scroll = Scroll(rows.Content);
         _scroll.MaxHeight = maximum;
         _scroll.Focusable = false;
-        var surface = kit.Card(_scroll, radius: 15, padding: 6, background: kit.Paper);
+        var surface = kit.Card(_scroll, radius: 16, padding: 6, background: kit.Paper);
         surface.Width = width;
         var shadow = new PaperShadow { IsHitTestVisible = false };
         shadow.Style(kit.IsDark);
-        shadow.Round(15);
+        shadow.Round(16);
         var body = new Panel { Children = { shadow, surface } };
-        var canvas = new Border { Padding = new Thickness(13), Child = body }.Named("Menu.Frame");
+        var canvas = new Border { Padding = new Thickness(13), Child = body, Focusable = true, FocusAdorner = null, Opacity = 0 }.Named("Menu.Frame");
         // An overlay popup may be clipped to its parent’s 48-DIP one-line viewport. A
         // transient owned window also works on backends without native popup providers.
         var popup = new Window
@@ -74,6 +74,7 @@ internal sealed class ActionsMenu(Kit kit) : IDisposable
         }
         Locate(rows.Content.DesiredSize.Height);
         KeyboardNavigation.SetTabNavigation(canvas, KeyboardNavigationMode.Cycle);
+        KeyboardNavigation.SetIsTabStop(canvas, false);
         canvas.AddHandler(InputElement.KeyDownEvent, KeyDown, RoutingStrategies.Tunnel);
         popup.Closed += Closed;
         popup.Deactivated += Deactivated;
@@ -82,14 +83,22 @@ internal sealed class ActionsMenu(Kit kit) : IDisposable
         anchor.DetachedFromVisualTree += Detached;
         try
         {
+            // Native Show can paint before an owned popup has measured its scroll
+            // extent. Never expose its provisional height or a full-opacity first frame.
+            kit.Motion.Enter(body, up ? 4 : -4, scale: .972, duration: 155);
             popup.Show(parent);
             popup.UpdateLayout();
             if (_scroll is { Extent.Height: > 0 } viewport) Locate(viewport.Extent.Height);
+            canvas.Opacity = 1;
         }
         catch { Hide(); throw; }
         StateChanged?.Invoke();
-        kit.Motion.Enter(body, up ? 4 : -4, scale: .964, duration: 165);
-        Dispatcher.UIThread.Post(() => { if (_popup == popup) FocusAt(0); }, DispatcherPriority.Loaded);
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_popup != popup) return;
+            if (keyboard) FocusAt(0);
+            else canvas.Focus(NavigationMethod.Unspecified);
+        }, DispatcherPriority.Loaded);
     }
 
     private void Deactivated(object? sender, EventArgs args)
@@ -188,10 +197,18 @@ internal sealed class ActionsMenu(Kit kit) : IDisposable
         {
             var label = kit.Text(title, 13, selected ? kit.Accent : kit.Ink, selected ? FontWeight.SemiBold : FontWeight.Normal);
             var text = kit.Text(hint, 11.5, kit.Muted);
-            text.MaxWidth = 85;
+            text.MaxWidth = 96;
+            var key = hint is "Esc" || hint?.StartsWith('⌘') == true || hint?.StartsWith("Ctrl+", StringComparison.Ordinal) == true;
+            Control tail = key ? kit.Keycap(hint!) : text;
             var content = Columns("19,*,Auto", 8, kit.Icon(icon, 16, selected ? kit.Accent : kit.Muted), label,
-                selected ? kit.Icon(Glyph.Check, 15, kit.Accent) : text);
-            Content.Children.Add(Build(content, title, action, id, selected, 31));
+                selected ? kit.Icon(Glyph.Check, 15, kit.Accent) : tail);
+            var item = Build(content, title, action, id, selected, 32);
+            if (!string.IsNullOrWhiteSpace(hint))
+            {
+                Avalonia.Automation.AutomationProperties.SetHelpText(item, hint);
+                if (!key) HintTip.Set(item, title + " · " + hint);
+            }
+            Content.Children.Add(item);
         }
         public Button Detail(Control icon, string title, string? description, Action action, string id, Swatch shade,
             bool selected = false, (string Label, Action Trigger)? send = null)
@@ -224,7 +241,7 @@ internal sealed class ActionsMenu(Kit kit) : IDisposable
         }
         public void Toggles(params (Glyph Icon, string Text, string Id, bool Active, Action Change)[] items)
         {
-            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions(string.Join(',', items.Select(_ => "*"))), ColumnSpacing = 3 };
+            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions(string.Join(',', items.Select(_ => "*"))), ColumnSpacing = 5 };
             foreach (var (item, index) in items.Select((value, index) => (value, index)))
             {
                 var color = item.Active ? kit.Accent : kit.Muted;
@@ -232,10 +249,10 @@ internal sealed class ActionsMenu(Kit kit) : IDisposable
                 label.HorizontalAlignment = HorizontalAlignment.Center;
                 var button = kit.Surface(Col(3, kit.Icon(item.Icon, 16, color), label), item.Text,
                     () => { close(); item.Change(); }, item.Active ? Tone.Accent : Tone.Soft).Named("Menu." + item.Id);
-                button.Height = 49;
+                button.Height = 45;
                 button.CornerRadius = new CornerRadius(10);
-                button.BorderBrush = item.Active ? kit.Solid : Brushes.Transparent;
-                button.BorderThickness = new Thickness(1);
+                button.BorderBrush = item.Active ? kit.Accent : Brushes.Transparent;
+                button.BorderThickness = new Thickness(item.Active ? .8 : 0);
                 Grid.SetColumn(button, index);
                 grid.Children.Add(button);
             }
@@ -247,7 +264,7 @@ internal sealed class ActionsMenu(Kit kit) : IDisposable
             button.MinHeight = height;
             button.CornerRadius = new CornerRadius(9);
             button.Padding = new Thickness(9, 4);
-            button.GotFocus += (_, e) => { if (e.NavigationMethod == NavigationMethod.Directional) button.Background = kit.Hover; };
+            button.GotFocus += (_, e) => { if (e.NavigationMethod is NavigationMethod.Directional or NavigationMethod.Tab) button.Background = kit.Hover; };
             button.LostFocus += (_, _) => button.Background = selected ? kit.Tint : Brushes.Transparent;
             return button;
         }
