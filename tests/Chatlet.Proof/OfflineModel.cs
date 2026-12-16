@@ -20,6 +20,7 @@ internal sealed class OfflineModel : IModelSessionFactory
     public bool Fail { get; set; }
     public AI.ChatMessage? Received { get; private set; }
     public string Response { get; set; } = Answer;
+    public string? Reasoning { get; set; }
     public int StreamDelay { get; set; }
     public const string Answer = "The lighthouse is at the eastern end of the bay.";
     public ModelSession Create(Assistant assistant) => new Session(assistant.Configuration, new LocalClient(this));
@@ -49,6 +50,8 @@ internal sealed class OfflineModel : IModelSessionFactory
             owner.Received = messages.Last(m => m.Role == AI.ChatRole.User);
             while (owner.Hold) await Task.Delay(10, cancellationToken);
             if (owner.Fail) throw new InvalidOperationException("Intentionally rejected by the fixture.");
+            if (owner.Reasoning is { } analysis)
+                yield return new AI.ChatResponseUpdate { Role = AI.ChatRole.Assistant, Contents = [new AI.TextReasoningContent(analysis)] };
             var text = owner.Response;
             if (owner.StreamDelay > 0)
             {

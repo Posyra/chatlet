@@ -125,6 +125,9 @@ internal static class CompanionChecks
         await Pump(host,24);
         check(Find<ChatTextEditor>(shell,"Editor")?.Text == draft.Input.Draft.Text && Find<ChatAttachmentItemsControl>(shell,"Attachments")?.ItemsSource?.Cast<object>().Count() == 1,
             "opening a Framelet draft retains both the text and picture");
+        var usesNativeVision = main.Items.Single(i => i.Tag as string == ChatBridge.FrameletId).Route!.GetType().Assembly
+            .GetType("Posyra.Framelet.Services.FrameletImages") is not null;
+        if (usesNativeVision) transport.Reasoning = Tr.Of("查看海湾东侧的灯塔。", "Checking the eastern edge of the bay.");
         await HandoffAsync(host, false, "Where is the lighthouse?");
         await Pump(host,24);
         var sent = manager.Current;
@@ -133,6 +136,13 @@ internal static class CompanionChecks
               TurnContent.Read(sent.Data.SelectedTurns[^1]).Answer() == OfflineModel.Answer, "the image sent by Framelet reaches one vision request, then opens a bubble");
         check(Find<Button>(shell, "Retry")?.IsEffectivelyVisible != true,
             "a direct Framelet image question never offers plain text regeneration");
+        if (usesNativeVision)
+        {
+            check(TurnContent.Read(sent.Data.SelectedTurns[^1]).HasReasoning && shell.GetVisualDescendants()
+                .OfType<ChatPresentationRowPresenter>().Any(p => p.Content is ProcessSummaryPresentationRow or ActivityGroupPresentationRow or ReasoningActivityItemPresentationRow),
+                "an actual Framelet image reply exposes the host reasoning controls inside the bubble");
+            Save((Control)shell.Content!, output, "image-reasoning");
+        }
         var meter = Find<Button>(shell, "Meter");
         var enhanced = meter is { IsEffectivelyVisible: true, Content: Control { Name: "ContextInsightBubbleMeter" } };
         check(enhanced, "the installed Context Insight release publishes the versioned meter contract");
@@ -286,7 +296,9 @@ internal static class CompanionChecks
         var request = question.Invoke(args[..question.GetParameters().Length]);
         var call = (Task)delivery.GetType().GetMethod("HandOffAsync")!.Invoke(delivery, [clip, request, CancellationToken.None])!;
         await call.WaitAsync(TimeSpan.FromSeconds(18));
-        await ((Task)delivery.GetType().GetMethod("DrainAsync")!.Invoke(delivery, null)!).WaitAsync(TimeSpan.FromSeconds(18));
+        // Older Framelet packages owned the provider operation. Current packages hand it to the host.
+        if (delivery.GetType().GetMethod("DrainAsync") is { } drain)
+            await ((Task)drain.Invoke(delivery, null)!).WaitAsync(TimeSpan.FromSeconds(18));
         await Wait(host, () => !host.Services.GetRequiredService<IChatContextManager>().Current.IsBusy, "Framelet analysis", 20000);
     }
 }
