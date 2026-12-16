@@ -41,6 +41,7 @@
   <data name="Chatlet_ThemeChoice_System" xml:space="preserve"><value>Follow Everywhere</value></data>
   <data name="Chatlet_ThemeChoice_Light" xml:space="preserve"><value>Light</value></data>
   <data name="Chatlet_ThemeChoice_Dark" xml:space="preserve"><value>Dark</value></data>
+  <data name="Chatlet_PaletteChoice_Everywhere" xml:space="preserve"><value>Everywhere colors</value></data>
   <data name="Chatlet_PaletteChoice_Mint" xml:space="preserve"><value>Mint</value></data>
   <data name="Chatlet_PaletteChoice_Sky" xml:space="preserve"><value>Sky</value></data>
   <data name="Chatlet_PaletteChoice_Iris" xml:space="preserve"><value>Iris</value></data>

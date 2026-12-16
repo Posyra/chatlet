@@ -40,6 +40,7 @@ internal sealed partial class ChatSession : IDisposable
     private readonly IWindowHelper _windows;
     private readonly ILogger _logger;
     private readonly SceneTracker _tracker;
+    private ClientTheme? _clientTheme;
     private readonly HostTransition _transition;
     private readonly bool _isolated;
     private Button? _button;
@@ -87,7 +88,7 @@ internal sealed partial class ChatSession : IDisposable
         _host.PropertyChanged += Visibility;
         _host.AddHandler(InputElement.KeyDownEvent, HostKeyDown, RoutingStrategies.Tunnel);
         _s.PropertyChanged += SettingsChanged;
-        if (Application.Current is { } app) app.ActualThemeVariantChanged += ThemeChanged;
+        _clientTheme = new ClientTheme();
         WeakReferenceMessenger.Default.Register<ChatSession, CloakChatWindowMessage>(this,
             static (session, e) => session.OnUi(() => session.Cloaked(e.IsCloaked)));
         WeakReferenceMessenger.Default.Register<ChatSession, ActivateChatSessionMessage>(this,
@@ -194,8 +195,6 @@ internal sealed partial class ChatSession : IDisposable
             QueueUpdate();
         });
     }
-
-    private void ThemeChanged(object? sender, EventArgs e) { _styleDirty = true; QueueUpdate(); }
 
     private void QueueUpdate()
     {
@@ -432,7 +431,7 @@ internal sealed partial class ChatSession : IDisposable
         _disposed = true;
         CancelPending();
         WeakReferenceMessenger.Default.UnregisterAll(this);
-        if (Application.Current is { } app) app.ActualThemeVariantChanged -= ThemeChanged;
+        _clientTheme?.Dispose();
         _host.Opened -= Opened;
         _host.Loaded -= Loaded;
         _host.PropertyChanged -= Visibility;

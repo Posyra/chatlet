@@ -41,6 +41,7 @@
   <data name="Chatlet_ThemeChoice_System" xml:space="preserve"><value>跟随 Everywhere</value></data>
   <data name="Chatlet_ThemeChoice_Light" xml:space="preserve"><value>浅色</value></data>
   <data name="Chatlet_ThemeChoice_Dark" xml:space="preserve"><value>深色</value></data>
+  <data name="Chatlet_PaletteChoice_Everywhere" xml:space="preserve"><value>跟随 Everywhere 配色</value></data>
   <data name="Chatlet_PaletteChoice_Mint" xml:space="preserve"><value>薄荷青</value></data>
   <data name="Chatlet_PaletteChoice_Sky" xml:space="preserve"><value>晴空蓝</value></data>
   <data name="Chatlet_PaletteChoice_Iris" xml:space="preserve"><value>鸢尾紫</value></data>

@@ -22,7 +22,7 @@ With Framelet 1.4 or later, open `F2` questions and drafts in the bubble or pin 
 
 ## Customize and navigate
 
-The sidebar has independent choices for selections, screenshots, elements and Framelet. Open all settings to change size, docking, accent, type, timing and motion. Manual resizing fixes the height. Enable **Shorten for small conversations** to let it grow with the answer again.
+Light, dark and accent changes follow Everywhere by default. Select the first color dot to restore this. The sidebar has independent choices for selections, screenshots, elements and Framelet. Open all settings to change size, docking, accent, type, timing and motion. Manual resizing fixes the height. Enable **Shorten for small conversations** to let it grow with the answer again.
 
 Use `Ctrl+Shift+B` to switch views and `Ctrl+Shift+M` to fold or expand. On Mac use `⌘⇧B` and `⌘⇧M`. In the editor, `Ctrl/⌘+K` opens quick actions. `Shift+F10` opens More. The global shortcut starts unbound.
 

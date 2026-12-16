@@ -58,14 +58,23 @@ internal static class BundleChecks
             var flush = await session.SetModEnabledAsync(ModId, false, cancellationToken: token);
             check(flush.IsSuccess, "the updated mod closes its settings engine cleanly");
             var migrated = JsonNode.Parse(await File.ReadAllTextAsync(settingsFile, token))!.AsObject();
+            check(migrated["Palette"]?.GetValue<int>() == (int)Posyra.Chatlet.Services.PaletteChoice.Everywhere &&
+                migrated["ClientPaletteRevision"]?.GetValue<int>() == 1, "the old default color pair now follows the client");
+            migrated["Palette"] = (int)Posyra.Chatlet.Services.PaletteChoice.Mint;
             check(migrated["GlobalKey"]?.GetValue<string>() == "Ctrl+Shift+F8" && migrated["BubbleOpacity"]?.GetValue<int>() == 73 &&
                 migrated["IsPinned"]?.GetValue<bool>() == true && migrated["FutureSetting"]?.GetValue<string>() == "preserved" &&
                 migrated["ShouldRememberPosition"]?.GetValue<bool>() == false, "upgrade retains custom shortcut, opacity, pin, position preference and unknown fields");
             check(migrated["HasTitleButton"]?.GetValue<bool>() == true && migrated["HasQuickPrompts"]?.GetValue<bool>() == true &&
                 migrated["TurnCount"]?.GetValue<int>() == 4 && migrated["HasContextMeter"]?.GetValue<bool>() == true,
                 "upgrade fills the missing bubble and display settings without a reset");
+            await File.WriteAllTextAsync(settingsFile, migrated.ToJsonString(), token);
             var restored = await session.SetModEnabledAsync(ModId, true, cancellationToken: token);
             check(restored.IsSuccess, "the upgraded profile reopens after flushing normalized settings");
+            var persist = await session.SetModEnabledAsync(ModId, false, cancellationToken: token);
+            var saved = JsonNode.Parse(await File.ReadAllTextAsync(settingsFile, token))!.AsObject();
+            check(persist.IsSuccess && saved["Palette"]?.GetValue<int>() == (int)Posyra.Chatlet.Services.PaletteChoice.Mint,
+                "a later explicit Mint selection survives another restart");
+            await session.SetModEnabledAsync(ModId, true, cancellationToken: token);
         }
         var stop = await session.SetModEnabledAsync(ModId, false, cancellationToken: token);
         check(stop.IsSuccess && !(await session.GetStatusAsync(token)).IsRestartRequired,

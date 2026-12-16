@@ -74,7 +74,7 @@ internal sealed class FloatingStage
     {
         _padding = shadow ? 13 : 0;
         _paper.Background = kit.Paper;
-        _paper.BorderBrush = kit.IsDark ? Kit.Brush("#4B5059") : Kit.Brush("#D7DFE5");
+        _paper.BorderBrush = kit.Line;
         _shadow.IsVisible = shadow;
         if (shadow) _shadow.Style(kit.IsDark);
     }

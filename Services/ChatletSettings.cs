@@ -70,6 +70,7 @@ public enum PaletteChoice
     [DynamicLocaleKey(LocaleKey.Chatlet_PaletteChoice_Peach)] Peach,
     [DynamicLocaleKey(LocaleKey.Chatlet_PaletteChoice_Amber)] Amber,
     [DynamicLocaleKey(LocaleKey.Chatlet_PaletteChoice_Slate)] Slate,
+    [DynamicLocaleKey(LocaleKey.Chatlet_PaletteChoice_Everywhere)] Everywhere,
 }
 
 public enum DensityChoice
@@ -272,7 +273,7 @@ public sealed partial class ChatletSettings : ObservableObject
 
     [DynamicLocaleKey(LocaleKey.Chatlet_Palette)]
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Appearance)]
-    public PaletteChoice Palette { get; set => SetProperty(ref field, Enum.IsDefined(value) ? value : PaletteChoice.Mint); } = PaletteChoice.Mint;
+    public PaletteChoice Palette { get; set => SetProperty(ref field, Enum.IsDefined(value) ? value : PaletteChoice.Everywhere); } = PaletteChoice.Everywhere;
 
     [DynamicLocaleKey(LocaleKey.Chatlet_Density)]
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Appearance)]

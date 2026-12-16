@@ -178,7 +178,7 @@ internal sealed partial class Composer : Border, IDisposable
         _assistant.IsVisible = !minimal && _bridge.Settings.HasAssistantPicker;
         _add.IsVisible = _bridge.Settings.HasAttachmentMenu;
         UpdateBar();
-        Background = minimal ? Brushes.Transparent : _kit.IsDark ? Brush("#2E343C") : Brush("#F3F6F8");
+        Background = minimal ? Brushes.Transparent : _kit.Field;
         Padding = minimal ? new Thickness(6, 4, 7, 6) : new Thickness(compact ? 4 : 6);
         Outline();
         if (restoreFocus) FocusEditor();

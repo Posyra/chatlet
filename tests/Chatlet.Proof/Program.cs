@@ -67,6 +67,8 @@ try
             await CompanionChecks.RunAsync(host, zip, output, Check);
             return;
         }
+        await ThemeChecks.RunAsync(host, Check);
+        if (args.Contains("--theme")) return;
         CoreChecks.Run(Check);
         await TranscriptChecks.RunAsync(host, output, Check);
         await ActivityChecks.RunAsync(host, output, Check);

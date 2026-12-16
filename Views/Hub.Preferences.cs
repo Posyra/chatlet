@@ -17,12 +17,13 @@ internal sealed partial class Hub
     private Control AppearanceCard()
     {
         var colors = new WrapPanel { ItemSpacing = 4, LineSpacing = 4 };
-        foreach (var palette in Enum.GetValues<PaletteChoice>())
+        foreach (var palette in Enum.GetValues<PaletteChoice>().OrderByDescending(p => p == PaletteChoice.Everywhere))
         {
             var selected = palette == _s.Palette;
-            var color = Swatch.From(palette, _k.IsDark).Solid;
+            var color = _k.Sample(palette);
             var label = palette switch
             {
+                PaletteChoice.Everywhere => Of("跟随 Everywhere 配色", "Everywhere colors"),
                 PaletteChoice.Mint => Of("薄荷青", "Mint"), PaletteChoice.Sky => Of("晴空蓝", "Sky"),
                 PaletteChoice.Iris => Of("鸢尾紫", "Iris"), PaletteChoice.Peach => Of("蜜桃粉", "Peach"),
                 PaletteChoice.Amber => Of("琥珀金", "Amber"), _ => Of("雾岩灰", "Slate")

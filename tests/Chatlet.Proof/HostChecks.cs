@@ -18,7 +18,7 @@ internal static class HostChecks
     public static async Task RunAsync(IModTestContext host, string zip, string output, Action<bool, string> check)
     {
         var file = Path.Combine(host.GetModDataDirectory(Id), "settings.json");
-        await File.WriteAllTextAsync(file, """{"Version":"1.0.0","BubbleWidth":20,"BubbleHeight":580,"Future":true}""");
+        await File.WriteAllTextAsync(file, """{"Version":"1.0.0","Palette":2,"BubbleWidth":20,"BubbleHeight":580,"Future":true}""");
         var imported = await host.ModManager.ImportZipAsync(zip);
         check(host.Mods.IsAvailable(Id), $"isolated import and enable ({imported.Status})");
         if (!host.Mods.IsAvailable(Id))
@@ -55,6 +55,8 @@ internal static class HostChecks
         check(chat.IsVisible && chat.Opacity == 1 && RoutingChecks.Entry(chat) is null, "disabling with the bubble open restores full chat and removes its title action");
         foreach (var diagnostic in disabled.Diagnostics) Console.WriteLine(diagnostic);
         var loaded = JsonNode.Parse(await File.ReadAllTextAsync(file))!;
+        check(loaded["ClientPaletteRevision"]?.GetValue<int>() == 1 && loaded["Palette"]?.GetValue<int>() == (int)Posyra.Chatlet.Services.PaletteChoice.Iris,
+            "an explicit non-default accent survives upgrade");
         check(loaded["BubbleWidth"]?.GetValue<int>() == 320 && loaded["BubbleHeight"]?.GetValue<int>() == 580 &&
               loaded["Future"]?.GetValue<bool>() == true && loaded["HasTitleButton"]?.GetValue<bool>() == true,
               "settings persist normalized defaults and retain future fields");
