@@ -134,16 +134,19 @@ internal sealed class FloatingStage
     }
 
     public void To(Desktop desktop, SurfaceFrame frame, MotionChoice mode, int duration, Action? completed = null,
-        SurfaceFrame? initial = null)
+        SurfaceFrame? initial = null, bool retiring = false)
     {
         var from = initial ?? Painted;
         _clock.Cancel();
         _screen = desktop;
         Target = frame;
-        Fit(frame);
+        // Closing zooms the existing content. Fitting to the smaller exit rectangle
+        // would reflow the last line of text and move the editor before the zoom starts.
+        if (!retiring) Fit(frame);
         if (mode == MotionChoice.Off || duration <= 0 || !_window.IsVisible || from == frame || from.Size.Width <= 0)
         {
-            Place(desktop, frame);
+            if (retiring) Paint(frame);
+            else Place(desktop, frame);
             completed?.Invoke();
             return;
         }
@@ -155,16 +158,28 @@ internal sealed class FloatingStage
         // A move between unrelated displays must not allocate a desktop-sized transparent surface.
         if (_full is null && (Math.Abs((double)from.Position.X - frame.Position.X) > desktop.Px(930) ||
             Math.Abs((double)from.Position.Y - frame.Position.Y) > desktop.Px(1100))) from = frame with { Alpha = 0 };
-        Envelope(from, frame);
+        // A shrinking exit or a reversal stays in the existing native rectangle.
+        // Changing that rectangle can present an old buffer at its new top-left.
+        if (retiring && frame.Alpha == 0 || Contains(from) && Contains(frame)) Paint(from);
+        else Envelope(from, frame);
         _clock.Start(duration, p =>
         {
             if (p >= 1)
             {
-                Envelope(frame, frame);
+                if (retiring) Paint(frame);
+                else Envelope(frame, frame);
                 completed?.Invoke();
             }
             else Paint(from.Lerp(frame, p));
         });
+    }
+
+    private bool Contains(SurfaceFrame frame)
+    {
+        if (frame.Position.X < _start.X || frame.Position.Y < _start.Y ||
+            _window.Position != new PixelPoint(_start.X - _screen.Px(_padding), _start.Y - _screen.Px(_padding))) return false;
+        return frame.Position.X - _start.X + _screen.Px(frame.Size.Width) <= _screen.Px(_window.Width - _padding * 2) &&
+               frame.Position.Y - _start.Y + _screen.Px(frame.Size.Height) <= _screen.Px(_window.Height - _padding * 2);
     }
 
     private void Envelope(SurfaceFrame a, SurfaceFrame b)
@@ -179,12 +194,16 @@ internal sealed class FloatingStage
         // cached pill at the new window origin. Resize and move only at the endpoints.
         _start = new PixelPoint(x, y);
         Paint(a);
-        if (_window.Width != size.Width || _window.Height != size.Height)
+        var resize = _window.Width != size.Width || _window.Height != size.Height;
+        if (resize)
         {
             _window.Width = size.Width;
             _window.Height = size.Height;
         }
         if (_window.Position != next) _window.Position = next;
+        // Position is native and immediate; Width/Height normally wait until the
+        // next arrange. Flush the same layout turn before activating or yielding.
+        if (resize && _window.IsVisible) _window.UpdateLayout();
     }
 
     private void Paint(SurfaceFrame frame)

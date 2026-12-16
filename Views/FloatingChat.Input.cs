@@ -50,7 +50,9 @@ internal sealed partial class FloatingChat
             }
             return;
         }
-        _stage.Finish();
+        // A click on a folding capsule can reverse the current frame. Finish only
+        // once the user crosses the drag threshold and really needs its final size.
+        if (!isPill) _stage.Finish();
         StopDelays();
         if (_s.IsLocked && !isPill) return;
         if (OperatingSystem.IsLinux() && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WAYLAND_DISPLAY")) &&
@@ -72,6 +74,7 @@ internal sealed partial class FloatingChat
         var dx = p.X - drag.Origin.X;
         var dy = p.Y - drag.Origin.Y;
         if (!drag.HasMoved && Math.Max(Math.Abs(dx), Math.Abs(dy)) < _desktop.Px(4)) return;
+        if (!drag.HasMoved && drag.IsPill && !_s.IsLocked) _stage.Finish();
         drag.HasMoved = true;
         if (_s.IsLocked) return;
         var start = drag.Frame;

@@ -196,6 +196,15 @@ internal static class StageChecks
             for (var i=0;i<10;i++) { await Pump(host,1); aligned &= InFrame() && control.Width == 384; }
             stage.Finish();
             check(aligned && InFrame() && control.Height == 318, "the composer follows every frame of a growing answer without changing text width");
+            var paper = stage.Painted;
+            var lastSize = sample.ClientSize;
+            var lastPoint = sample.Position;
+            stage.To(screen, paper.Inset(screen, .83, null), MotionChoice.Full, 120, retiring: true);
+            check(control.Width == 384 && control.Height == 318 && stage.Painted == paper,
+                "exit preserves the last wrap width and live viewport before the first zoom frame");
+            stage.Finish();
+            check(sample.ClientSize == lastSize && sample.Position == lastPoint && stage.Painted.Alpha == 0 &&
+                control.Width == 384 && control.Height == 318, "retiring the window never flashes a smaller rewrapped native surface");
         }
         finally { sample.Close(); }
         await VerifyDockAsync(host, check);

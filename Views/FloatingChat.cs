@@ -321,7 +321,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
             _stage.Bind(null, null);
             _hiding = false;
             after?.Invoke();
-        });
+        }, retiring: true);
     }
 
     private void RestoreCursor()
