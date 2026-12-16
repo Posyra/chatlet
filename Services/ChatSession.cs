@@ -376,7 +376,7 @@ internal sealed partial class ChatSession : IDisposable
         try
         {
             if (wasOpen && !manual) _shell?.Dismiss(false);
-            if (wasOpen && manual) _shell?.ClosePopups();
+            if (wasOpen && manual) _shell?.PrepareForFullChat();
             ShowHost();
             if (wasOpen && manual)
             {

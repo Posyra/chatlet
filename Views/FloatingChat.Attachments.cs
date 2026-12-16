@@ -94,7 +94,6 @@ internal sealed partial class FloatingChat
         var draft = _bridge.Current.Input.ActiveDraft;
         var token = _imports.Token;
         _bridge.IsPicking = true;
-        _blur?.Dispose(); _blur = null;
         try
         {
             var paths = await choose();

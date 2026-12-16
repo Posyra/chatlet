@@ -95,7 +95,6 @@
   <data name="Chatlet_FoldOnOutsideClick" xml:space="preserve"><value>点击气泡外部时收为胶囊</value></data>
   <data name="Chatlet_FoldOnOutsideClick_Help" xml:space="preserve"><value>点按胶囊返回对话。固定、使用菜单或选择文件时会保持展开。若失焦规则为隐藏，则优先隐藏。</value></data>
   <data name="Chatlet_OnBlur" xml:space="preserve"><value>其他失焦操作</value></data>
-  <data name="Chatlet_BlurDelay" xml:space="preserve"><value>收起或隐藏前等待（毫秒）</value></data>
   <data name="Chatlet_IdleSeconds" xml:space="preserve"><value>空闲后收起（秒，0 关闭）</value></data>
   <data name="Chatlet_IdleSeconds_Help" xml:space="preserve"><value>写草稿、等待回复或指针在气泡上时暂停。</value></data>
   <data name="Chatlet_ShouldFocusInput" xml:space="preserve"><value>展开时聚焦输入框</value></data>

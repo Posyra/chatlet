@@ -14,7 +14,7 @@ internal sealed partial class FloatingChat
     private IOverlayInputWatch? _watch;
     private IDisposable? _observePopups, _windowPress;
     private readonly HashSet<Popup> _popups = [];
-    private long _lastPopupClosed;
+    private int _menuDismissal;
     private int _watchGeneration;
     private bool _watchUnavailable, _activeForBubble;
 
@@ -40,24 +40,33 @@ internal sealed partial class FloatingChat
 
     private bool Interacting => _captureHolds > 0 || OwnedWindows.Any(w => w is Everywhere.Views.ViewerWindow { IsVisible: true }) ||
         IsComposing || _bridge.IsPicking || _bridge.Model.IsPickingFiles || _gesture is not null ||
-        _bubble?.HasPopup == true || _popups.Count != 0 || _lastPopupClosed != 0 && Environment.TickCount64 - _lastPopupClosed < 135;
+        _bubble?.HasPopup == true || _popups.Count != 0 || _menuDismissal != 0;
+
+    // Ignore only the input dispatch which dismissed an owned popup. A second
+    // deliberate click outside must work immediately, even in the next frame.
+    private void ClosingPopup()
+    {
+        var generation = ++_menuDismissal;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_menuDismissal == generation) _menuDismissal = 0;
+        }, DispatcherPriority.Background);
+    }
 
     private void PopupChanged(Popup popup, AvaloniaPropertyChangedEventArgs args)
     {
         if (!popup.IsOpen)
         {
-            if (_popups.Remove(popup)) _lastPopupClosed = Environment.TickCount64;
+            if (_popups.Remove(popup)) ClosingPopup();
             return;
         }
         if (popup.PlacementTarget is not { } target || TopLevel.GetTopLevel(target) != this) return;
         _popups.Add(popup);
-        _blur?.Dispose(); _blur = null;
     }
 
     private void MenuChanged()
     {
-        _blur?.Dispose(); _blur = null;
-        if (_bubble?.HasPopup != true) _lastPopupClosed = Environment.TickCount64;
+        if (_bubble?.HasPopup != true) ClosingPopup();
         WatchOutside();
     }
 
@@ -68,7 +77,7 @@ internal sealed partial class FloatingChat
         _windowPress?.Dispose(); _windowPress = null;
         _watch?.Dispose(); _watch = null;
         _popups.Clear();
-        _lastPopupClosed = 0;
+        _menuDismissal = 0;
     }
 
     private void WatchOutside()
@@ -90,7 +99,7 @@ internal sealed partial class FloatingChat
         // tool panel). Ignore events within the bubble, its menus and owned dialogs.
         _windowPress ??= InputElement.PointerPressedEvent.AddClassHandler<Window>((window, _) =>
         {
-            if (window != this && window.Owner != this && window.Name != "ChatletMenu") DelayFold(true);
+            if (window != this && window.Owner != this && window.Name != "ChatletMenu") FoldOutside(true);
         }, RoutingStrategies.Tunnel, true);
         if (_watchUnavailable || _bridge.InputWatcher is not { IsSupported: true } watcher) return;
         var paper = _stage.Target;
@@ -110,7 +119,7 @@ internal sealed partial class FloatingChat
                     if (version != _watchGeneration || _disposed || _watch is null) return;
                     var outsideClick = pressedAtDismissal || _bridge.PointerPressed() == true;
                     WatchOutside(); // The host disarms each registration after one dismissal.
-                    if (outsideClick) DelayFold(true);
+                    if (outsideClick) FoldOutside(true);
                 }, DispatcherPriority.Input);
             }, static _ => { });
             _watch.Update(bounds, _bubble?.MenuBounds is { } menu ? [menu] : null);
@@ -130,19 +139,13 @@ internal sealed partial class FloatingChat
         _activeForBubble = false;
         // Deactivation is also the fallback on desktops that do not expose global input.
         var clicked = _s.FoldOnOutsideClick && (_bridge.PointerPressed() ?? true);
-        if (clicked || _s.OnBlur != BlurChoice.Keep) DelayFold(clicked);
+        if (clicked || _s.OnBlur != BlurChoice.Keep) FoldOutside(clicked);
     }
 
-    private void DelayFold(bool click)
+    private void FoldOutside(bool click)
     {
         if (_disposed || !IsOpen || Mode != ViewChoice.Bubble || _s.IsPinned || Interacting) return;
-        _blur?.Dispose();
-        _blur = DispatcherTimer.RunOnce(() =>
-        {
-            _blur = null;
-            if (_disposed || !IsOpen || _s.IsPinned || Mode != ViewChoice.Bubble || Interacting) return;
-            if (click ? !_s.FoldOnOutsideClick : IsActive || _s.OnBlur == BlurChoice.Keep) return;
-            _bridge.Run(_s.OnBlur == BlurChoice.Hide ? Intent.Hide : Intent.AutoFold);
-        }, TimeSpan.FromMilliseconds(Math.Max(1, _s.BlurDelay)));
+        if (click ? !_s.FoldOnOutsideClick : IsActive || _s.OnBlur == BlurChoice.Keep) return;
+        _bridge.Run(_s.OnBlur == BlurChoice.Hide ? Intent.Hide : Intent.AutoFold);
     }
 }

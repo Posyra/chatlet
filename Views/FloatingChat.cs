@@ -35,7 +35,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
     private bool _hiding, _disposed, _reflow, _afterMotion, _rebuilding, _hasDeferredStyle;
     private Guid _shownChat;
     private readonly DispatcherTimer _idle = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
-    private IDisposable? _blur, _hover, _unpeek;
+    private IDisposable? _hover, _unpeek;
     private long _lastInput;
 
     public FloatingChat(ChatBridge bridge, TimeProvider? time = null)
@@ -163,6 +163,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
             Show();
         }
         Move(next, animate ? entered ? _s.Duration : 145 : 0, initial);
+        if (mode == ViewChoice.Bubble && _stage.Moving) WatchOutside();
         if (mode == ViewChoice.Bubble && activate)
         {
             Activate();
@@ -282,7 +283,12 @@ internal sealed partial class FloatingChat : Window, IDisposable
         }, DispatcherPriority.Loaded);
     }
 
-    public void ClosePopups() => _bubble?.CloseMenu();
+    public void PrepareForFullChat()
+    {
+        _activeForBubble = false;
+        _bubble?.CloseMenu();
+        StopWatching();
+    }
 
     public bool ZoomToHost(FullPreview preview, Action after)
     {

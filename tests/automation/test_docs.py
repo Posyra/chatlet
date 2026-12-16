@@ -48,7 +48,7 @@ class DocumentationTests(unittest.TestCase):
                          'intro-dark.png', 'releases/latest', '<2.0.0', 'Posyra/context-insight', 'Posyra/framelet'):
                 self.assertIn(word, guide)
             self.assertNotIn('Every' + 'Where', guide)
-            for new in ('Ctrl/⌘+K', 'Ctrl/⌘+O', '1.3+', '1.4+', '85', '428', '496', '275'):
+            for new in ('Ctrl/⌘+K', 'Ctrl/⌘+O', '1.3+', '1.4+', '84', '428', '496', '275'):
                 self.assertIn(new, guide)
             self.assertNotIn('点减号', guide)
             self.assertNotIn('Click minus', guide)
@@ -106,5 +106,5 @@ class DocumentationTests(unittest.TestCase):
         self.assertEqual(*keys)
         settings = (ROOT / 'Services/ChatletSettings.cs').read_text(encoding='utf-8')
         self.assertTrue(set(re.findall(r'LocaleKey\.(Chatlet_\w+)', settings)) <= keys[0])
-        self.assertEqual(len(re.findall(r'\[Settings(?:Integer|String)?Item\(', settings)), 85)
+        self.assertEqual(len(re.findall(r'\[Settings(?:Integer|String)?Item\(', settings)), 84)
         self.assertEqual(len({key for key in keys[0] if key.startswith('Chatlet_Group_')}), 7)

@@ -21,12 +21,11 @@ internal sealed partial class FloatingChat
     private void Pressed(object? sender, PointerPressedEventArgs e)
     {
         _lastInput = Environment.TickCount64;
-        _blur?.Dispose(); _blur = null;
         if (_disposed || !IsOpen || e.Source is not Visual target || IsComposing) return;
         var chain = target.GetSelfAndVisualAncestors().TakeWhile(v => v != this).ToList();
         if (chain.Any(item => item is Button or ScrollBar)) return;
         if (Mode == ViewChoice.Bubble && _s.FoldOnOutsideClick &&
-            !new Rect(_stage.Layers.Bounds.Size).Contains(e.GetPosition(_stage.Layers))) { DelayFold(true); return; }
+            !new Rect(_stage.Layers.Bounds.Size).Contains(e.GetPosition(_stage.Layers))) { FoldOutside(true); return; }
         var isPill = Mode == ViewChoice.Capsule;
         var resize = !isPill && _bubble is not null && chain.Contains(_bubble.ResizeGrip);
         var header = _bubble is not null && (chain.Contains(_bubble.Header) || chain.Contains(_bubble.EditorGrip));
@@ -195,7 +194,6 @@ internal sealed partial class FloatingChat
 
     private void StopDelays()
     {
-        _blur?.Dispose(); _blur = null;
         _hover?.Dispose(); _hover = null;
         _unpeek?.Dispose(); _unpeek = null;
     }
@@ -203,7 +201,6 @@ internal sealed partial class FloatingChat
     private void ActivatedWindow(object? sender, EventArgs e)
     {
         _activeForBubble = IsOpen && Mode == ViewChoice.Bubble;
-        _blur?.Dispose(); _blur = null;
         _lastInput = Environment.TickCount64;
     }
 

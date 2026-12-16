@@ -95,7 +95,6 @@
   <data name="Chatlet_FoldOnOutsideClick" xml:space="preserve"><value>Fold on outside click</value></data>
   <data name="Chatlet_FoldOnOutsideClick_Help" xml:space="preserve"><value>Click the capsule to return. Pinning, menus and file pickers keep the bubble open. Hide on blur takes precedence.</value></data>
   <data name="Chatlet_OnBlur" xml:space="preserve"><value>Other focus loss</value></data>
-  <data name="Chatlet_BlurDelay" xml:space="preserve"><value>Delay before folding or hiding (ms)</value></data>
   <data name="Chatlet_IdleSeconds" xml:space="preserve"><value>Fold when idle (seconds, 0 for off)</value></data>
   <data name="Chatlet_IdleSeconds_Help" xml:space="preserve"><value>Paused while drafting, waiting for a reply or pointing at the bubble.</value></data>
   <data name="Chatlet_ShouldFocusInput" xml:space="preserve"><value>Focus composer on open</value></data>

@@ -28,7 +28,7 @@ internal static class OutsideChecks
     public static async Task RunAsync(IModTestContext host, Action<bool, string> check)
     {
         var native = host.Services.GetRequiredService<ChatWindow>();
-        var s = new ChatletSettings { Motion = MotionChoice.Off, BlurDelay = 25 };
+        var s = new ChatletSettings { Motion = MotionChoice.Off };
         var watcher = new Watcher();
         var pressed = false;
         var actions = new List<Intent>();
@@ -66,9 +66,9 @@ internal static class OutsideChecks
         check(watcher.Active == 0 && actions.Count == 0, "pinning disarms the outside watch");
         s.IsPinned = false; floating.UpdateSettings();
         await Task.Run(() => watcher.ClickAt(outside));
-        await Pump(host, 7);
+        await host.DrainUIAsync();
         check(actions.SequenceEqual([Intent.AutoFold]) && chat.Input.Draft.Text == "Only this draft",
-            "a real host overlay dismissal from a worker requests one passive fold without losing text");
+            "the first UI dispatch after a worker dismissal requests one passive fold without losing text");
         floating.Present(ViewChoice.Capsule, null, null, false);
         await Pump(host);
         check(watcher.Active == 0, "no input observer remains in capsule mode");
@@ -78,7 +78,7 @@ internal static class OutsideChecks
         await Pump(host);
         watcher.ClickAt(outside);
         pressed = false;
-        await Pump(host, 7);
+        await host.DrainUIAsync();
         check(actions.Count == 3 && actions.Last() == Intent.AutoFold,
             "an outside click released before the UI callback still folds exactly once");
         pressed = true;

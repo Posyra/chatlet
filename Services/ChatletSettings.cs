@@ -215,10 +215,6 @@ public sealed partial class ChatletSettings : ObservableObject
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Window)]
     public BlurChoice OnBlur { get; set => SetProperty(ref field, Enum.IsDefined(value) ? value : BlurChoice.Keep); } = BlurChoice.Keep;
 
-    [DynamicLocaleKey(LocaleKey.Chatlet_BlurDelay)]
-    [SettingsIntegerItem(Group = LocaleKey.Chatlet_Group_Window, Min = 0, Max = 2000)]
-    public int BlurDelay { get; set => SetProperty(ref field, Math.Clamp(value, 0, 2000)); } = 95;
-
     [DynamicLocaleKey(LocaleKey.Chatlet_IdleSeconds, LocaleKey.Chatlet_IdleSeconds_Help)]
     [SettingsIntegerItem(Group = LocaleKey.Chatlet_Group_Window, Min = 0, Max = 900)]
     public int IdleSeconds { get; set => SetProperty(ref field, Math.Clamp(value, 0, 900)); } = 0;
