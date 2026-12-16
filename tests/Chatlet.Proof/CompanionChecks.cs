@@ -283,7 +283,7 @@ internal static class CompanionChecks
                 shot.Render(view);
                 using var bitmap = new SKBitmap(size.Width, size.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
                 shot.CopyPixels(new PixelRect(size), bitmap.GetPixels(), bitmap.ByteCount, bitmap.RowBytes);
-                canvas.DrawBitmap(bitmap, 160, 108);
+                canvas.DrawBitmap(bitmap, 160, 108, new SKSamplingOptions(SKFilterMode.Nearest));
                 canvas.Flush();
                 area = size;
             }
