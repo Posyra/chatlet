@@ -1,5 +1,21 @@
 # 更新日志 / Changelog
 
+## [1.1.1] - 2026-12-16
+
+### 从胶囊原地展开
+
+- 修复屏幕底部展开时先闪到左上角、气泡首帧闪现和附件改变窗口高度时的位置跳动。输入、截图和连续选取元素时保持气泡，完整聊天由你主动展开。
+- 顶部可直接隐藏或切换临时与持久会话。`Ctrl/⌘+G` 也能切换。已有记录的持久会话会保留原记录和草稿，另开临时对话。保存临时会话会保留已发送的消息。
+- 图片可点开查看，文件、选中文字和屏幕元素使用紧凑卡片。多行附件可滚动，已发送的附件可以展开。更多菜单使用圆角键盘焦点，保留方向键导航。
+- 明暗和强调色默认跟随 Everywhere。旧版自动明暗搭配薄荷色的配置会切换一次，仍可手动选回。与帧贴 1.4.1 联用时，截图会保留当前气泡或胶囊，帧贴设置可关闭此行为。
+
+### Expand in place
+
+- Keep the first frame anchored near screen edges. Typing, screenshots and successive element picks stay in the bubble until you choose full chat.
+- Hide or switch between temporary and saved chats in the top bar. `Ctrl/⌘+G` also switches. Starting a temporary chat from saved history preserves the original draft and messages. Saving a temporary chat keeps its messages.
+- Preview images and browse compact attachment cards. A scrollable strip keeps Send within reach. Keyboard navigation in More uses a rounded focus cue.
+- Follow Everywhere’s appearance and accent live by default. The old automatic theme with Mint migrates once. You can choose Mint again. Framelet 1.4.1 can capture the visible bubble or capsule and offers an exclusion switch.
+
 ## [1.1.0] - 2026-12-16
 
 ### 同一段对话，三种大小
