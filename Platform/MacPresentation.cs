@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform;
 
@@ -27,6 +28,24 @@ internal static class MacPresentation
             behavior = (behavior & ~(Primary | Auxiliary)) | Floating;
         Set(handle, Selector("setCollectionBehavior:"), behavior);
     }
+
+    // Avalonia moves the native origin immediately, but applies client size in the
+    // next layout pass. Publish both in a single AppKit frame on our borderless
+    // sheet. The host and ordinary move-only drags always use Avalonia's own path.
+    public static void SetFrame(Window window, PixelPoint position, Size size)
+    {
+        if (!OperatingSystem.IsMacOS() || !window.IsVisible || window.Position == position ||
+            window.WindowDecorations != WindowDecorations.None || window.Screens.Primary is not { } primary) return;
+        var handle = Handle(window);
+        if (handle == 0) return;
+        var bottom = primary.Bounds.Bottom - position.Y - size.Height;
+        SetFrame(handle, Selector("setFrame:display:animate:"), new CocoaRect(position.X, bottom, size.Width, size.Height), 1, 0);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private readonly record struct CocoaRect(double X, double Y, double Width, double Height);
+    [DllImport(ObjC, EntryPoint = "objc_msgSend")]
+    private static extern void SetFrame(nint receiver, nint selector, CocoaRect frame, byte display, byte animate);
 
     // The host uses a native backdrop outside the managed visual tree. Cover the
     // entire window before orderFront, but keep its controls available to render.

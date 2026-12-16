@@ -200,6 +200,7 @@ internal sealed class FloatingStage
         {
             _window.Width = size.Width;
             _window.Height = size.Height;
+            MacPresentation.SetFrame(_window, next, size);
         }
         if (_window.Position != next) _window.Position = next;
         // Position is native and immediate; Width/Height normally wait until the
