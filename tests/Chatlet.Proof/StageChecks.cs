@@ -62,7 +62,7 @@ internal static class StageChecks
             g.DrawRectangle(Brushes.Black, null, new Rect(0, 0, 200, 120));
             g.DrawRectangle(Brushes.White, null, new Rect(184, 108, 16, 12));
         }
-        using var source = new FullPreview(input, default, new Size(202, 122));
+        using var source = new FullPreview(input, default, new Size(200, 120));
         source.Visual.Measure(new Size(200, 120));
         source.Visual.Arrange(new Rect(0, 0, 200, 120));
         using var result = new RenderTargetBitmap(new PixelSize(200, 120), new Vector(96, 96));
@@ -93,7 +93,20 @@ internal static class StageChecks
             compact.Show();
             await Pump(host, 5);
             check(FullPreview.Capture(target, MotionChoice.Reduced) is null, "reduced motion never renders a transition image");
-            var preview = FullPreview.Capture(target, MotionChoice.Full) ?? throw new InvalidOperationException("No full-window preview");
+            using var transition = new HostTransition(target);
+            transition.Mask();
+            var preview = FullPreview.Capture(target, MotionChoice.Full) ?? throw new InvalidOperationException("No covered full-window preview");
+            check(target.Opacity == 0 && preview.Visual.Width == target.ClientSize.Width && preview.Visual.Height == target.ClientSize.Height,
+                "a covered full switch preserves the exact client dimensions under its opacity lease");
+            var revealed = false;
+            transition.Reveal(() => revealed = target.Opacity == 1 && target.IsVisible);
+            check(!revealed && target.Opacity == 1, "the live host becomes visible before retiring its cover");
+            await Wait(host, () => revealed, "a committed live target frame");
+            var stray = false;
+            transition.LeaveAfterPaint(compact, () => stray = true);
+            transition.Reset();
+            await Pump(host, 3);
+            check(!stray, "a reversed handoff cancels the obsolete hide even if a render callback was already queued");
             check(preview.Fits(desktop, start) && !preview.Fits(new Desktop(new(1600, 0, 1600, 900), 1), start),
                 "shared zoom has a bounded single-display workspace");
             clock.Freeze();

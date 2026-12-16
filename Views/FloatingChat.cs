@@ -34,6 +34,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
     private SurfaceFrame? _lastVisible;
     private bool _hiding, _disposed, _reflow, _afterMotion, _rebuilding, _hasDeferredStyle;
     private Guid _shownChat;
+    private int _presentation;
     private readonly DispatcherTimer _idle = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
     private IDisposable? _hover, _unpeek;
     private long _lastInput;
@@ -79,6 +80,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
     public void Present(ViewChoice mode, AnchorChoice? anchor, PixelPoint? pointer, bool activate, bool animate = true, bool resume = false, FullPreview? source = null)
     {
         if (_disposed) { source?.Dispose(); return; }
+        ++_presentation;
         StopDelays();
         _lastInput = Environment.TickCount64;
         var opening = !IsVisible;
@@ -286,23 +288,25 @@ internal sealed partial class FloatingChat : Window, IDisposable
     public void PrepareForFullChat()
     {
         _activeForBubble = false;
+        if (Mode == ViewChoice.Bubble) _bubble?.SaveCursor();
         _bubble?.CloseMenu();
         StopWatching();
     }
 
-    public bool ZoomToHost(FullPreview preview, Action after)
+    public bool ZoomToHost(FullPreview preview, HostTransition transition)
     {
         if (_disposed || !IsOpen || !preview.Fits(_desktop, _stage.Painted)) { preview.Dispose(); return false; }
         _stage.BindFull(preview);
-        Dismiss(true, after, preview.Frame);
+        Dismiss(true, destination: preview.Frame, transition: transition);
         return true;
     }
 
-    public void Dismiss(bool animate, Action? after = null, SurfaceFrame? destination = null)
+    public void Dismiss(bool animate, Action? after = null, SurfaceFrame? destination = null, HostTransition? transition = null)
     {
         if (_disposed || !IsVisible) { after?.Invoke(); return; }
         StopDelays();
-        if (!_hiding && Mode == ViewChoice.Bubble) _bubble?.SaveCursor();
+        var presentation = ++_presentation;
+        if (!_hiding && Mode == ViewChoice.Bubble && !destination.HasValue) _bubble?.SaveCursor();
         if (!_hiding) _lastVisible = _stage.Target;
         _hiding = true;
         StopWatching();
@@ -313,7 +317,19 @@ internal sealed partial class FloatingChat : Window, IDisposable
         var target = destination ?? (_kit.Motion.Mode == MotionChoice.Full ? origin.Inset(_desktop, .83, null) : origin with { Alpha = 0 });
         _stage.To(_desktop, target, _kit.Motion.Mode, destination.HasValue ? _s.Duration : animate ? Math.Min(155, _s.Duration / 2) : 0, () =>
         {
-            if (!_hiding || _disposed) return;
+            if (!_hiding || _disposed || presentation != _presentation) return;
+            if (transition is null) Finish();
+            else transition.Reveal(() =>
+            {
+                if (!_hiding || _disposed || presentation != _presentation) return;
+                var frame = _stage.Painted;
+                _stage.To(_desktop, frame with { Alpha = 0 }, _kit.Motion.Mode, 58, Finish, retiring: true);
+            });
+        }, retiring: true);
+
+        void Finish()
+        {
+            if (!_hiding || _disposed || presentation != _presentation) return;
             Hide();
             _stage.BindFull(null);
             ReleaseBubble();
@@ -321,7 +337,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
             _stage.Bind(null, null);
             _hiding = false;
             after?.Invoke();
-        }, retiring: true);
+        }
     }
 
     private void RestoreCursor()

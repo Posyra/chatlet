@@ -240,6 +240,14 @@ internal sealed partial class ChatSession : IDisposable
         if (action is not (Intent.Settings or Intent.Framelet) && _shell?.IsComposing == true) return;
         try
         {
+            if (_host.IsVisible && _shell is { IsOpen: false, IsVisible: true } retiring)
+            {
+                // A repeated request must not cancel the last rendered-frame callback.
+                if (action == Intent.Full) return;
+                if (action is Intent.History or Intent.Insights) { OpenDrawer(action == Intent.Insights); return; }
+                if (action == Intent.Hide) HideHost();
+                else if (action is not (Intent.Expand or Intent.Fold or Intent.Reset or Intent.New)) retiring.Dismiss(false);
+            }
             // A second compact action can arrive before the main window finishes fading out.
             // Keep the pending hide unless the second action explicitly returns to full chat.
             if (action is not (Intent.Full or Intent.History or Intent.Insights)) _transition.FinishExit();
@@ -360,7 +368,7 @@ internal sealed partial class ChatSession : IDisposable
         catch { preview?.Dispose(); throw; }
         if (showing && manual && _host.IsVisible)
         {
-            if (preview is not null) HideHost();
+            if (preview is not null) _transition.LeaveAfterPaint(_shell, HideHost);
             else _transition.Fade(false, _s.Duration, motion, HideHost);
         }
         if (activate && mode == ViewChoice.Bubble && !_shell.IsActive) _windows.BringToForeground(_shell);
@@ -376,14 +384,19 @@ internal sealed partial class ChatSession : IDisposable
         try
         {
             if (wasOpen && !manual) _shell?.Dismiss(false);
-            if (wasOpen && manual) _shell?.PrepareForFullChat();
+            var motion = MotionPreference.Resolve(_s.Motion);
+            if (wasOpen && manual)
+            {
+                _shell?.PrepareForFullChat();
+                if (motion != MotionChoice.Off) _transition.Mask();
+            }
             ShowHost();
             if (wasOpen && manual)
             {
-                var motion = MotionPreference.Resolve(_s.Motion);
-                var preview = FullPreview.Capture(_host, motion);
-                if (preview is not null) _transition.Mask();
-                if (preview is null || !_shell!.ZoomToHost(preview, _transition.Reset))
+                var preview = FullPreview.Plan(_host, motion);
+                if (preview is not null && _shell!.ZoomToHost(preview, _transition))
+                    _transition.PreparePreview(preview);
+                else
                 {
                     _shell?.Dismiss(true);
                     _transition.Fade(true, _s.Duration, motion);
@@ -416,6 +429,7 @@ internal sealed partial class ChatSession : IDisposable
     private void HideHost()
     {
         _returning = true;
+        using var cover = Platform.MacPresentation.Cover(_host);
         _windows.SetCloaked(_host, true);
         if (_host.IsVisible) _host.Hide();
     }

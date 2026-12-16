@@ -3,6 +3,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Media;
+using Avalonia.Rendering.Composition;
+using Avalonia.Threading;
+using Posyra.Chatlet.Platform;
 using Posyra.Chatlet.Services;
 
 namespace Posyra.Chatlet.Ui;
@@ -12,7 +15,9 @@ internal sealed class HostTransition(Window host) : IDisposable
 {
     private readonly FrameClock _clock = new(host, ownsSurface: false);
     private BehaviorSubject<double>? _opacity;
-    private IDisposable? _lease, _zoomLease;
+    private IDisposable? _lease, _zoomLease, _nativeCover;
+    private CancellationTokenSource? _paint;
+    private Action? _exit;
     private ScaleTransform? _scale;
     private double _baseline;
     private bool _leaving;
@@ -20,7 +25,63 @@ internal sealed class HostTransition(Window host) : IDisposable
     public void Mask()
     {
         Reset();
-        Start(0, false);
+        _nativeCover = MacPresentation.Cover(host);
+        if (_nativeCover is null) Start(0, false);
+    }
+
+    public void LeaveAfterPaint(Window incoming, Action hide)
+    {
+        Reset();
+        _exit = hide;
+        AfterPaint(incoming, FinishExit);
+    }
+
+    public void PreparePreview(FullPreview preview)
+    {
+        // The host initially arranges the history overlay over the entire editor.
+        // Read its settled template only after the first committed frame, while the
+        // existing bubble is already zooming towards the measured destination.
+        AfterPaint(host, () => preview.Render(host));
+    }
+
+    public void Reveal(Action retire)
+    {
+        // The outgoing sheet still covers the exact final rectangle. Restore the
+        // live window before retiring the sheet, including its platform backdrop.
+        Reset();
+        AfterPaint(host, retire);
+    }
+
+    private void AfterPaint(Window incoming, Action completed)
+    {
+        if (!incoming.IsVisible || ElementComposition.GetElementVisual(incoming) is not { } visual)
+        {
+            completed();
+            return;
+        }
+        incoming.UpdateLayout();
+        incoming.InvalidateVisual();
+        var current = _paint = new CancellationTokenSource();
+        var batch = visual.Compositor.RequestCompositionBatchCommitAsync().Rendered;
+        _ = WaitAsync();
+
+        async Task WaitAsync()
+        {
+            try
+            {
+                // Occluded or minimized windows may stop their render loop entirely.
+                await batch.WaitAsync(TimeSpan.FromMilliseconds(180), current.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (current.IsCancellationRequested) { return; }
+            catch (Exception error) when (error is not OutOfMemoryException) { }
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (_paint != current) return;
+                _paint = null;
+                current.Dispose();
+                completed();
+            }, DispatcherPriority.Render);
+        }
     }
 
     private void Start(double opacity, bool zoom)
@@ -56,13 +117,20 @@ internal sealed class HostTransition(Window host) : IDisposable
 
     public void FinishExit()
     {
-        if (_leaving) _clock.Complete();
+        if (_exit is { } hide) { Reset(); hide(); }
+        else if (_leaving) _clock.Complete();
     }
 
     public void Reset()
     {
         _leaving = false;
+        _exit = null;
+        var paint = _paint;
+        _paint = null;
+        paint?.Cancel();
+        paint?.Dispose();
         _clock.Cancel();
+        _nativeCover?.Dispose(); _nativeCover = null;
         _lease?.Dispose(); _lease = null;
         _opacity?.Dispose(); _opacity = null;
         _zoomLease?.Dispose(); _zoomLease = null;

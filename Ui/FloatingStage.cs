@@ -219,7 +219,7 @@ internal sealed class FloatingStage
         var width = Math.Max(1, frame.Size.Width - 2);
         var height = Math.Max(1, frame.Size.Height - 2);
         var folded = frame.Fold;
-        var full = frame.Full;
+        var full = _full?.Mix(frame.Full) ?? frame.Full;
         // Fit each already-laid-out surface into the same changing paper. This is an actual
         // uniform zoom, with a short overlapping dissolve instead of clipping text in place.
         void Zoom(Control view, ScaleTransform transform, double min, double max)
@@ -238,7 +238,7 @@ internal sealed class FloatingStage
         if (_bubble is not null)
         {
             _bubble.Opacity = 1 - Blend(Math.Min(1, folded + full));
-            if (folded == 0 && full == 0 && Target.Fold == 0 && Target.Full == 0 && Math.Abs(width - _bubble.Width) < .01)
+            if (folded == 0 && frame.Full == 0 && Target.Fold == 0 && Target.Full == 0 && Math.Abs(width - _bubble.Width) < .01)
             {
                 // During streaming the composer follows the growing viewport without rewrapping.
                 var floor = Math.Min(155, Math.Max(1, Target.Size.Height - 2));
@@ -248,18 +248,24 @@ internal sealed class FloatingStage
                 _bubbleZoom.ScaleX = _bubbleZoom.ScaleY = 1;
             }
             else Zoom(_bubble, _bubbleZoom, .18, 1.6);
-            _bubble.IsHitTestVisible = Target.Fold == 0 && Target.Full == 0;
+            _bubble.IsHitTestVisible = Target.Alpha > 0 && Target.Fold == 0 && Target.Full == 0;
         }
         if (_pill is not null)
         {
             _pill.Opacity = Blend(folded);
             Zoom(_pill, _pillZoom, .5, 1.65);
-            _pill.IsHitTestVisible = Target.Fold == 1;
+            _pill.IsHitTestVisible = Target.Alpha > 0 && Target.Fold == 1;
         }
         if (_full is not null)
         {
             _full.Visual.Opacity = Blend(full);
-            Zoom(_full.Visual, _fullZoom, .12, 1.25);
+            // Border content starts one DIP inside the paper. Align the captured
+            // client instead of scaling it down by the border on the final frame.
+            var visual = _full.Visual;
+            var factor = Math.Clamp(Math.Min(frame.Size.Width / visual.Width, frame.Size.Height / visual.Height), .08, 1.25);
+            _fullZoom.ScaleX = _fullZoom.ScaleY = factor;
+            Canvas.SetLeft(visual, (width - visual.Width * factor) * .5);
+            Canvas.SetTop(visual, (height - visual.Height * factor) * .5);
         }
     }
 
