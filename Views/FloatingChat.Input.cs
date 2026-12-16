@@ -196,7 +196,7 @@ internal sealed partial class FloatingChat
 
     private void SyncIdle()
     {
-        if (_s.IdleSeconds == 0 || _s.IsPinned || !IsOpen || Mode != ViewChoice.Bubble) _idle.Stop();
+        if (_captureHolds > 0 || _s.IdleSeconds == 0 || _s.IsPinned || !IsOpen || Mode != ViewChoice.Bubble) _idle.Stop();
         else if (!_idle.IsEnabled) _idle.Start();
     }
 
@@ -210,7 +210,7 @@ internal sealed partial class FloatingChat
     private void Entered(object? sender, PointerEventArgs args)
     {
         _unpeek?.Dispose(); _unpeek = null;
-        if (_disposed || !IsOpen || Mode != ViewChoice.Capsule || _capsule is not { CanPeek: true, IsPeeking: false } || _gesture is not null) return;
+        if (_disposed || _captureHolds > 0 || !IsOpen || Mode != ViewChoice.Capsule || _capsule is not { CanPeek: true, IsPeeking: false } || _gesture is not null) return;
         _hover?.Dispose();
         _hover = DispatcherTimer.RunOnce(() =>
         {
@@ -222,7 +222,7 @@ internal sealed partial class FloatingChat
     private void Left(object? sender, PointerEventArgs args)
     {
         _hover?.Dispose(); _hover = null;
-        if (_disposed || _capsule?.IsPeeking != true) return;
+        if (_disposed || _captureHolds > 0 || _capsule?.IsPeeking != true) return;
         _unpeek?.Dispose();
         _unpeek = DispatcherTimer.RunOnce(() =>
         {

@@ -120,6 +120,7 @@ internal static class CompanionChecks
         check(shell.IsVisible && !chat.IsVisible && Find<Control>(shell, "Capsule") is not null && draft != initial && draft.Data.Metadata.IsTemporary &&
             draft.Input.Draft.Text == "Please describe the lighthouse." && draft.Input.Draft.Attachments.Single() is FileAttachment { IsImage: true } &&
             initial.Input.Draft.Text == "Untouched" && transport.Requests == 0, "Framelet’s real draft opens a capsule without sending or replacing old input");
+        await HoldAsync(host, shell, chat, "Capsule", output, check);
         KeyPress(shell, Key.M, primary | KeyModifiers.Shift);
         await Pump(host,24);
         check(Find<ChatTextEditor>(shell,"Editor")?.Text == draft.Input.Draft.Text && Find<ChatAttachmentItemsControl>(shell,"Attachments")?.ItemsSource?.Cast<object>().Count() == 1,
@@ -163,6 +164,7 @@ internal static class CompanionChecks
             await Pump(host, 22);
             check(Find<ChatTextEditor>(shell, "Editor") is { Text: "Inspect without losing this draft", IsEffectivelyVisible: true },
                 "Escape returns from a detail sheet and keeps the draft");
+            await HoldAsync(host, shell, chat, "Editor", output, check);
             IDisposable? hidden = null;
             WeakReferenceMessenger.Default.Send(Tuple.Create("framelet.capture", new Action<IDisposable>(handle => hidden = handle)), Companions.Conceal);
             check(!shell.IsVisible && !chat.IsVisible && hidden is not null, "Framelet temporarily excludes both chat views from the captured pixels");
@@ -213,6 +215,32 @@ internal static class CompanionChecks
         await Pump(host);
         KeyPress(shell, Key.B, primary | KeyModifiers.Shift);
         await Pump(host,20);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static async Task HoldAsync(IModTestContext host, Window shell, ChatWindow chat, string name, string output, Action<bool, string> check)
+    {
+        var surface = Find<Control>(shell, name);
+        var position = shell.Position;
+        IDisposable? hold = null;
+        WeakReferenceMessenger.Default.Send(Tuple.Create("framelet.capture.visible", new Action<IDisposable>(lease => hold = lease)), Companions.Conceal);
+        try
+        {
+            using var picker = new CapturePicker();
+            picker.Show();
+            Click(picker, (Control)picker.Content!);
+            await Pump(host, 15);
+            check(hold is not null && !chat.IsVisible && shell.IsVisible && shell.Position == position && surface is { IsEffectivelyVisible: true } &&
+                Find<Control>(shell, name) == surface, $"Framelet can capture the stationary {name} despite focus loss and a picker press");
+            Save((Control)shell.Content!, output, "frozen-" + name);
+        }
+        finally { hold?.Dispose(); hold?.Dispose(); }
+    }
+
+    private sealed class CapturePicker : Window, IDisposable
+    {
+        public CapturePicker() { Width = 120; Height = 88; Content = new Button { Content = "Pick" }; }
+        public void Dispose() => Close();
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

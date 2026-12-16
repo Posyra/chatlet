@@ -51,6 +51,16 @@ internal static class OutsideChecks
         var editor = Find<ChatTextEditor>(floating, "Editor")!;
         using (editor.BeginComposition()) { watcher.ClickAt(outside); await Pump(host); }
         check(actions.Count == 0, "file dialogs and unfinished input method candidates suppress outside dismissal");
+        watcher.ClickAt(outside);
+        floating.BeginCapture();
+        floating.BeginCapture();
+        floating.EndCapture();
+        floating.UpdateSettings();
+        await Pump(host, 7);
+        check(watcher.Active == 0 && actions.Count == 0 && floating.IsVisible && Find<ChatTextEditor>(floating, "Editor") == editor,
+            "the frozen view ignores a queued outside click, nested capture and settings refresh without replacing the editor");
+        floating.EndCapture();
+        check(watcher.Active == 1 && !native.IsVisible, "the last capture release arms exactly one outside watcher without raising full chat");
         s.IsPinned = true; floating.UpdateSettings();
         watcher.ClickAt(outside); await Pump(host);
         check(watcher.Active == 0 && actions.Count == 0, "pinning disarms the outside watch");

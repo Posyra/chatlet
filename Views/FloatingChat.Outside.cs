@@ -18,7 +18,27 @@ internal sealed partial class FloatingChat
     private int _watchGeneration;
     private bool _watchUnavailable, _activeForBubble;
 
-    private bool Interacting => IsComposing || _bridge.IsPicking || _bridge.Model.IsPickingFiles || _gesture is not null ||
+    private int _captureHolds;
+
+    public void BeginCapture()
+    {
+        if (_disposed || ++_captureHolds != 1) return;
+        StopDelays();
+        StopWatching();
+        _idle.Stop();
+        _stage.Finish();
+    }
+
+    public void EndCapture()
+    {
+        if (_disposed || _captureHolds == 0 || --_captureHolds != 0 || !IsOpen) return;
+        _lastInput = Environment.TickCount64;
+        WatchOutside();
+        SyncIdle();
+        if (_capsule?.IsPeeking == true && !IsPointerOver && _capsule.SetPeek(false)) QueueReflow();
+    }
+
+    private bool Interacting => _captureHolds > 0 || IsComposing || _bridge.IsPicking || _bridge.Model.IsPickingFiles || _gesture is not null ||
         _bubble?.HasPopup == true || _popups.Count != 0 || _lastPopupClosed != 0 && Environment.TickCount64 - _lastPopupClosed < 135;
 
     private void PopupChanged(Popup popup, AvaloniaPropertyChangedEventArgs args)
@@ -52,7 +72,7 @@ internal sealed partial class FloatingChat
 
     private void WatchOutside()
     {
-        if (_disposed || !IsOpen || _s.IsPinned || Mode != ViewChoice.Bubble || !_s.FoldOnOutsideClick && _s.OnBlur == BlurChoice.Keep)
+        if (_disposed || _captureHolds > 0 || !IsOpen || _s.IsPinned || Mode != ViewChoice.Bubble || !_s.FoldOnOutsideClick && _s.OnBlur == BlurChoice.Keep)
         {
             StopWatching();
             return;

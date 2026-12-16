@@ -48,7 +48,7 @@ internal sealed partial class ChatSession
         WeakReferenceMessenger.Default.Register<ChatSession, Tuple<Guid, string, Action>, string>(this, Companions.Present,
             static (session, message) => session.FrameletReady(message.Item1, message.Item2, message.Item3));
         WeakReferenceMessenger.Default.Register<ChatSession, Tuple<string, Action<IDisposable>>, string>(this, Companions.Conceal,
-            static (session, message) => session.ConcealForFramelet(message.Item1, message.Item2));
+            static (session, message) => session.PrepareForFramelet(message.Item1, message.Item2));
     }
 
     private void FrameletReady(Guid chat, string intent, Action accepted)
@@ -81,11 +81,22 @@ internal sealed partial class ChatSession
         catch (Exception error) when (error is not OutOfMemoryException) { Fallback(error); accepted(); }
     }
 
-    private void ConcealForFramelet(string intent, Action<IDisposable> accepted)
+    private void PrepareForFramelet(string intent, Action<IDisposable> accepted)
     {
-        if (intent != "framelet.capture" || !Dispatcher.UIThread.CheckAccess() || _disposed || !Bridge.HasFramelet ||
-            _shell is not { IsOpen: true, IsComposing: false } visible || Bridge.IsPicking) return;
+        if (intent is not ("framelet.capture" or "framelet.capture.visible") || !Dispatcher.UIThread.CheckAccess() ||
+            _disposed || !Bridge.HasFramelet || _shell is not { IsOpen: true } visible || Bridge.IsPicking) return;
         _transition.FinishExit();
+        if (intent == "framelet.capture.visible")
+        {
+            // The screenshot picker must not count as a click outside the floating view.
+            // A visible capture never closes/recreates a control or interrupts composition.
+            visible.BeginCapture();
+            var lease = new ResumeLease(() => OnUi(visible.EndCapture));
+            try { accepted(lease); }
+            catch { lease.Dispose(); throw; }
+            return;
+        }
+        if (visible.IsComposing) return;
         CancelPending();
         var revision = _revision;
         var mode = visible.Mode;
