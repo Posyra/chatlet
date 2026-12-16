@@ -191,21 +191,31 @@ internal static class MacFrameChecks
             {
                 transition.Mask();
                 host.Show();
+                var owner = window.TryGetPlatformHandle() as IMacOSTopLevelPlatformHandle ?? throw new InvalidOperationException();
+                var liveNumber = checked((uint)Read(owner.NSWindow, Selector("windowNumber")));
+                if (liveNumber == 0) throw new InvalidOperationException("A visible probe window is required.");
                 var number = checked((uint)Read(peer.NSWindow, Selector("windowNumber")));
-                if (number == 0 || number == windowNumber) throw new InvalidOperationException("A second probe window is required.");
+                if (number == 0 || number == liveNumber) throw new InvalidOperationException("A second probe window is required.");
                 var covered = ReadAlpha(peer.NSWindow, alpha) == 0 && Read(peer.NSWindow, behavior) == 2;
                 var preview = FullPreview.Plan(host, MotionChoice.Full) ?? throw new InvalidOperationException("No planned preview.");
                 stage.BindFull(preview);
                 var watch = Stopwatch.StartNew();
                 using var stop = new CancellationTokenSource();
-                var frames = Task.Run(() => Observe(windowNumber, area, watch, stop.Token, number));
+                var frames = Task.Run(() => Observe(liveNumber, area, watch, stop.Token, number));
+                var zoomed = 0L;
+                var live = 0L;
+                transition.PreparePreview(preview);
                 stage.To(screen, preview.Frame, MotionChoice.Full, 230, () =>
                 {
+                    zoomed = watch.ElapsedMilliseconds;
                     if (preview.Visual.Source is not null) snapshots++;
-                    transition.Reveal(() => stage.To(screen, preview.Frame with { Alpha = 0 }, MotionChoice.Full, 58,
-                        () => { window.Hide(); stage.BindFull(null); }, retiring: true));
+                    transition.Reveal(() =>
+                    {
+                        live = watch.ElapsedMilliseconds;
+                        stage.To(screen, preview.Frame with { Alpha = 0 }, MotionChoice.Full, 58,
+                            () => { window.Hide(); stage.BindFull(null); }, retiring: true);
+                    });
                 }, retiring: true);
-                transition.PreparePreview(preview);
                 PumpUntil(() => !window.IsVisible, 1400);
                 Pump(52);
                 stop.Cancel();
@@ -213,7 +223,11 @@ internal static class MacFrameChecks
                 samples += seen.Count;
                 incomplete += seen.Count(f => f.Alpha < 225 || f.Light < 180);
                 if (Environment.GetEnvironmentVariable("CHATLET_PROBE_TRACE") == "1")
-                    Console.WriteLine($"handoff {i} {watch.ElapsedMilliseconds}ms frames={seen.Count} masked={covered} outgoing={window.IsVisible} live={host.IsVisible} alpha={ReadAlpha(peer.NSWindow, alpha):F2}/{opacity:F2} behavior={Read(peer.NSWindow, behavior)}/{original} released={preview.Visual.Source is null}");
+                {
+                    foreach (var f in seen.Where(f => f.Alpha < 225 || f.Light < 180))
+                        Console.WriteLine($"incomplete {i} at {f.Time}ms box={f.Box} alpha={f.Alpha} light={f.Light}");
+                    Console.WriteLine($"handoff {i} {watch.ElapsedMilliseconds}ms zoom={zoomed} live={live} same={liveNumber == windowNumber} frames={seen.Count} masked={covered} outgoing={window.IsVisible} live={host.IsVisible} alpha={ReadAlpha(peer.NSWindow, alpha):F2}/{opacity:F2} behavior={Read(peer.NSWindow, behavior)}/{original} released={preview.Visual.Source is null}");
+                }
                 if (covered && !window.IsVisible && host.IsVisible && preview.Visual.Source is null &&
                     ReadAlpha(peer.NSWindow, alpha) == opacity && Read(peer.NSWindow, behavior) == original) restores++;
                 var reverse = FullPreview.Capture(host, MotionChoice.Full) ?? throw new InvalidOperationException("No reverse preview.");
