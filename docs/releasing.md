@@ -76,6 +76,8 @@ If a fix has landed on `main` and the version is still unpublished, use **Run wo
 
 `./proof.sh --native-window` runs in a separate process on macOS or Windows. On Linux, use `xvfb-run -a env CHATLET_TEST_XVFB=isolated ./proof.sh --native-window`. The probe opens transparent, non-activating windows, tests reversal and checks the native client area after folding. It never samples the physical display. This complements manual testing with physical monitors, system input methods and different Wayland compositors.
 
+On macOS, run `./proof.sh --mac-frames` and `CHATLET_PROBE_LEFT=1 ./proof.sh --mac-frames` to exercise both bottom corners under UI load. The probe samples only its own synthetic window by Quartz window ID. It checks the visual transform at every native move, intermediate bounds and blank frames, then closes and reopens the sheet to check for stale content. No screenshots are saved. Set `CHATLET_PROBE_CYCLES=20` for a longer run.
+
 To exercise an update, supply the verified older archive in `CHATLET_UPGRADE_PACKAGE` and run `./proof.sh --bundle` on the newer checkout. The disposable host sets a non-default shortcut, opacity, pin, placement preference and a future field. It then checks the real upgrade, settings flush, deactivation, reactivation and removal. Never point these tests at a personal data folder.
 
 ## Repository settings

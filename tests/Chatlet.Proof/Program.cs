@@ -29,6 +29,11 @@ void Check(bool isOk, string name)
 
 try
 {
+    if (args.Contains("--mac-frames"))
+    {
+        MacFrameChecks.Run(Check);
+        return failures == 0 ? 0 : 1;
+    }
     if (args.Contains("--native-window"))
     {
         NativeChecks.Run(Check);

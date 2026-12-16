@@ -117,6 +117,58 @@ internal static class StageChecks
         finally { stage.Cancel(); stage.BindFull(null); compact.Close(); target.Close(); }
     }
 
+    private static async Task VerifyDockAsync(IModTestContext host, Action<bool, string> check)
+    {
+        var window = new Window { WindowDecorations = WindowDecorations.None, WindowStartupLocation = WindowStartupLocation.Manual };
+        var time = new SampleClock();
+        var stage = new FloatingStage(window, time);
+        stage.Style(new Kit(false, PaletteChoice.Sky, MotionChoice.Full), true);
+        var pill = new Border();
+        var bubble = new Border();
+        stage.Bind(bubble, pill);
+        time.Freeze();
+        var sheet = ((Canvas)window.Content!).Children.Single();
+        try
+        {
+            foreach (var scale in new[] { .8, 1d, 1.12, 1.25, 1.5, 2d })
+            {
+                var display = new Desktop(new(-1920, -240, 1920, 1080), scale);
+                var aligned = true;
+                void CheckOffset(PixelPoint origin)
+                {
+                    var offset = sheet.RenderTransform!.Value;
+                    aligned &= Math.Abs(origin.X + display.Px(offset.M31) - stage.Painted.Position.X) <= 1 &&
+                        Math.Abs(origin.Y + display.Px(offset.M32) - stage.Painted.Position.Y) <= 1;
+                }
+                void Moved(object? sender, PixelPointEventArgs e) => CheckOffset(e.Point);
+                window.PositionChanged += Moved;
+                foreach (var corner in new[] { (0, 0), (0, 1), (1, 0), (1, 1) })
+                {
+                    var size = new Size(164, 42);
+                    var large = new Size(421, 330);
+                    var at = display.TravelFor(size, 18).At(corner.Item1, corner.Item2);
+                    var folded = new SurfaceFrame(at, size, 21, 1, 1);
+                    var wide = new SurfaceFrame(display.Resize(at, size, large, 18), large, 19, 1, 0);
+                    stage.Place(display, folded);
+                    if (!window.IsVisible) window.Show();
+                    stage.To(display, wide, MotionChoice.Full, 210);
+                    CheckOffset(window.Position);
+                    aligned &= bubble.Opacity == 0 && pill.Opacity == 1;
+                    time.Step(37);
+                    await Pump(host, 2);
+                    CheckOffset(window.Position);
+                    stage.To(display, folded, MotionChoice.Full, 170);
+                    stage.Finish();
+                    CheckOffset(window.Position);
+                    aligned &= stage.Painted == folded && window.Width == size.Width + 26;
+                }
+                window.PositionChanged -= Moved;
+                check(aligned, $"all four corners preserve the visual origin across expansion, reversal and a negative display origin at {scale:P0}");
+            }
+        }
+        finally { stage.Cancel(); window.Close(); }
+    }
+
     public static async Task RunAsync(IModTestContext host, string output, Action<bool, string> check)
     {
         var sample = new Window { WindowDecorations = WindowDecorations.None };
@@ -137,6 +189,7 @@ internal static class StageChecks
             check(aligned && InFrame() && control.Height == 318, "the composer follows every frame of a growing answer without changing text width");
         }
         finally { sample.Close(); }
+        await VerifyDockAsync(host, check);
         await ZoomAsync(host, output, check);
         var native = host.Services.GetRequiredService<ChatWindow>();
         var s = new ChatletSettings { Motion = MotionChoice.Full, Duration = 184, ManualAnchor = AnchorChoice.Center, HasHoverPeek = true };

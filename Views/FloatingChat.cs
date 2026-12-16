@@ -125,7 +125,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
             _ => pointer
         };
         _desktop = Desktop.For(Screens, location, pointer ?? rect.Center);
-        if (opening && mode == ViewChoice.Bubble && _s.IsAutoHeight && _bubble is not null)
+        if ((opening || entered) && mode == ViewChoice.Bubble && _s.IsAutoHeight && _bubble is not null)
         {
             var bounds = _desktop.Fit(new Size(_s.BubbleWidth, _s.BubbleHeight), _s.EdgeMargin);
             _bubble.Measure(new Size(Math.Max(1, bounds.Width - 2), Math.Max(1, bounds.Height - 2)));
@@ -138,9 +138,6 @@ internal sealed partial class FloatingChat : Window, IDisposable
         SurfaceFrame? initial = null;
         if (opening)
         {
-            _stage.Place(_desktop, next with { Alpha = 0 });
-            ShowActivated = activate && mode == ViewChoice.Bubble;
-            Show();
             initial = _kit.Motion.Mode == MotionChoice.Full
                 ? next.Inset(_desktop, mode == ViewChoice.Bubble ? .81 : .76, pointer)
                 : next with { Alpha = 0 };
@@ -154,6 +151,13 @@ internal sealed partial class FloatingChat : Window, IDisposable
                 if (!wasHiding) initial = source.Frame;
             }
             else source.Dispose();
+        }
+        if (opening)
+        {
+            var first = animate && _kit.Motion.Mode != MotionChoice.Off && _s.Duration > 0 ? initial ?? next : next;
+            _stage.Prepare(_desktop, first, next);
+            ShowActivated = activate && mode == ViewChoice.Bubble;
+            Show();
         }
         Move(next, animate ? entered ? _s.Duration : 145 : 0, initial);
         if (mode == ViewChoice.Bubble && activate)

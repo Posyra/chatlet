@@ -118,14 +118,17 @@ internal sealed class FloatingStage
         content.Height = Math.Max(1, frame.Size.Height - 2);
     }
 
-    public void Place(Desktop desktop, SurfaceFrame frame)
+    public void Place(Desktop desktop, SurfaceFrame frame) => Prepare(desktop, frame, frame);
+
+    // Prime the opening frame before Show. A native window can synchronously paint inside
+    // Show, Move or Resize, before the first scheduled compositor callback is dispatched.
+    public void Prepare(Desktop desktop, SurfaceFrame from, SurfaceFrame target)
     {
         _clock.Cancel();
         _screen = desktop;
-        Target = frame;
-        Fit(frame);
-        Envelope(frame, frame);
-        Paint(frame);
+        Target = target;
+        Fit(target);
+        Envelope(from, target);
     }
 
     public void To(Desktop desktop, SurfaceFrame frame, MotionChoice mode, int duration, Action? completed = null,
@@ -151,13 +154,11 @@ internal sealed class FloatingStage
         if (_full is null && (Math.Abs((double)from.Position.X - frame.Position.X) > desktop.Px(930) ||
             Math.Abs((double)from.Position.Y - frame.Position.Y) > desktop.Px(1100))) from = frame with { Alpha = 0 };
         Envelope(from, frame);
-        Paint(from);
         _clock.Start(duration, p =>
         {
             if (p >= 1)
             {
                 Envelope(frame, frame);
-                Paint(frame);
                 completed?.Invoke();
             }
             else Paint(from.Lerp(frame, p));
@@ -170,10 +171,17 @@ internal sealed class FloatingStage
         var y = Math.Min(a.Position.Y, b.Position.Y);
         var w = Math.Max((a.Position.X - x) / _screen.Scale + a.Size.Width, (b.Position.X - x) / _screen.Scale + b.Size.Width);
         var h = Math.Max((a.Position.Y - y) / _screen.Scale + a.Size.Height, (b.Position.Y - y) / _screen.Scale + b.Size.Height);
-        _start = new PixelPoint(x, y);
-        _window.Width = Math.Ceiling(w) + _padding * 2;
-        _window.Height = Math.Ceiling(h) + _padding * 2;
+        var size = new Size(Math.Ceiling(w) + _padding * 2, Math.Ceiling(h) + _padding * 2);
         var next = new PixelPoint(x - _screen.Px(_padding), y - _screen.Px(_padding));
+        // Publish the compensating transform before any move notification can expose a
+        // cached pill at the new window origin. Resize and move only at the endpoints.
+        _start = new PixelPoint(x, y);
+        Paint(a);
+        if (_window.Width != size.Width || _window.Height != size.Height)
+        {
+            _window.Width = size.Width;
+            _window.Height = size.Height;
+        }
         if (_window.Position != next) _window.Position = next;
     }
 
@@ -186,7 +194,7 @@ internal sealed class FloatingStage
         _sheet.Height = frame.Size.Height;
         _sheet.Opacity = frame.Alpha;
         _shadow.Round(frame.Radius);
-        _paper.CornerRadius = new CornerRadius(frame.Radius);
+        if (_paper.CornerRadius.TopLeft != frame.Radius) _paper.CornerRadius = new CornerRadius(frame.Radius);
         var width = Math.Max(1, frame.Size.Width - 2);
         var height = Math.Max(1, frame.Size.Height - 2);
         var folded = frame.Fold;
