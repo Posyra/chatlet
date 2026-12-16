@@ -151,7 +151,7 @@ internal sealed partial class BubbleView : Panel, IDisposable
         var current = _bridge.Current;
         if (_details is not null && (_insightChat != current.Data.Metadata.Id || _bridge.HasRequest)) CloseDetails(false);
         var pending = current.PendingInputs.WaitingCount;
-        var minimal = _settings.IsAutoHeight && !current.Data.HasHistory && !current.IsBusy && !_bridge.HasRequest && pending == 0 && (!_settings.ShowTaskList || current.UserInterfaceBroker.TodoItems.Count == 0);
+        var minimal = _settings.IsAutoHeight && !_bridge.NeedsFull && !current.Data.HasHistory && !current.IsBusy && !_bridge.HasRequest && pending == 0 && (!_settings.ShowTaskList || current.UserInterfaceBroker.TodoItems.Count == 0);
         var changed = minimal != IsMinimal;
         IsMinimal = minimal;
         Header.IsVisible = _feed.IsVisible = !minimal;
@@ -182,10 +182,12 @@ internal sealed partial class BubbleView : Panel, IDisposable
         _insight.IsHitTestVisible = _insight.Focusable = _settings.HasContextMeter;
         HintTip.Set(_insight, insightTip);
         AutomationProperties.SetName(_insight, insightTip);
-        _notice.IsVisible = !_requests.IsVisible && (_bridge.HasRequest || current.Input.Edit is not null);
+        _notice.IsVisible = !_requests.IsVisible && _bridge.NeedsFull;
         _noticeText.Text = _bridge.HasRequest ? Of("需要你确认 · 打开完整聊天", "Needs your input · Open full chat") :
-            current.Input.Edit is not null ? Of("正在编辑消息", "Editing a message") :
-            Of($"{pending} 条待处理 · 查看队列", $"{pending} waiting · View queue");
+            current.Input.Edit is not null ? Of("正在编辑消息 · 打开完整聊天", "Editing a message · Open full chat") :
+            current.Data.Metadata.IsArchived ? Of("已归档 · 在完整聊天中查看", "Archived · View in full chat") :
+            Of("前往完整聊天继续", "Continue in full chat");
+        _composer.IsEnabled = !_bridge.NeedsFull;
         ResizeGrip.IsVisible = _details is null && !_settings.IsLocked && !minimal;
         if (changed) Reflow();
     }

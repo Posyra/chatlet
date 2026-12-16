@@ -2,7 +2,6 @@ using System.Runtime.Loader;
 using Avalonia;
 using Avalonia.Threading;
 using Everywhere.Chat;
-using Everywhere.Configuration;
 using Microsoft.Extensions.Logging;
 using Posyra.Chatlet.Core;
 
@@ -16,7 +15,7 @@ internal sealed partial class ChatSession
         _queued = _explicit = false;
         _activationUntil = 0;
         if (_tracker.Capture != CaptureKind.None) _captureSuppressed = true;
-        _capturePrepared = false;
+        _localCapture?.Cancel();
         _suspended = null;
         _transition.Reset();
     }
@@ -26,7 +25,7 @@ internal sealed partial class ChatSession
         if (_internal || _disposed || e.Property != Visual.IsVisibleProperty) return;
         if (_host.IsVisible)
         {
-            if (_capturePrepared || _tracker.Capture != CaptureKind.None)
+            if (_tracker.Capture != CaptureKind.None)
             {
                 if (_suspended is not null) _transition.Mask();
                 return;
@@ -71,7 +70,7 @@ internal sealed partial class ChatSession
 
     private void QueueReveal(bool explicitReveal)
     {
-        if (_internal || _disposed || _capturePrepared || _tracker.Capture != CaptureKind.None) return;
+        if (_internal || _disposed || _tracker.Capture != CaptureKind.None) return;
         _explicit |= explicitReveal;
         if (_queued) return;
         _queued = true;
@@ -79,11 +78,9 @@ internal sealed partial class ChatSession
         // Avalonia opens synchronously inside a host message. Allow all recipients of that
         // message to finish before choosing the active surface, including a toolbar focus request.
         var initial = _tracker.Peek(_activationUntil > Environment.TickCount64, true);
-        // PinOnInput / TopmostOnInput cause the hidden native editor to uncloak the window
-        // when its shared text changes. This is not a second request to open the chat.
-        var mirroredPin = _returning && _shell is { IsOpen: true } && _pinAtHide == false && _host.IsWindowPinned != false &&
-            Bridge.Model.Settings.ChatWindow.WindowPinMode is ChatWindowPinMode.PinOnInput or ChatWindowPinMode.TopmostOnInput;
-        if (_host.IsVisible && (mirroredPin || _s.Resolve(initial, Bridge.NeedsFull) != ViewChoice.Full)) _transition.Mask();
+        // A hidden chat can also be revealed by a host-side property change. Keep
+        // the current compact surface unless a real scene or activation supersedes it.
+        if (_host.IsVisible && (_shell?.IsOpen == true || _s.Resolve(initial, Bridge.NeedsFull) != ViewChoice.Full)) _transition.Mask();
         Dispatcher.UIThread.Post(() =>
         {
             if (_disposed || revision != _revision) return;
@@ -95,15 +92,16 @@ internal sealed partial class ChatSession
             try
             {
                 if (_tracker.Capture != CaptureKind.None || !_host.IsVisible && !direct) return;
-                if (mirroredPin && !direct && !activation && !Bridge.NeedsFull && _shell is { IsOpen: true } shell)
+                var scene = _tracker.Peek(activation, direct);
+                _tracker.Consume();
+                if (!activation && _shell is { IsOpen: true } shell &&
+                    (!direct || scene is Scene.Resume or Scene.Fresh or Scene.Temporary))
                 {
                     HideHost();
-                    if (shell.Mode == ViewChoice.Bubble) shell.Activate();
+                    shell.Refresh();
                     return;
                 }
                 _returning = false;
-                var scene = _tracker.Peek(activation, direct);
-                _tracker.Consume();
                 Route(scene);
             }
             catch (Exception error) when (error is not OutOfMemoryException) { Fallback(error); }
@@ -151,32 +149,6 @@ internal sealed partial class ChatSession
         }, DispatcherPriority.Loaded);
     }
 
-    private void StartCapture(Intent action)
-    {
-        if (_tracker.Capture != CaptureKind.None) return;
-        var command = action == Intent.Pick ? Bridge.Model.PickVisualElementCommand : Bridge.Model.TakeScreenshotCommand;
-        if (!command.CanExecute(null)) return;
-        _suspended = _shell is { IsOpen: true } visible ? visible.Mode : null;
-        _capturePrepared = true;
-        _captureSuppressed = false;
-        // A capture launched inside this chat must keep its draft even when the user's host
-        // preference starts a new conversation for a capture launched from a hidden window.
-        _internal = true;
-        try
-        {
-            _shell?.Dismiss(false);
-            _transition.Mask();
-            ShowHost();
-        }
-        finally { _internal = false; }
-        command.Execute(null);
-        if (_capturePrepared && _tracker.Capture == CaptureKind.None)
-        {
-            var candidate = _tracker.Peek(false, false);
-            CaptureEnded(candidate is Scene.Screenshot or Scene.Element ? candidate : null);
-        }
-    }
-
     private void CaptureStarted(CaptureKind kind)
     {
         if (_disposed) return;
@@ -184,7 +156,7 @@ internal sealed partial class ChatSession
         _activationUntil = 0;
         _queued = _explicit = false;
         _captureSuppressed = false;
-        if (_capturePrepared) return;
+        _localCapture?.Cancel();
         if (_shell is { IsOpen: true } visible)
         {
             _suspended = visible.Mode;
@@ -197,7 +169,7 @@ internal sealed partial class ChatSession
         if (_disposed) return;
         var previous = _suspended;
         var suppressed = _captureSuppressed;
-        _capturePrepared = _captureSuppressed = false;
+        _captureSuppressed = false;
         _suspended = null;
         try
         {

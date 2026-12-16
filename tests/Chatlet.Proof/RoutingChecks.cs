@@ -128,12 +128,16 @@ internal sealed class RoutingChecks : IDisposable
             selectedAnswer.Answer() == OfflineModel.Answer && transport.Requests == before + 1,
             $"selection admission displays the real host reply exactly once (requests {transport.Requests - before}, result {selectedAnswer.Answer().Length} chars, error {selectedAnswer.Error is not null})");
         Save((Control)shell.Content!, output, "host-selection", 2);
+        var reveals = 0;
+        void TrackOpen(object? sender, EventArgs e) => reveals++;
+        chat.Opened += TrackOpen;
         var editor = Find<ChatTextEditor>(shell,"Editor")!;
         editor.Text = "What about the tide?";
         await Pump(host);
         check(selectedChat.Input.Draft.Text == editor.Text && model.ChatInputAreaText == editor.Text && Find<Button>(shell,"Send")!.IsEffectivelyEnabled,
             "bubble input goes directly to the live host view model");
-        check(shell.IsVisible && !chat.IsVisible, "the host pin-on-input preference cannot push a second window over the editor");
+        chat.Opened -= TrackOpen;
+        check(shell.IsVisible && !chat.IsVisible && reveals == 0, $"typing with pin-on-input never opens a native chat, even transiently ({reveals} reveals)");
         transport.Hold = true;
         var count = transport.Requests;
         try
@@ -205,11 +209,15 @@ internal sealed class RoutingChecks : IDisposable
         check(Find<Button>(shell, "Selection.Add")?.IsEffectivelyVisible == true, "a captured element offers another pick");
         Save((Control)shell.Content!, output, "element-bubble", 1.5);
         picker.Cancel = true;
+        reveals = 0;
+        chat.Opened += TrackOpen;
         Click(shell, Find<Button>(shell, "Selection.Add")!);
         await Pump(host, 30);
         picker.Cancel = false;
         check(!chat.IsVisible && shell.IsVisible && chats.Current.Input.Draft.Attachments.Count == beforeSelection &&
               chats.Current.Input.Draft.Attachments.Contains(selected), "canceling another pick retains each accepted attachment");
+        chat.Opened -= TrackOpen;
+        check(reveals == 0, $"picking from the bubble never materializes a second window ({reveals} reveals)");
         Click(shell, Find<Button>(shell, "Selection.Done")!);
         await Pump(host, 22);
         check(Find<Button>(shell, "Selection.Add")?.IsEffectivelyVisible == false && chats.Current.Input.Draft.Attachments.Contains(selected),

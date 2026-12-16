@@ -74,7 +74,7 @@ internal sealed class ChatBridge(ChatWindow host, ChatletSettings settings, Func
     public void Submit(bool alternate = false)
     {
         if (InlineRequest is not null) return;
-        if (NeedsFull || Manager.CaptureNavigationSnapshot().WasSwitching) { Run(Intent.Full); return; }
+        if (NeedsFull || Manager.CaptureNavigationSnapshot().WasSwitching) return;
         // An installed local handler must take precedence over either send gesture.
         var native = host.FindControl<ChatInputArea>("ChatInputArea");
         if (native?.Command is { } command && !ReferenceEquals(command, Model.SendMessageCommand))

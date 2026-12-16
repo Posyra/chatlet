@@ -34,7 +34,7 @@ internal sealed partial class FloatingChat
         var point = e.GetCurrentPoint(this);
         if (point.Properties.IsRightButtonPressed)
         {
-            if (isPill) _bridge.Run(Intent.Full);
+            if (isPill) _bridge.Run(Intent.Expand);
             else _bubble?.ShowMenu();
             e.Handled = true;
             return;

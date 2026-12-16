@@ -40,7 +40,7 @@ Choose **Chatlet → Open bubble** in the Everywhere sidebar. A new conversation
 
 | To… | Use… |
 | --- | --- |
-| Return to the document | Click outside to fold. Click the capsule to return or right-click it for full chat. Pin the bubble to keep it open. Moving the pointer away leaves it open. |
+| Return to the document | Click outside to fold. Click or right-click the capsule to return to the bubble. Pin the bubble to keep it open. Moving the pointer away leaves it open. |
 | Zoom in or out | Click the outward arrows at the top right of the bubble or the inward arrows in the full chat title bar. Press `Ctrl+Shift+B` or `⌘⇧B` on Mac. |
 | Fold, expand or hide | Use `Ctrl+Shift+M` or `⌘⇧M`. Double-clicking the header or pressing `Esc` folds by default. Press `Esc` in the capsule or `Ctrl/⌘+W` to hide. |
 | Place and resize | Drag the header or capsule to an edge to snap. Drag the bottom corner to resize. Edge docking can also fold the bubble. Use **Center on screen** to bring it back. |
@@ -116,7 +116,7 @@ Both are optional. Earlier compatible versions retain basic entry points, starti
 - **Messages and attachments**　Chatlet reads the current conversation, draft and attachments. Picking, dropping and pasting read the chosen files or clipboard contents. Everywhere or Framelet handles selections and captures. On submission, Everywhere contacts the configured models and tools with its usual permissions. Chatlet has no telemetry, separate network client or conversation database.
 - **Desktop access**　Placement and outside-click folding use pointer position, mouse-button state and the host’s overlay notifications. Chatlet keeps no keystroke or pointer log. Global shortcuts are optional. Zoom can briefly render the chat controls in memory and releases them after the transition. It does not capture the desktop. Position memory stores coordinates. Keep secrets out of locally saved prompts.
 - **Screen sharing**　Saved chats can show the title in the capsule by default. Hover previews are opt-in. Temporary chats hide titles and previews. Use status only or hide Chatlet before sharing.
-- **Scope**　The bubble shows four loaded turns by default, adjustable from 1 to 15. Search, edits to earlier messages, archived sessions, dialogs and unsupported requests open in full chat. Wayland may restrict placement, window levels, global input and shortcuts. If the desktop cannot report outside clicks, automatic folding depends on window deactivation.
+- **Scope**　The bubble shows four loaded turns by default, adjustable from 1 to 15. Search, edits to earlier messages, archived sessions and dialogs use full chat. If a request needs that window, the bubble waits for you to open it. Screenshots and picks from the bubble stay in the original draft. Wayland may restrict placement, window levels, global input and shortcuts. If the desktop cannot report outside clicks, automatic folding depends on window deactivation.
 
 ## Develop and verify
 

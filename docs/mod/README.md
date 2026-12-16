@@ -5,7 +5,7 @@
 ## One conversation, three sizes
 
 - **Bubble**　Choose **Open bubble** in the sidebar or click the inward arrows in full chat. A new conversation starts on one line. Drag the kitten or header to move, or the bottom corner to resize. The window snaps to edges by default.
-- **Capsule**　Click outside or press `Esc` to fold. Click the capsule to continue, drag to move or right-click for full chat. Pin the bubble open or turn off outside-click folding in Settings.
+- **Capsule**　Click outside or press `Esc` to fold. Click or right-click the capsule to continue in the bubble. Drag it to move. Pin the bubble open or turn off outside-click folding in Settings.
 - **Full chat**　Click the outward arrows at top right for search, history and edits to earlier messages. Click the inward arrows to return with your draft, strategy and attachments intact.
 
 ## Select, then ask

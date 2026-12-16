@@ -57,6 +57,8 @@ internal sealed partial class FloatingChat
 
     private bool HasSpace => _bridge.Model.ChatAttachments.Count < _bridge.Model.PersistentState.MaxChatAttachmentCount;
 
+    internal void Message(string text) => _bubble?.Message(text);
+
     public void PickFiles(bool images)
     {
         if (!AcceptInput) return;
