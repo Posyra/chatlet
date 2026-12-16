@@ -171,6 +171,15 @@ internal static class StageChecks
 
     public static async Task RunAsync(IModTestContext host, string output, Action<bool, string> check)
     {
+        var hidden = new Border { IsVisible = false };
+        var prepared = false;
+        hidden.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == Visual.IsVisibleProperty && hidden.IsVisible)
+                prepared = hidden.Opacity is > 0 and < 1 && hidden.RenderTransform?.Value.IsIdentity == false;
+        };
+        new Ui.Motion(MotionChoice.Full).Present(hidden, true);
+        check(prepared, "a hidden panel is primed before the first visible frame, even off-tree");
         var sample = new Window { WindowDecorations = WindowDecorations.None };
         try
         {
