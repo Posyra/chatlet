@@ -41,6 +41,8 @@ Choose **Chatlet → Open bubble** in the Everywhere sidebar. A new conversation
 | To… | Use… |
 | --- | --- |
 | Return to the document | Click outside to fold. Click or right-click the capsule to return to the bubble. Pin the bubble to keep it open. Moving the pointer away leaves it open. |
+| Temporary or saved | Click **Temp / Saved** at the top or press `Ctrl/⌘+G`. Fresh drafts stay in place. Saving a temporary chat keeps its messages. Switching a saved history starts a clean temporary chat, leaving the old history and draft together. |
+| Hide Chatlet | Click × at the top right or press `Ctrl/⌘+W`. A running answer continues. |
 | Zoom in or out | Click the outward arrows at the top right of the bubble or the inward arrows in the full chat title bar. Press `Ctrl+Shift+B` or `⌘⇧B` on Mac. |
 | Fold, expand or hide | Use `Ctrl+Shift+M` or `⌘⇧M`. Double-clicking the header or pressing `Esc` folds by default. Press `Esc` in the capsule or `Ctrl/⌘+W` to hide. |
 | Place and resize | Drag the header or capsule to an edge to snap. Drag the bottom corner to resize. Edge docking can also fold the bubble. Use **Center on screen** to bring it back. |

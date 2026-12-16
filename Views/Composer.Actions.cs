@@ -106,10 +106,12 @@ internal sealed partial class Composer
     {
         var compact = _minimal == true;
         var width = Bounds.Width > 0 ? Bounds.Width : _bridge.Settings.BubbleWidth - 16;
-        _screen.IsVisible = _bridge.Settings.HasScreenPicker && (!compact || width >= 342);
+        _screen.IsVisible = _bridge.Settings.HasScreenPicker && (!compact || width >= 430);
         _prompts.IsVisible = _bridge.Settings.HasQuickPrompts || _bridge.Settings.HasStrategies && _model.StrategiesSnapshot is { Count: > 0 };
         _effort.IsVisible = !compact && _bridge.Settings.HasReasoningPicker && _canThink && width >= 338;
-        _expand.IsVisible = compact && (width >= 370 || !_screen.IsVisible && _meter.Content is null);
+        _expand.IsVisible = compact;
+        _prompts.IsVisible &= !compact || width >= 359;
+        _expand.Width = _more.Width = width < 362 ? 25 : 28;
         _right.Spacing = width < 392 ? 0 : 2;
         // Preserve room for the draft, including narrow themes, long model names and a running Stop button.
         _meter.MaxWidth = compact || width < 358 ? 30 : 84;

@@ -75,7 +75,7 @@ internal static class BubbleChecks
                 var attachment = new TextSelectionAttachment("The light is fading.");
                 root.Input.Draft.AttachmentsSource.Add(attachment);
                 bubble.Refresh();
-                win.Height = 86;
+                win.Height = 172;
                 await Pump(host);
                 check(Find<ChatAttachmentItemsControl>(win, "Attachments")?.ItemsSource?.Cast<object>().Single() == attachment, "borrowed draft attachments stay in the native strip");
                 check(Find<Control>(win, "Selection")?.IsVisible == false, "ordinary text selection does not display the repeated element controls");

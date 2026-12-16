@@ -48,6 +48,7 @@ internal sealed partial class ChatSession : IDisposable
     private bool _disposed, _internal, _queued, _explicit, _updatePosted, _styleDirty;
     private long _activationUntil;
     private int _revision;
+    private Task _retention = Task.CompletedTask;
     private ViewChoice? _suspended;
     private ChatTextEditor? _nativeEditor;
     private bool _captureSuppressed, _returning;
@@ -268,11 +269,13 @@ internal sealed partial class ChatSession : IDisposable
                 case Intent.Framelet:
                     if (Bridge.HasFramelet) ChatBridge.Navigate(ChatBridge.FrameletId);
                     break;
+                case Intent.SwitchSession:
+                    if (Bridge.CanSwitchSession) _retention = SwitchSessionAsync();
+                    break;
                 case Intent.New:
-                case Intent.Temporary:
                     if (!Bridge.Manager.CaptureNavigationSnapshot().WasSwitching)
                     {
-                        Bridge.Manager.CreateChat(action == Intent.Temporary);
+                        Bridge.Manager.CreateChat(false);
                         Compact(ViewChoice.Bubble, true, null);
                     }
                     break;
@@ -283,6 +286,41 @@ internal sealed partial class ChatSession : IDisposable
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException) { Fallback(ex); }
+    }
+
+    private async Task SwitchSessionAsync()
+    {
+        var chat = Bridge.Current;
+        var temporary = !chat.Data.Metadata.IsTemporary;
+        Bridge.SwitchingSession = true;
+        try
+        {
+            _shell?.Refresh();
+            if (temporary && chat.Data.HasHistory)
+            {
+                // Retiring an existing persisted branch would hide its history. Start a
+                // clean temporary conversation, retaining even the old unsent draft.
+                chat = Bridge.Manager.CreateChat(true);
+            }
+            else
+            {
+                var command = Bridge.Model.SetTemporaryChatCommand;
+                if (command.CanExecute(temporary)) await command.ExecuteAsync(temporary);
+            }
+            if (_disposed || chat != Bridge.Current) return;
+            _shell?.Message(chat.Data.Metadata.IsTemporary != temporary ? Of("会话状态未变更", "Conversation unchanged") :
+                temporary ? Of("已切换到临时会话", "Temporary chat") : Of("已切换到持久会话", "Chat history enabled"));
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            _logger.LogWarning("Conversation mode unavailable ({ErrorType}).", error.GetType().Name);
+            if (!_disposed && chat == Bridge.Current) _shell?.Message(Of("无法切换会话，请稍后重试", "Couldn’t switch. Try again later."));
+        }
+        finally
+        {
+            Bridge.SwitchingSession = false;
+            if (!_disposed) _shell?.Refresh();
+        }
     }
 
     private void OpenDrawer(bool insights)
@@ -408,7 +446,7 @@ internal sealed partial class ChatSession : IDisposable
         Unmount();
         var restore = (_shell?.IsOpen == true || _localCapture is not null) && !exiting;
         _shell?.Dispose();
-        Completion = Task.WhenAll(_captureJob, _shell?.Completion ?? Task.CompletedTask);
+        Completion = Task.WhenAll(_retention, _captureJob, _shell?.Completion ?? Task.CompletedTask);
         _shell = null;
         if (restore) ShowHost();
     }

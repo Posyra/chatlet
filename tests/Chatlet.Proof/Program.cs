@@ -78,6 +78,7 @@ try
         await OutsideChecks.RunAsync(host, Check);
         await HubChecks.RunAsync(host, output, Check);
         await SceneChecks.RunAsync(host, Check);
+        await SessionChecks.RunAsync(host, output, Check);
         LocaleManager.CurrentLocale = args.Contains("--english") ? LocaleName.En : LocaleName.ZhHans;
         var prefs = new ChatletSettings { BubbleWidth = 0, BubbleHeight = int.MaxValue, Motion = (MotionChoice)20, TurnCount = 0 };
         Check(prefs.BubbleWidth == 320 && prefs.BubbleHeight == 1050 && prefs.Motion == MotionChoice.System && prefs.TurnCount == 1,

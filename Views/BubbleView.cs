@@ -41,6 +41,8 @@ internal sealed partial class BubbleView : Panel, IDisposable
     private readonly Border _toast, _drop;
     private readonly TextBlock _dropText;
     private readonly Signal _signal;
+    private readonly SessionButton _session;
+    private bool _attachmentDraft;
     private readonly Grid _layout;
     private readonly List<Task> _copies = [];
     private IDisposable? _clearToast;
@@ -77,12 +79,14 @@ internal sealed partial class BubbleView : Panel, IDisposable
         var expand = kit.Button(Glyph.ArrowsMaximize, null, Of("完整聊天", "Full chat"), () => bridge.Run(Intent.Full),
             height: buttonSize, iconSize: 16).Named("Full");
         _more = kit.Button(Glyph.Dots, null, Of("更多选项", "More options"), ShowMenu, height: buttonSize, iconSize: 18).Named("More");
-        foreach (var action in new[] { _pin, expand, _more })
+        _session = new SessionButton(bridge, kit, buttonSize - 3);
+        var hide = SessionButton.Hide(bridge, kit, buttonSize);
+        foreach (var action in new[] { _pin, expand, _more, hide })
         {
             action.CornerRadius = new CornerRadius(buttonSize / 2d);
             if (action.Content is StackPanel panel && panel.Children[0] is Tabler.Avalonia.TablerIcon symbol) symbol.Foreground = kit.Muted;
         }
-        var actions = Row(_compact ? 1 : 3, _pin, expand, _more);
+        var actions = Row(_compact ? 1 : 2, _session.Control, _pin, _more, expand, hide);
         actions.VerticalAlignment = VerticalAlignment.Center;
         var row = Columns("Auto,*,Auto", 4, _insight, grip, actions);
         var ridge = new Border
@@ -142,6 +146,7 @@ internal sealed partial class BubbleView : Panel, IDisposable
         if (IsMinimal) return Math.Min(limit, composer + 2);
         var fixedHeight = Header.DesiredSize.Height + _notice.DesiredSize.Height + _tray.DesiredSize.Height + composer + 4;
         if (!_settings.IsAutoHeight) return limit;
+        if (_attachmentDraft) return Math.Min(limit, fixedHeight);
         return Math.Min(limit, Math.Max(_compact ? 205 : 234, fixedHeight + Math.Max(78, _feed.DocumentHeight)));
     }
 
@@ -151,10 +156,15 @@ internal sealed partial class BubbleView : Panel, IDisposable
         var current = _bridge.Current;
         if (_details is not null && (_insightChat != current.Data.Metadata.Id || _bridge.HasRequest)) CloseDetails(false);
         var pending = current.PendingInputs.WaitingCount;
-        var minimal = _settings.IsAutoHeight && !_bridge.NeedsFull && !current.Data.HasHistory && !current.IsBusy && !_bridge.HasRequest && pending == 0 && (!_settings.ShowTaskList || current.UserInterfaceBroker.TodoItems.Count == 0);
-        var changed = minimal != IsMinimal;
+        var draftOnly = _settings.IsAutoHeight && !_bridge.NeedsFull && !current.Data.HasHistory && !current.IsBusy && !_bridge.HasRequest && pending == 0 && (!_settings.ShowTaskList || current.UserInterfaceBroker.TodoItems.Count == 0);
+        var minimal = draftOnly && current.Input.ActiveDraft.AttachmentsSource.Count == 0;
+        var hadAttachments = _attachmentDraft;
+        _attachmentDraft = draftOnly && !minimal;
+        var changed = minimal != IsMinimal || hadAttachments != _attachmentDraft;
         IsMinimal = minimal;
-        Header.IsVisible = _feed.IsVisible = !minimal;
+        Header.IsVisible = !minimal;
+        _feed.IsVisible = !draftOnly;
+        _session.Refresh();
         _composer.Margin = minimal ? new Thickness(1, 1) : new Thickness(_compact ? 8 : 11, 5, _compact ? 8 : 11, _compact ? 8 : 11);
         _composer.ApplyLayout(minimal);
         _composer.Refresh();
@@ -187,7 +197,7 @@ internal sealed partial class BubbleView : Panel, IDisposable
             current.Input.Edit is not null ? Of("正在编辑消息 · 打开完整聊天", "Editing a message · Open full chat") :
             current.Data.Metadata.IsArchived ? Of("已归档 · 在完整聊天中查看", "Archived · View in full chat") :
             Of("前往完整聊天继续", "Continue in full chat");
-        _composer.IsEnabled = !_bridge.NeedsFull;
+        _composer.IsEnabled = !_bridge.NeedsFull && !_bridge.SwitchingSession;
         ResizeGrip.IsVisible = _details is null && !_settings.IsLocked && !minimal;
         if (changed) Reflow();
     }
@@ -221,7 +231,6 @@ internal sealed partial class BubbleView : Panel, IDisposable
         {
             var key = OperatingSystem.IsMacOS() ? "⌘" : "Ctrl+";
             rows.Add(Glyph.Plus, Of("新建对话", "New chat"), () => _bridge.Run(Intent.New), "New", key + "N");
-            rows.Add(Glyph.Ghost, Of("新建临时对话", "New temporary chat"), () => _bridge.Run(Intent.Temporary), "Temporary");
             rows.Add(Glyph.History, Of("会话历史", "History"), () => _bridge.Run(Intent.History), "History", key + "H");
             rows.Break();
             _composer.AddModelActions(rows, anchor);
@@ -233,12 +242,10 @@ internal sealed partial class BubbleView : Panel, IDisposable
                 (Glyph.LayersIntersect, Of("置顶", "On top"), "AlwaysOnTop", _settings.IsAlwaysOnTop, () => _settings.IsAlwaysOnTop = !_settings.IsAlwaysOnTop),
                 (Glyph.Lock, Of("锁定位置", "Lock"), "Lock", _settings.IsLocked, () => _settings.IsLocked = !_settings.IsLocked));
             rows.Add(Glyph.Focus2, Of("移回屏幕中央", "Center on screen"), () => _bridge.Run(Intent.Reset), "Reset");
-            if (IsMinimal) rows.Add(Glyph.ArrowsMaximize, Of("完整聊天", "Full chat"), () => _bridge.Run(Intent.Full), "Full");
             rows.Add(Glyph.Minus, Of("收为胶囊", "Fold to capsule"), () => _bridge.Run(Intent.Fold), "Fold",
                 _settings.OnEscape == EscapeChoice.Fold ? "Esc" : null);
             rows.Break();
             rows.Add(Glyph.AdjustmentsHorizontal, Of("浮语设置", "Chatlet settings"), () => _bridge.Run(Intent.Settings), "Settings");
-            rows.Add(Glyph.X, Of("隐藏浮语", "Hide Chatlet"), () => _bridge.Run(Intent.Hide), "Hide", key + "W");
         }, width: 262);
     }
 

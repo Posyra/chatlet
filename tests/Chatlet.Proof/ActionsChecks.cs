@@ -62,13 +62,16 @@ internal static class ActionsChecks
                 $"{name} fits from first to last action, even over a one-line bubble ({scroll.Extent.Height} in {scroll.Viewport.Height})");
             Save(open, output, name, 1.5);
         }
-        await Show("InlineMore", "Settings", "menu-more");
+        await Show("More", "Settings", "menu-more");
+        check(!popups.ContainsKey("Temporary") && !popups.ContainsKey("Hide") &&
+            Find<Button>(shell, "Session")?.IsEffectivelyVisible == true && Find<Button>(shell, "Hide")?.IsEffectivelyVisible == true,
+            "session and hide live in the title bar, never the More menu");
         var firstAction = popups["New"];
         firstAction.Focus();
         KeyPress(firstAction, Key.Down);
         await Pump(host, 3);
-        check(popups["Temporary"].IsKeyboardFocusWithin, "Down advances keyboard focus through the actual menu");
-        KeyPress(popups["Temporary"], Key.Escape);
+        check(popups["History"].IsKeyboardFocusWithin, "Down advances keyboard focus through the actual menu");
+        KeyPress(popups["History"], Key.Escape);
         await Pump(host, 5);
         check(shell.IsOpen && actions.Count == 0 && !firstAction.IsAttachedToVisualTree(), "Escape detaches a menu and retains the conversation");
         await Show("Prompts", "Prompt1", "menu-strategies");

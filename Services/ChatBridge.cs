@@ -15,7 +15,7 @@ using static Posyra.Chatlet.Core.Tr;
 
 namespace Posyra.Chatlet.Services;
 
-internal enum Intent { Full, Fold, AutoFold, Expand, Hide, History, Insights, Settings, Screenshot, Pick, File, Image, New, Temporary, Framelet, Reset }
+internal enum Intent { Full, Fold, AutoFold, Expand, Hide, History, Insights, Settings, Screenshot, Pick, File, Image, New, SwitchSession, Framelet, Reset }
 
 /// <summary>Thin command boundary. The host owns navigation, approval, message admission, edits, attachments and model selection.</summary>
 internal sealed class ChatBridge(ChatWindow host, ChatletSettings settings, Func<string, bool> isAvailable, Action<Intent> run)
@@ -41,6 +41,10 @@ internal sealed class ChatBridge(ChatWindow host, ChatletSettings settings, Func
     public ChatPluginUserInterfaceItem? InlineRequest => settings.UseInlineRequests &&
         Current.UserInterfaceBroker.ChatPluginUserInterfaceItems.FirstOrDefault() is ChatPluginUserInterfaceItem item &&
         item is ChatPluginUserInterfaceAskQuestionItem or ChatPluginUserInterfaceConsentRequestItem ? item : null;
+    public bool SwitchingSession { get; set; }
+    public bool CanSwitchSession => !SwitchingSession && !IsPicking && !NeedsFull && !HasRequest && !Current.IsBusy &&
+        Current.PendingInputs.WaitingCount == 0 && !Manager.CaptureNavigationSnapshot().WasSwitching &&
+        !Model.PersistChatCommand.IsRunning && !Model.SetTemporaryChatCommand.IsRunning;
     public bool HasRequest => Current.UserInterfaceBroker.ChatPluginUserInterfaceItems.Count > 0;
     public bool NeedsFull => Model.EditingMessageNode is not null || Current.Input.Edit is not null || Model.TextSearch.IsOpen ||
         Current.Data.Metadata.IsArchived || Model.IsPickingFiles || Current.Data.IsDisposed || HasRequest && InlineRequest is null;
@@ -74,7 +78,7 @@ internal sealed class ChatBridge(ChatWindow host, ChatletSettings settings, Func
     public void Submit(bool alternate = false)
     {
         if (InlineRequest is not null) return;
-        if (NeedsFull || Manager.CaptureNavigationSnapshot().WasSwitching) return;
+        if (SwitchingSession || NeedsFull || Manager.CaptureNavigationSnapshot().WasSwitching) return;
         // An installed local handler must take precedence over either send gesture.
         var native = host.FindControl<ChatInputArea>("ChatInputArea");
         if (native?.Command is { } command && !ReferenceEquals(command, Model.SendMessageCommand))

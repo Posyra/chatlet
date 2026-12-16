@@ -156,6 +156,7 @@ internal sealed partial class FloatingChat
         else if (!pill && args.Key == Key.O && args.KeyModifiers == primary && _s.HasAttachmentMenu) _bridge.Run(Intent.File);
         else if (!pill && args.Key == Key.O && args.KeyModifiers == (primary | KeyModifiers.Shift) && _s.HasAttachmentMenu) _bridge.Run(Intent.Image);
         else if (args.Key == Key.W && args.KeyModifiers == primary) _bridge.Run(Intent.Hide);
+        else if (!pill && args.Key == Key.G && args.KeyModifiers == primary) _bridge.Run(Intent.SwitchSession);
         else if (args.Key == Key.N && args.KeyModifiers == primary) _bridge.Run(Intent.New);
         else if (args.Key == Key.H && args.KeyModifiers == primary) _bridge.Run(Intent.History);
         else if (args.Key == Key.I && args.KeyModifiers == (primary | KeyModifiers.Shift) && _bridge.HasInsights)

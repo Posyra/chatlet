@@ -5,6 +5,7 @@
 ## One conversation, three sizes
 
 - **Bubble**　Choose **Open bubble** in the sidebar or click the inward arrows in full chat. A new conversation starts on one line. Drag the kitten or header to move, or the bottom corner to resize. The window snaps to edges by default.
+- **Retention**　Use **Temp / Saved** or `Ctrl/⌘+G`. Fresh drafts stay in place. Save temporary chats with their messages, or start a clean temporary chat while retaining a saved conversation and its draft. Click × to hide Chatlet.
 - **Capsule**　Click outside or press `Esc` to fold. Click or right-click the capsule to continue in the bubble. Drag it to move. Pin the bubble open or turn off outside-click folding in Settings.
 - **Full chat**　Click the outward arrows at top right for search, history and edits to earlier messages. Click the inward arrows to return with your draft, strategy and attachments intact.
 

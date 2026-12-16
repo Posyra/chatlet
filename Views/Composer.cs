@@ -52,6 +52,8 @@ internal sealed partial class Composer : Border, IDisposable
     private readonly Button _meter;
     private readonly Button _send, _stop, _add, _prompts, _expand, _more;
     private readonly Grid _rows, _bar;
+    private readonly SessionButton _session;
+    private readonly Button _hide;
     private readonly ActionsMenu _menu;
     private readonly Action<string> _alert;
     private readonly ChatWindowViewModel _model;
@@ -104,7 +106,9 @@ internal sealed partial class Composer : Border, IDisposable
         _expand = kit.Button(Glyph.ArrowsMaximize, null, Of("完整聊天", "Full chat"), () => bridge.Run(Intent.Full), height: buttonSize).Named("InlineFull");
         _more = kit.Button(Glyph.Dots, null, Of("更多选项", "More options"), () => openMenu(_more!), height: buttonSize).Named("InlineMore");
         foreach (var button in new[] { _send, _stop, _add, _prompts, _expand, _more, _screen, _effort }) button.CornerRadius = new CornerRadius(20);
-        _right = Row(2, _effort, _screen, _prompts, _expand, _more, _meter, _send, _stop);
+        _session = new SessionButton(bridge, kit, buttonSize - 3, inline: true);
+        _hide = SessionButton.Hide(bridge, kit, buttonSize - 3, inline: true);
+        _right = Row(2, _effort, _screen, _prompts, _session.Control, _more, _expand, _meter, _send, _stop, _hide);
         _right.VerticalAlignment = VerticalAlignment.Center;
         Grip = new Border { Child = Brand.Mark(24), Padding = new Thickness(3, 0), Background = Brushes.Transparent,
             Cursor = new Cursor(StandardCursorType.SizeAll) }.Named("ComposerGrip");
@@ -170,7 +174,7 @@ internal sealed partial class Composer : Border, IDisposable
         _rows.RowDefinitions = new RowDefinitions(minimal ? "Auto,Auto" : "Auto,Auto,Auto");
         Grid.SetRow(_attachmentArea, minimal ? 0 : 1);
         _bar.ColumnSpacing = minimal ? 4 : 2;
-        Grip.IsVisible = _expand.IsVisible = _more.IsVisible = minimal;
+        Grip.IsVisible = _session.Control.IsVisible = _hide.IsVisible = _expand.IsVisible = _more.IsVisible = minimal;
         _assistant.IsVisible = !minimal && _bridge.Settings.HasAssistantPicker;
         _add.IsVisible = _bridge.Settings.HasAttachmentMenu;
         UpdateBar();
@@ -256,6 +260,7 @@ internal sealed partial class Composer : Border, IDisposable
 
     public void Refresh()
     {
+        if (!_disposed && _minimal == true) _session.Refresh();
         if (_disposed || _updating) return;
         _updating = true;
         try
