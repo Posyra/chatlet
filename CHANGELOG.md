@@ -1,5 +1,21 @@
 # 更新日志 / Changelog
 
+## [1.1.2] - 2026-12-16
+
+### 胶囊回到原位，窗口平滑交接
+
+- 从胶囊展开后，收起时回到原位。气泡可单独移动，再展开时仍记住上次的气泡位置。若先打开气泡，首次收起落在气泡的左上角。
+- 移除外部点击后的固定等待及对应设置。连续切换从屏幕上当前的画面接续，关闭时不再提前改变正文排版。输入法选词、菜单和文件选择仍受保护。
+- macOS 浮窗的位置和尺寸一次提交。完整聊天与浮语交接时等待目标画面就绪，避免闪出旧胶囊、空白画面或历史抽屉的残余遮罩。
+- 修复圆球预览恢复后的按钮错位。重新展开已有回复时，正文不会重复渐显。
+
+### Return to the original capsule
+
+- Fold back to the original capsule even after moving the bubble. Reopen at the bubble’s own location. A bubble opened first folds to its top-left corner.
+- Removed the fixed pre-fold delay and its setting. Rapid reversals continue from the visible frame. Text keeps its layout during dismissal. Menus, file pickers and IME input still suspend folding.
+- Update position and size together on macOS. Hand off to the rendered destination before retiring the outgoing surface and skip the closed history drawer’s transient shade.
+- Restore the orb after hover preview and keep settled answers readable throughout expansion.
+
 ## [1.1.1] - 2026-12-16
 
 ### 从胶囊原地展开
