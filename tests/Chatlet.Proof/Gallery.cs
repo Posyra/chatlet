@@ -255,10 +255,13 @@ internal sealed class Gallery(IModTestContext host, string output, Action<bool,s
     private async Task ImageAsync(Control page)
     {
         await Configure(page, "Swatch.Iris");
+        _model.Reasoning = Of("对照石墙和灯塔的位置，检查竖版取景。", "Checking vertical framing against the wall and the lighthouse.");
         _model.Response = Of("用 **4∶5 竖版**，从左侧取景。让石墙从左下角伸进画面，把灯塔放在上方三分之一处。\n\n保留前景的小猫，视线就能自然地从草地移到灯塔。",
             "Use a **4:5 portrait crop** on the left. Keep the cat in the foreground and place the lighthouse near the upper third.\n\nLet the curve of the wall connect them.");
         await CompanionChecks.HandoffAsync(host, false, Of("怎么裁成一张竖版明信片？", "How would you crop a portrait postcard?"));
         await Settle(40);
+        _model.Reasoning = null;
+        await Current.DispatchAsync(() => Current.Data.Metadata.Rename(Of("灯塔明信片", "Lighthouse postcard")));
         await Type(Of("上方要留多少天空？", "How much sky should I leave?"));
         check(Shell.IsVisible && !_native.IsVisible && _model.Requests == 4 && Current.Data.SelectedTurns.Count == 1 &&
             TurnContent.Read(Current.Data.SelectedTurns[^1]).Attachments.FirstOrDefault() is FileAttachment { Image: not null },
