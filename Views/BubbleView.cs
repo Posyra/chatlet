@@ -135,7 +135,18 @@ internal sealed partial class BubbleView : Panel, IDisposable
         Refresh();
     }
 
-    private void RequestSizeChanged(object? sender, SizeChangedEventArgs e) => Reflow();
+    private void RequestSizeChanged(object? sender, SizeChangedEventArgs e)
+    {
+        FitDraft();
+        Reflow();
+    }
+
+    private void FitDraft()
+    {
+        var header = IsMinimal ? 0 : Header.Height + Header.Margin.Top;
+        var pending = (_tray.IsVisible ? _tray.DesiredSize.Height : 0) + (_notice.IsVisible ? 38 : 0);
+        _composer.FitDraft(_settings.BubbleHeight - header - pending);
+    }
 
     private void Reflow() => SizeRequested?.Invoke();
 
@@ -199,6 +210,7 @@ internal sealed partial class BubbleView : Panel, IDisposable
             Of("前往完整聊天继续", "Continue in full chat");
         _composer.IsEnabled = !_bridge.NeedsFull && !_bridge.SwitchingSession;
         ResizeGrip.IsVisible = _details is null && !_settings.IsLocked && !minimal;
+        FitDraft();
         if (changed) Reflow();
     }
 

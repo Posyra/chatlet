@@ -38,7 +38,8 @@ internal sealed partial class FloatingChat
         if (_capsule?.IsPeeking == true && !IsPointerOver && _capsule.SetPeek(false)) QueueReflow();
     }
 
-    private bool Interacting => _captureHolds > 0 || IsComposing || _bridge.IsPicking || _bridge.Model.IsPickingFiles || _gesture is not null ||
+    private bool Interacting => _captureHolds > 0 || OwnedWindows.Any(w => w is Everywhere.Views.ViewerWindow { IsVisible: true }) ||
+        IsComposing || _bridge.IsPicking || _bridge.Model.IsPickingFiles || _gesture is not null ||
         _bubble?.HasPopup == true || _popups.Count != 0 || _lastPopupClosed != 0 && Environment.TickCount64 - _lastPopupClosed < 135;
 
     private void PopupChanged(Popup popup, AvaloniaPropertyChangedEventArgs args)

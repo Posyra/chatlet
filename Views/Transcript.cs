@@ -278,9 +278,9 @@ internal sealed class TurnView : StackPanel, IDisposable
         Spacing = compact ? 5 : 9;
         _question.HorizontalAlignment = HorizontalAlignment.Right;
         _question.Background = kit.Tint;
-        _question.Padding = compact ? new Thickness(10, 6) : new Thickness(12, 8);
+        _question.Named("Question");
         _question.Margin = new Thickness(24, 0, 0, 0);
-        _question.CornerRadius = new CornerRadius(13, 13, 5, 13);
+        _question.CornerRadius = new CornerRadius(15, 15, 6, 15);
         _copy = kit.Button(Glyph.Copy, null, Of("复制回答", "Copy reply"), () => copy(_content?.Answer() ?? ""), height: 26, iconSize: 15).Named("Copy");
         _quote = kit.Button(Glyph.Quote, null, Of("引用到草稿", "Quote in draft"), () => quote(_content?.Answer() ?? ""), height: 26, iconSize: 15).Named("Quote");
         _details = kit.Button(Glyph.ArrowUpRight, Of("查看详情", "Details"), Of("展开查看完整记录", "Show full conversation"),
@@ -405,19 +405,33 @@ internal sealed class TurnView : StackPanel, IDisposable
     {
         _question.IsVisible = _bridge.Settings.ShowUserText && (content.Question.Length > 0 || content.Attachments.Count > 0);
         if (!_question.IsVisible) { _question.Child = null; return; }
-        var body = Col(_bridge.Settings.Density == DensityChoice.Compact ? 3 : 5);
+        var compact = _bridge.Settings.Density == DensityChoice.Compact;
+        var body = Col(compact ? 5 : 7);
         var attachments = content.Attachments;
-        if (attachments.FirstOrDefault() is { } first)
+        var singleImage = attachments is [FileAttachment { IsImage: true }];
+        _question.Padding = attachments.Count == 0 ? compact ? new Thickness(11, 6) : new Thickness(13, 8) : new Thickness(5);
+        if (attachments.Count > 0)
         {
-            var count = attachments.Count > 1 ? $" +{attachments.Count - 1}" : string.Empty;
-            var text = first is TextSelectionAttachment selection ? Transcript.Short(selection.Text.ReplaceLineEndings(" "), 100) : TurnContent.Caption(first);
-            var note = _kit.Text(text + count, 12, _kit.Accent, FontWeight.Medium);
-            body.Children.Add(Columns("Auto,*", 5, _kit.Icon(first is FileAttachment { IsImage: true } ? Glyph.Photo : Glyph.Quote, 14, _kit.Accent), note));
-            if (first is FileAttachment { IsImage: true } picture) body.Children.Add(new AttachmentImage(picture, 100));
+            var items = new WrapPanel { ItemSpacing = 5, LineSpacing = 5, HorizontalAlignment = HorizontalAlignment.Right };
+            void AddTiles(bool all)
+            {
+                items.Children.Clear();
+                foreach (var attachment in attachments.Take(all ? attachments.Count : 3))
+                    items.Children.Add(new AttachmentTile(_kit, attachment, large: singleImage));
+                if (attachments.Count <= 3) return;
+                var rest = all ? Of("收起", "Less") : $"+{attachments.Count - 3}";
+                items.Children.Add(_kit.Button(null, rest, all ? Of("收起附件", "Collapse attachments") : Of("查看全部附件", "Show all attachments"),
+                    () => AddTiles(!all), Tone.Soft, 34).Named("Message.MoreAttachments"));
+            }
+            AddTiles(false);
+            body.Children.Add(items);
         }
         if (content.Question.Length > 0)
         {
-            var prompt = _kit.Text(Transcript.Short(content.Question, 800), Math.Max(13, _bridge.Settings.TextSize - 1), _kit.Accent, wrap: true);
+            var size = Math.Max(13, _bridge.Settings.TextSize - 1);
+            var prompt = _kit.Text(Transcript.Short(content.Question, 800), size, _kit.Ink, wrap: true);
+            prompt.LineHeight = Math.Ceiling(size * 1.42);
+            if (attachments.Count != 0) prompt.Margin = new Thickness(6, 0, 6, compact ? 2 : 4);
             prompt.MaxLines = 5;
             prompt.TextTrimming = TextTrimming.CharacterEllipsis;
             body.Children.Add(prompt);

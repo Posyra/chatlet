@@ -12,6 +12,7 @@
 ## Select, then ask
 
 - Use `+` for images, documents, a screenshot or clipboard content. Drop files directly or click the target to pick one or more windows or controls.
+- Click an image or a screen element with a preview to zoom in. Click × or middle-click a draft attachment to remove it. Sent messages show up to three cards at first. Click `+N` for the rest.
 - Open the lightning menu to get help, summarize or identify a selection. With attachments alone, click a name to edit or its arrow to send immediately. Both behaviors are configurable. Custom follow-ups always go into the draft.
 - Choose an assistant and model in the composer. Reasoning options follow the model and are also available under **More**. Expand activity to see provider-visible reasoning, tool calls and progress. Answer questions and approve or decline requests yourself.
 - While a reply streams, queue a message. Expand the queue to withdraw, remove or steer. Check the task list when one is available. Scroll up to pause following and use **Latest** to return.

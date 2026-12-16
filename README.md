@@ -48,6 +48,7 @@ Choose **Chatlet → Open bubble** in the Everywhere sidebar. A new conversation
 | Place and resize | Drag the header or capsule to an edge to snap. Drag the bottom corner to resize. Edge docking can also fold the bubble. Use **Center on screen** to bring it back. |
 | Read a long answer | Scroll up to pause following. Click **Latest** to catch up. Copy or quote the answer. Where supported, retry a text reply and compare versions with the arrows. |
 | Keep asking | Type while a response streams. Expand the queue to move a message back to your draft, remove it or steer the assistant. Expand the task list to check progress when available. |
+| Preview files | Click an image or a screen element with a preview to zoom in. Click × or middle-click a draft attachment to remove it. Sent messages show up to three cards at first. Click `+N` for the rest. |
 
 ## Select something and click the lightning bolt
 
@@ -55,7 +56,7 @@ Get help, summarize or identify what you picked. The other actions adapt to your
 
 [![Quick actions with a separate send arrow next to each action](docs/examples/quick-actions.png)](docs/examples/quick-actions.png)
 
-Click the assistant name to switch models. The brain icon offers reasoning levels supported by the current model. Some models offer only an on/off choice. The control stays hidden when there are no options. **More** also contains model, reasoning, usage, temporary chat and placement controls. Use arrow keys to navigate and `Esc` to return.
+Click the assistant name to switch models. The brain icon offers reasoning levels supported by the current model. Some models offer only an on/off choice. The control stays hidden when there are no options. **More** also contains model, reasoning, usage and placement controls. Use arrow keys to navigate and `Esc` to return.
 
 [![Dark bubble with the grouped More menu, selected model, reasoning and usage](docs/examples/options.png)](docs/examples/options.png)
 

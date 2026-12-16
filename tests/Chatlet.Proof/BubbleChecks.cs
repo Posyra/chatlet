@@ -75,10 +75,14 @@ internal static class BubbleChecks
                 var attachment = new TextSelectionAttachment("The light is fading.");
                 root.Input.Draft.AttachmentsSource.Add(attachment);
                 bubble.Refresh();
-                win.Height = 172;
+                bubble.Measure(new Size(win.Width, s.BubbleHeight));
+                win.Height = Math.Ceiling(bubble.PreferredHeight(s.BubbleHeight));
                 await Pump(host);
                 check(Find<ChatAttachmentItemsControl>(win, "Attachments")?.ItemsSource?.Cast<object>().Single() == attachment, "borrowed draft attachments stay in the native strip");
                 check(Find<Control>(win, "Selection")?.IsVisible == false, "ordinary text selection does not display the repeated element controls");
+                var send = Find<Button>(win, "Send")!;
+                var bottom = send.TranslatePoint(new Point(0, send.Bounds.Height), win);
+                check(bottom is { } p && p.Y <= win.Height - 4, $"{theme} the last composer row fits after adding a selection");
                 Save(surface,output,"attached-" + theme,2);
                 root.Input.Draft.RemoveAttachment(attachment);
                 await root.DispatchAsync(() =>

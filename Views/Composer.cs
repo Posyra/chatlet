@@ -87,10 +87,10 @@ internal sealed partial class Composer : Border, IDisposable
         _editor.PropertyChanged += EditorChanged;
         _editor.AddHandler(KeyDownEvent, EditorKeyDown, RoutingStrategies.Tunnel);
         _editor.AddHandler(TextBox.PastingFromClipboardEvent, OnPaste);
-        _attachments = new ChatAttachmentItemsControl { RemoveCommand = _model.RemoveAttachmentCommand }.Named("Attachments");
+        _attachments = AttachmentTile.Strip(bridge, kit);
         _strip = Scroll(_attachments);
-        _strip.MaxHeight = 56;
-        _strip.Margin = new Thickness(7, 3, 7, 4);
+        _strip.MaxHeight = 96;
+        _strip.Margin = new Thickness(7, 4, 7, 5);
         _assistant = new ChatCustomAssistantSelector { MaxWidth = 194, HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Center, ItemsSource = _model.Settings.Model.CustomAssistants }.Named("Assistant");
         _assistant.PropertyChanged += AssistantChanged;
@@ -191,6 +191,21 @@ internal sealed partial class Composer : Border, IDisposable
 
     private void Outline() => BorderBrush = _minimal == true ? Brushes.Transparent : _editor.IsKeyboardFocusWithin
         ? _kit.FocusedLine : _kit.Line;
+
+    // Budget against the maximum bubble, not the animated frame. Otherwise
+    // expanding the capsule can make the editor shrink and reflow in a loop.
+    public void FitDraft(double room)
+    {
+        var compact = _bridge.Settings.Density == DensityChoice.Compact;
+        var remaining = room - (compact ? 64 : 75) - (_selection.IsVisible ? 31 : 0);
+        if (_attachmentArea.IsVisible)
+        {
+            remaining -= 11;
+            _strip.MaxHeight = remaining >= 180 ? 96 : 46;
+            remaining -= _strip.MaxHeight;
+        }
+        _editor.MaxHeight = Math.Clamp(remaining, 36, 142);
+    }
 
     private void Reflow(object? sender, SizeChangedEventArgs args) { UpdateBar(); SizeRequested?.Invoke(); }
 

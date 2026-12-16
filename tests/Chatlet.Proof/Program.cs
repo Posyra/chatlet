@@ -67,6 +67,11 @@ try
             await CompanionChecks.RunAsync(host, zip, output, Check);
             return;
         }
+        if (args.Contains("--attachments"))
+        {
+            await AttachmentChecks.RunAsync(host, output, Check);
+            return;
+        }
         await ThemeChecks.RunAsync(host, Check);
         if (args.Contains("--theme")) return;
         CoreChecks.Run(Check);
