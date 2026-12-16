@@ -42,6 +42,17 @@ internal static class MacPresentation
         SetFrame(handle, Selector("setFrame:display:animate:"), new CocoaRect(position.X, bottom, size.Width, size.Height), 1, 0);
     }
 
+    // AppKit may have accepted the new frame while CAMetalLayer still holds
+    // the previous drawable size. Present this layer's pending resize in the
+    // same turn so the old backing cannot be scaled into the new envelope.
+    public static void DisplayResize(Window window)
+    {
+        if (!OperatingSystem.IsMacOS() || window.WindowDecorations != WindowDecorations.None ||
+            window.TryGetPlatformHandle() is not IMacOSTopLevelPlatformHandle mac) return;
+        var layer = Read(mac.NSView, Selector("layer"));
+        if (layer != 0) Invoke(layer, Selector("displayIfNeeded"));
+    }
+
     [StructLayout(LayoutKind.Sequential)]
     private readonly record struct CocoaRect(double X, double Y, double Width, double Height);
     [DllImport(ObjC, EntryPoint = "objc_msgSend")]
@@ -76,6 +87,7 @@ internal static class MacPresentation
     [DllImport(ObjC, EntryPoint = "objc_msgSend")] private static extern double ReadAlpha(nint receiver, nint selector);
     [DllImport(ObjC, EntryPoint = "objc_msgSend")] private static extern void SetAlpha(nint receiver, nint selector, double value);
     [DllImport(ObjC, EntryPoint = "sel_registerName")] private static extern nint Selector(string name);
+    [DllImport(ObjC, EntryPoint = "objc_msgSend")] private static extern void Invoke(nint receiver, nint selector);
     [DllImport(ObjC, EntryPoint = "objc_msgSend")] private static extern nint Read(nint receiver, nint selector);
     [DllImport(ObjC, EntryPoint = "objc_msgSend")] private static extern void Set(nint receiver, nint selector, nint value);
 }

@@ -205,7 +205,11 @@ internal sealed class FloatingStage
         if (_window.Position != next) _window.Position = next;
         // Position is native and immediate; Width/Height normally wait until the
         // next arrange. Flush the same layout turn before activating or yielding.
-        if (resize && _window.IsVisible) _window.UpdateLayout();
+        if (resize && _window.IsVisible)
+        {
+            _window.UpdateLayout();
+            MacPresentation.DisplayResize(_window);
+        }
     }
 
     private void Paint(SurfaceFrame frame)

@@ -65,6 +65,23 @@ internal static class MacFrameChecks
             // AppKit may coalesce an atomic move/resize into only a resize event.
             // Verify real coordinates at both endpoints even without a move event.
             var settled = 0;
+            var layer = Read(mac.NSView, Selector("layer"));
+            var drawableSize = Selector("drawableSize");
+            var metal = layer != 0 && Responds(layer, Selector("respondsToSelector:"), drawableSize) != 0;
+            var checkedDrawables = 0;
+            var oldBuffers = 0;
+            void CheckDrawable()
+            {
+                if (!metal) return;
+                // A stale drawable gets stretched into the new frame even when all
+                // the logical positions and sizes agree. Inspect it before yielding.
+                var physical = ReadSize(layer, drawableSize);
+                var scale = ReadAlpha(mac.NSWindow, Selector("backingScaleFactor"));
+                if (Math.Abs(physical.Width - window.ClientSize.Width * scale) > 1 ||
+                    Math.Abs(physical.Height - window.ClientSize.Height * scale) > 1) oldBuffers++;
+                checkedDrawables++;
+            }
+
             void CheckOrigin(PixelPoint point)
             {
                 moves++;
@@ -93,6 +110,7 @@ internal static class MacFrameChecks
                 stage.To(screen, expand ? bubble : pill, MotionChoice.Full, 187, () =>
                 {
                     if (!expand) stage.Bind(null, capsule);
+                    CheckDrawable();
                     var expected = expand ? bubble : pill;
                     if (window.Position == new PixelPoint(expected.Position.X - 13, expected.Position.Y - 13) &&
                         window.ClientSize == new Size(expected.Size.Width + 26, expected.Size.Height + 26)) settled++;
@@ -100,6 +118,7 @@ internal static class MacFrameChecks
                     DispatcherTimer.RunOnce(Toggle, TimeSpan.FromMilliseconds(60), DispatcherPriority.Input);
                 });
                 CheckOrigin(window.Position);
+                CheckDrawable();
                 if (expand && n % 4 == 1) Thread.Sleep(23); // Simulate an expensive input callback.
             }
             Dispatcher.UIThread.Post(Toggle, DispatcherPriority.Input);
@@ -113,6 +132,8 @@ internal static class MacFrameChecks
                 foreach (var s in samples.DistinctUntilChangedByBox()) Console.WriteLine($"frame {s.Time} ms: {s.Box}");
             check(moves >= turns * 4 && inconsistent == 0 && settled == turns * 2,
                 $"every native move and resize sees the matching visual offset (checks={moves}, stale={inconsistent}, settled={settled}/{turns * 2})");
+            if (metal) check(checkedDrawables == turns * 4 && oldBuffers == 0,
+                $"Metal drawable matches the native client before returning to AppKit (checks={checkedDrawables}, stale={oldBuffers})");
             check(painted.Any(s => s.Box.Width is >= 137 and <= 142) && painted.Any(s => s.Box.Width >= 329) &&
                 painted.Select(s => s.Box.Width).Distinct().Count() > 9, $"Quartz observed both settled surfaces and the zoom ({painted.Count} samples)");
             check(painted.Count > 0 && misplaced.Count == 0 && samples.Count == painted.Count,
@@ -327,6 +348,9 @@ internal static class MacFrameChecks
         return frames;
     }
 
+    [StructLayout(LayoutKind.Sequential)] private readonly record struct NativeSize(double Width, double Height);
+    [DllImport(ObjC, EntryPoint = "objc_msgSend")] private static extern byte Responds(nint receiver, nint selector, nint method);
+    [DllImport(ObjC, EntryPoint = "objc_msgSend")] private static extern NativeSize ReadSize(nint receiver, nint selector);
     [StructLayout(LayoutKind.Sequential)] private readonly record struct Rectangle(double X, double Y, double Width, double Height);
     private const string Graphics = "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics";
     private const string ObjC = "/usr/lib/libobjc.A.dylib";
