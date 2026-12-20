@@ -35,7 +35,7 @@ class DocumentationTests(unittest.TestCase):
 
     def test_manifest_and_examples(self):
         project = ET.parse(ROOT / 'Chatlet.csproj')
-        baseline = '1.0.0-canary.20261214.40'
+        baseline = '1.0.0-canary.20261219.42'
         self.assertEqual(project.findtext('.//EverywhereHostVersion'), f'[{baseline},2.0.0)')
         self.assertGreaterEqual(HOST_VERSION, baseline)
         self.assertEqual(project.findtext('.//EverywhereModId'), MOD_ID)
@@ -85,6 +85,7 @@ class DocumentationTests(unittest.TestCase):
         project = ET.parse(ROOT / 'Chatlet.csproj')
         deps = {dep.attrib['Include']: dep.attrib for dep in project.findall('.//EverywhereModDependency')}
         pins = json.loads((ROOT / 'tests/fixtures/companions.json').read_text(encoding='utf-8'))
+        self.assertEqual(deps.pop('everywhere.api'), {'Include': 'everywhere.api'})
         self.assertEqual({p['id'] for p in pins}, deps.keys())
         for pin in pins:
             self.assertEqual(deps[pin['id']]['Optional'], 'true')

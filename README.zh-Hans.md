@@ -66,7 +66,7 @@
 
 ## 安装
 
-1. 使用 [Everywhere 桌面版](https://github.com/Sylinko/Everywhere) `>=1.0.0-canary.20261214.40` 且 `<2.0.0`。请先在 Everywhere 里配置好可用的助手。
+1. 使用 [Everywhere 桌面版](https://github.com/Sylinko/Everywhere) `>=1.0.0-canary.20261219.42` 且 `<2.0.0`。请启用随客户端提供的 `everywhere.api`（Everywhere 标准扩展 API）。请先在 Everywhere 里配置好可用的助手。
 2. 从 [Releases](https://github.com/Posyra/chatlet/releases/latest) 的 **Assets** 下载 `posyra.chatlet-X.Y.Z.zip`。三个桌面平台使用同一份安装包。`.sha256` 用于校验，GitHub 的 `Source code` 是项目源码。
 3. 在 **模组 → 更多操作 (…) → 导入模组包 (.zip)** 里直接选择 ZIP，启用浮语。升级时核对标识 `posyra.chatlet`，导入新版本即可。
 4. 在 **浮语** 侧栏调整常用项，或通过 **模组 → 浮语 → 设置** 打开全部选项。未绑定全局快捷键也能使用所有入口。
@@ -123,7 +123,7 @@
 
 ## 开发与验证
 
-使用 .NET 11、Python 3.10+ 与 `Everywhere.Modding.Sdk 1.0.0-beta.4`。复制 `Everywhere.local.props.example` 为 `Everywhere.local.props`，macOS 填写 `.app` 路径，Windows 和 Linux 填写包含 `mod-host.json` 的目录。Windows 也可在 Git Bash 中运行脚本。
+使用 .NET 11、Python 3.10+ 与 `Everywhere.Modding.Sdk 1.0.0-beta.5`。复制 `Everywhere.local.props.example` 为 `Everywhere.local.props`，macOS 填写 `.app` 路径，Windows 和 Linux 填写包含 `mod-host.json` 的目录。Windows 也可在 Git Bash 中运行脚本。
 
 ```sh
 ./build.sh Release -t:EverywherePack -warnaserror

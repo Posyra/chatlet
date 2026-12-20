@@ -64,7 +64,7 @@ internal sealed class RoutingChecks : IDisposable
         s.ChatWindow.AutomaticallyGenerateTitle = false;
         s.ChatWindow.EnableVisualElementPickAnimation = false;
         s.ChatWindow.AlwaysStartNewChat = true;
-        s.ChatWindow.WindowPinMode = ChatWindowPinMode.AlwaysUnpinned;
+        chat.IsWindowPinned = false;
         var blank = chats.CreateChat(false);
         blank.Input.Draft.Text = "A draft that must survive.";
         chat.Width = 810; chat.Height = 680;
@@ -114,7 +114,7 @@ internal sealed class RoutingChecks : IDisposable
         await Pump(host,22);
         KeyPress(shell,Key.Escape);
         await Wait(host, () => !shell.IsVisible, "second Escape hides the capsule");
-        s.ChatWindow.WindowPinMode = ChatWindowPinMode.PinOnInput;
+        chat.IsWindowPinned = false;
         var before = transport.Requests;
         var selection = new TextSelectionAttachment("We made it just before the tide turned.");
         var accepted = await model.SendTextSelectionMessageAsync(new UserChatMessage("Explain this line", [selection]), s.Model.SelectedCustomAssistant);
@@ -137,7 +137,7 @@ internal sealed class RoutingChecks : IDisposable
         check(selectedChat.Input.Draft.Text == editor.Text && model.ChatInputAreaText == editor.Text && Find<Button>(shell,"Send")!.IsEffectivelyEnabled,
             "bubble input goes directly to the live host view model");
         chat.Opened -= TrackOpen;
-        check(shell.IsVisible && !chat.IsVisible && reveals == 0, $"typing with pin-on-input never opens a native chat, even transiently ({reveals} reveals)");
+        check(shell.IsVisible && !chat.IsVisible && reveals == 0, $"typing never opens an unpinned native chat, even transiently ({reveals} reveals)");
         transport.Hold = true;
         var count = transport.Requests;
         try

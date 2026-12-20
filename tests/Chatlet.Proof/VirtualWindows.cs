@@ -23,6 +23,12 @@ internal sealed class VirtualWindows : IWindowHelper
     public void RequestUserAttention(Window window) { }
     public double SetCornerRadius(Window window, double radius) => radius;
     public void InitializeWindow(Window window) { }
+    public bool TryGetRestoredBounds(Window window, out PixelPoint position, out Size clientSize, out WindowState nativeWindowState)
+    {
+        (position, clientSize, nativeWindowState) = (window.Position, window.ClientSize, window.WindowState);
+        return nativeWindowState == WindowState.Normal && clientSize is { Width: > 0, Height: > 0 };
+    }
+    public bool TrySetRestoredBounds(Window window, PixelPoint normalPosition, Size normalClientSize) => false;
 }
 
 internal sealed class VirtualPicker : IScreenSelectionService

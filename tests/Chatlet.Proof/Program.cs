@@ -47,6 +47,7 @@ try
     await using var desktop = new OfflineDesktop();
     await ModTestHost.RunAsync(async host =>
     {
+        Check(host.Mods.IsAvailable("everywhere.api"), "the SDK stages and activates the bundled Everywhere API");
         Check(Dispatcher.UIThread.CheckAccess(), "isolated Everywhere UI thread");
         ChatThemes.Install(Application.Current!);
         if (args.Contains("--scenes"))
@@ -111,7 +112,7 @@ try
         if (args.Contains("--integration")) await HostChecks.RunAsync(host, zip, output, Check);
     }, new ModTestHostOptions
     {
-        ShouldAutoLoadStagedMods = false, IsOnlyDevMods = true,
+        IsOnlyDevMods = true,
         ConfigureServices = services => services.AddSingleton<IModelSessionFactory, OfflineModel>()
             .AddSingleton<IScreenSelectionService, VirtualPicker>().AddSingleton<IWindowHelper, VirtualWindows>()
             .AddSingleton(_ => desktop.CreateVisualService())

@@ -14,10 +14,16 @@ internal static class PackageChecks
         using var manifest = JsonDocument.Parse(archive.GetEntry("mod.json")!.Open());
         var root = manifest.RootElement;
         var entry = root.GetProperty("entry");
+        var dependencies = entry.GetProperty("dependencies").EnumerateArray().ToArray();
+        var api = dependencies.Single(d => !d.GetProperty("isOptional").GetBoolean());
+        check(api.GetProperty("id").GetString() == "everywhere.api" &&
+            api.GetProperty("assemblies").EnumerateArray().Single().GetString() == "Everywhere.Mods.Api" &&
+            entry.GetProperty("hostVersion").GetString() == "[1.0.0-canary.20261219.42,2.0.0)",
+            "the package requires the built-in chat API and excludes pre-redesign hosts");
         check(root.GetProperty("id").GetString() == ModId && root.GetProperty("version").GetString() == version &&
             entry.GetProperty("$type").GetString() == "universal" && entry.GetProperty("type").GetString() == typeof(ChatletMod).FullName,
             "published identity and universal entry point match this build");
-        var optional = entry.GetProperty("dependencies").EnumerateArray().ToArray();
+        var optional = dependencies.Where(d => d.GetProperty("isOptional").GetBoolean()).ToArray();
         check(optional.Length == 2 && optional.All(item => item.GetProperty("isOptional").GetBoolean() &&
             item.GetProperty("assemblies").GetArrayLength() == 0) && optional.Select(d => d.GetProperty("id").GetString()).Order()
             .SequenceEqual(["posyra.context-insight", "posyra.framelet"]), "optional companions do not load assemblies across contexts");

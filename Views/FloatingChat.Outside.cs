@@ -39,7 +39,7 @@ internal sealed partial class FloatingChat
     }
 
     private bool Interacting => _captureHolds > 0 || OwnedWindows.Any(w => w is Everywhere.Views.ViewerWindow { IsVisible: true }) ||
-        IsComposing || _bridge.IsPicking || _bridge.Model.IsPickingFiles || _gesture is not null ||
+        IsComposing || _bridge.IsPicking || _bridge.Model.AddFileCommand.IsRunning || _gesture is not null ||
         _bubble?.HasPopup == true || _popups.Count != 0 || _menuDismissal != 0;
 
     // Ignore only the input dispatch which dismissed an owned popup. A second

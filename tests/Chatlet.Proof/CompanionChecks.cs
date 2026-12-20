@@ -36,7 +36,7 @@ internal static class CompanionChecks
         var services = host.Services;
         var settings = services.GetRequiredService<Settings>();
         settings.ChatWindow.AutomaticallyGenerateTitle = false;
-        settings.ChatWindow.WindowPinMode = ChatWindowPinMode.AlwaysPinned;
+        services.GetRequiredService<ChatWindow>().IsWindowPinned = true;
         BubbleChecks.AddAssistant(settings, Tr.Of("海岸向导", "Coast Guide"));
         await File.WriteAllTextAsync(Path.Combine(host.GetModDataDirectory(ChatBridge.InsightsId), "settings.json"),
             """{"Version":"1.0.0","ShowSidebar":true,"AutoOpenSidebar":false,"EnableContextCommand":true}""");

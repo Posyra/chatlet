@@ -47,7 +47,7 @@ internal sealed class ChatBridge(ChatWindow host, ChatletSettings settings, Func
         !Model.PersistChatCommand.IsRunning && !Model.SetTemporaryChatCommand.IsRunning;
     public bool HasRequest => Current.UserInterfaceBroker.ChatPluginUserInterfaceItems.Count > 0;
     public bool NeedsFull => Model.EditingMessageNode is not null || Current.Input.Edit is not null || Model.TextSearch.IsOpen ||
-        Current.Data.Metadata.IsArchived || Model.IsPickingFiles || Current.Data.IsDisposed || HasRequest && InlineRequest is null;
+        Current.Data.Metadata.IsArchived || Model.AddFileCommand.IsRunning || Current.Data.IsDisposed || HasRequest && InlineRequest is null;
     public string Topic => settings.ShowTopic && !string.IsNullOrWhiteSpace(Current.Data.Metadata.Topic) ? Current.Data.Metadata.Topic :
         Current.Data.Metadata.IsTemporary ? Of("临时对话", "Temporary chat") : Title;
     public string Status => HasRequest ? Of("等你确认", "Needs you") : Current.IsBusy ? Of("正在回复", "Responding") :

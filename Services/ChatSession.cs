@@ -51,7 +51,6 @@ internal sealed partial class ChatSession : IDisposable
     private int _revision;
     private Task _retention = Task.CompletedTask;
     private ViewChoice? _suspended;
-    private ChatTextEditor? _nativeEditor;
     private bool _captureSuppressed, _returning;
 
     public ChatSession(IServiceProvider services, ChatletSettings settings, Func<string, bool> available, ILogger logger)
@@ -115,7 +114,6 @@ internal sealed partial class ChatSession : IDisposable
     private void Mount()
     {
         if (_disposed) return;
-        ObserveEditor(Bridge.FullEditor);
         var tools = _host.FindControl<ToggleButton>("HistoryButton")?.Parent?.Parent as StackPanel;
         if (_button is not null && _tools == tools && _s.HasTitleButton && _button.Parent == tools) return;
         Unmount();
@@ -132,24 +130,6 @@ internal sealed partial class ChatSession : IDisposable
         // Keep the reciprocal zoom actions adjacent to the pin on both surfaces.
         var pin = tools.Children.OfType<ToggleButton>().LastOrDefault();
         tools.Children.Insert(pin is null ? 0 : tools.Children.IndexOf(pin) + 1, button);
-    }
-
-    private void ObserveEditor(ChatTextEditor? editor)
-    {
-        if (editor == _nativeEditor) return;
-        _nativeEditor?.RemoveHandler(TextBox.TextChangedEvent, MirrorChanged);
-        _nativeEditor = editor;
-        editor?.AddHandler(TextBox.TextChangedEvent, MirrorChanged, RoutingStrategies.Bubble);
-    }
-
-    // The editor has already published Text to the shared draft. Only the secondary
-    // pin-on-input notification would reveal the hidden host, even on a capsule.
-    private void MirrorChanged(object? sender, TextChangedEventArgs e)
-    {
-        if (!_disposed && !_host.IsVisible && e.Source == _nativeEditor && _host.IsWindowPinned == false &&
-            (_shell?.IsOpen == true || _localCapture is not null || _suspended.HasValue) &&
-            Bridge.Model.Settings.ChatWindow.WindowPinMode is ChatWindowPinMode.PinOnInput or ChatWindowPinMode.TopmostOnInput)
-            e.Handled = true;
     }
 
     private void Unmount()
@@ -351,7 +331,6 @@ internal sealed partial class ChatSession : IDisposable
     {
         if (_windows.AnyModelDialogOpened(_host)) return;
         if (Bridge.NeedsFull && _host.IsVisible && _shell?.IsOpen != true && !resume) return;
-        ObserveEditor(Bridge.FullEditor);
         var showing = _host.IsVisible;
         var reopen = _shell?.IsOpen != true;
         if (manual && showing && reopen) Bridge.Bookmark.Save(Bridge.Current.Input.ActiveDraft, Bridge.FullEditor);
@@ -454,7 +433,6 @@ internal sealed partial class ChatSession : IDisposable
         Keys.Changed -= Notify;
         Keys.Dispose();
         _tracker.Dispose();
-        ObserveEditor(null);
         _transition.Dispose();
         Unmount();
         var restore = (_shell?.IsOpen == true || _localCapture is not null) && !exiting;
