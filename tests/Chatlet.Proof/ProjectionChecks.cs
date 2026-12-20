@@ -1,7 +1,9 @@
 using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Platform;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
 using Everywhere.I18N;
@@ -111,5 +113,28 @@ internal static class ProjectionChecks
             original.Input.Draft.Text == text, "returning from the bubble recreates a closed inspector without disturbing history or input");
         KeyPress(chat, Key.H, primary);
         await Pump(host, 20);
+        var originalSize = chat.ClientSize;
+        var overlay = chat.FindControl<ShadUI.Drawer>("RightSidebarDrawer")!;
+        chat.PlatformImpl!.Resize(new Size(468, originalSize.Height), WindowResizeReason.User);
+        await Pump(host, 25);
+        check(chat.Morphology == ChatWindowMorphology.Compact && overlay.IsOpened &&
+            overlay.DisplayMode == ShadUI.DrawerDisplayMode.Overlay && content.Child is Border { Name: "ContextInsightDrawer" },
+            "the same inspector becomes an overlay in a narrow full chat");
+        KeyPress(chat, Key.B, primary | KeyModifiers.Shift);
+        await Pump(host, 28);
+        check(bubble.IsVisible && !chat.IsVisible && Find<ChatTextEditor>(bubble, "Editor")?.Text == text &&
+            chat.ViewModel.ChatContextManager.Current == original, "the bubble shortcut works even while the native overlay covers title actions");
+        KeyPress(bubble, Key.B, primary | KeyModifiers.Shift);
+        await Pump(host, 28);
+        if (overlay.IsOpened) Click(chat, chat.FindControl<ToggleButton>("RightSidebarToggleButton")!);
+        await Pump(host, 22);
+        Click(chat, Entry(chat)!);
+        await Pump(host, 28);
+        check(bubble.IsVisible && !chat.IsVisible && original.Input.Draft.Text == text,
+            "dismissing the narrow overlay exposes a working pinned action for returning to the same bubble");
+        KeyPress(bubble, Key.B, primary | KeyModifiers.Shift);
+        await Pump(host, 27);
+        chat.PlatformImpl!.Resize(originalSize, WindowResizeReason.User);
+        await Pump(host, 22);
     }
 }
