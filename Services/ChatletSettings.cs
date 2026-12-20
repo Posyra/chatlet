@@ -343,6 +343,10 @@ public sealed partial class ChatletSettings : ObservableObject
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Chat)]
     public bool ShowTopic { get; set => SetProperty(ref field, value); } = true;
 
+    [DynamicLocaleKey(LocaleKey.Chatlet_ShowProjectedTools, LocaleKey.Chatlet_ShowProjectedTools_Help)]
+    [SettingsItem(Group = LocaleKey.Chatlet_Group_Chat)]
+    public bool ShowProjectedTools { get; set => SetProperty(ref field, value); } = true;
+
     [DynamicLocaleKey(LocaleKey.Chatlet_HasContextMeter)]
     [SettingsItem(Group = LocaleKey.Chatlet_Group_Chat)]
     public bool HasContextMeter { get; set => SetProperty(ref field, value); } = true;

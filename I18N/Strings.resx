@@ -12,6 +12,9 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Chatlet_OpenBubble" xml:space="preserve"><value>Switch to Chatlet</value></data>
+  <data name="Chatlet_ShowProjectedTools" xml:space="preserve"><value>Show chat extensions in the bubble</value></data>
+  <data name="Chatlet_ShowProjectedTools_Help" xml:space="preserve"><value>Show compatible tools and notices above the bubble editor. The usage meter has separate controls.</value></data>
   <data name="Chatlet_Title" xml:space="preserve"><value>Chatlet</value></data>
   <data name="Chatlet_ViewChoice_Full" xml:space="preserve"><value>Full chat</value></data>
   <data name="Chatlet_ViewChoice_Bubble" xml:space="preserve"><value>Bubble</value></data>
@@ -100,7 +103,7 @@
   <data name="Chatlet_ShouldFocusInput" xml:space="preserve"><value>Focus composer on open</value></data>
   <data name="Chatlet_OnEscape" xml:space="preserve"><value>Escape action</value></data>
   <data name="Chatlet_OnDoubleTap" xml:space="preserve"><value>Double-click the header</value></data>
-  <data name="Chatlet_HasTitleButton" xml:space="preserve"><value>Show the full chat title-bar button</value></data>
+  <data name="Chatlet_HasTitleButton" xml:space="preserve"><value>Show Chatlet in title-bar extensions</value></data>
   <data name="Chatlet_UseInlineRequests" xml:space="preserve"><value>Answer questions and review tools in the bubble</value></data>
   <data name="Chatlet_UseInlineRequests_Help" xml:space="preserve"><value>Use Everywhere’s own cards. A folded chat only shows an indicator and waits for your decision. Turn off to review in full chat.</value></data>
   <data name="Chatlet_Group_Capsule" xml:space="preserve"><value>Folded capsule</value></data>

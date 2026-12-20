@@ -1,7 +1,5 @@
 using System.Windows.Input;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
-using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Messaging;
 using Everywhere.Chat;
@@ -22,6 +20,7 @@ internal sealed class ChatBridge(ChatWindow host, ChatletSettings settings, Func
 {
     public const string InsightsId = "posyra.context-insight";
     public const string FrameletId = "posyra.framelet";
+    public IChatExtensions? Extensions { get; init; }
     public Everywhere.Interop.IOverlayInputWatcher? InputWatcher { get; init; }
     public Func<bool?> PointerPressed { get; init; } = static () => null;
     public bool IsPicking { get; set; }
@@ -99,10 +98,12 @@ internal sealed class ChatBridge(ChatWindow host, ChatletSettings settings, Func
     public bool OpenInsights()
     {
         if (!HasInsights) return false;
-        var button = host.GetVisualDescendants().OfType<ToggleButton>().FirstOrDefault(b => b.Name == "ContextInsightOpen");
-        if (button is not { IsEffectivelyVisible: true, IsEffectivelyEnabled: true }) return false;
-        if (button.IsChecked != true) button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        return true;
+        if (Extensions?.ActivateInsights() == true) return true;
+        // ActivateTab cannot recreate a tab closed by the user. Let its owner reopen it
+        // without depending on a pinned button, visual tree, toolbar order or host width.
+        var opened = false;
+        WeakReferenceMessenger.Default.Send(Tuple.Create(host, new Action(() => opened = true)), "posyra.context-insight/open/v1");
+        return opened;
     }
 
     public static void Navigate(string route) => WeakReferenceMessenger.Default.Send<ApplicationMessage>(

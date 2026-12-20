@@ -1,17 +1,12 @@
 using System.ComponentModel;
 using System.Runtime.Loader;
 using Avalonia;
-using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Chrome;
-using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
-using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Messaging;
 using Everywhere.Interop;
-using Everywhere.Configuration;
 using Everywhere.Chat;
 using Everywhere.ProcessIsolation.Automation;
 using Everywhere.Storage;
@@ -43,8 +38,7 @@ internal sealed partial class ChatSession : IDisposable
     private ClientTheme? _clientTheme;
     private readonly HostTransition _transition;
     private readonly bool _isolated;
-    private Button? _button;
-    private StackPanel? _tools;
+    private IDisposable? _title;
     private FloatingChat? _shell;
     private bool _disposed, _internal, _queued, _explicit, _updatePosted, _styleDirty;
     private long _activationUntil;
@@ -53,7 +47,8 @@ internal sealed partial class ChatSession : IDisposable
     private ViewChoice? _suspended;
     private bool _captureSuppressed, _returning;
 
-    public ChatSession(IServiceProvider services, ChatletSettings settings, Func<string, bool> available, ILogger logger)
+    public ChatSession(IServiceProvider services, ChatletSettings settings, Func<string, bool> available, ILogger logger,
+        IChatExtensions? extensions = null)
     {
         _host = services.GetRequiredService<ChatWindow>();
         _s = settings;
@@ -67,6 +62,7 @@ internal sealed partial class ChatSession : IDisposable
         _transition = new HostTransition(_host);
         Bridge = new ChatBridge(_host, settings, available, Run)
         {
+            Extensions = extensions,
             InputWatcher = _isolated ? null : services.GetService<IOverlayInputWatcher>(),
             PointerPressed = _isolated ? static () => null : PointerLocation.IsPressed
         };
@@ -82,8 +78,6 @@ internal sealed partial class ChatSession : IDisposable
     public void Start()
     {
         RegisterCompanions();
-        _host.Opened += Opened;
-        _host.Loaded += Loaded;
         _host.PropertyChanged += Visibility;
         _host.AddHandler(InputElement.KeyDownEvent, HostKeyDown, RoutingStrategies.Tunnel);
         _s.PropertyChanged += SettingsChanged;
@@ -106,47 +100,23 @@ internal sealed partial class ChatSession : IDisposable
         else Dispatcher.UIThread.Post(() => { if (!_disposed) action(); });
     }
 
-    private void Opened(object? sender, EventArgs args) => Mount();
-    private void Loaded(object? sender, RoutedEventArgs args) => Mount();
     private void Notify() => Changed?.Invoke();
-    private void ButtonPressed(object? sender, RoutedEventArgs args) => Run(Intent.Expand);
 
     private void Mount()
     {
-        if (_disposed) return;
-        var tools = _host.FindControl<ToggleButton>("HistoryButton")?.Parent?.Parent as StackPanel;
-        if (_button is not null && _tools == tools && _s.HasTitleButton && _button.Parent == tools) return;
-        Unmount();
-        if (!_s.HasTitleButton || tools is null) return;
-        var button = new Button { Name = "ChatletOpen", Padding = default, Content = new Tabler.Avalonia.TablerIcon { Kind = Tabler.Avalonia.TablerIconKind.ArrowsMinimize, Size = 16 },
-            FlowDirection = Avalonia.Media.FlowDirection.LeftToRight, Focusable = false, Width = 28, Height = 28 };
-        button.Classes.Add("TitleBar");
-        AutomationProperties.SetName(button, Of("切换至浮语气泡", "Switch to Chatlet"));
-        WindowDecorationProperties.SetElementRole(button, WindowDecorationsElementRole.User);
-        HintTip.Set(button, Of("切换至气泡", "Switch to bubble") + (Shortcuts.Parse(_s.ToggleKey) is { } key ? $"  {key}" : ""));
-        button.Click += ButtonPressed;
-        _tools = tools;
-        _button = button;
-        // Keep the reciprocal zoom actions adjacent to the pin on both surfaces.
-        var pin = tools.Children.OfType<ToggleButton>().LastOrDefault();
-        tools.Children.Insert(pin is null ? 0 : tools.Children.IndexOf(pin) + 1, button);
-    }
-
-    private void Unmount()
-    {
-        if (_button is null) return;
-        _button.Click -= ButtonPressed;
-        HintTip.Release(_button);
-        _tools?.Children.Remove(_button);
-        _button.Content = null;
-        _button = null;
-        _tools = null;
+        _title?.Dispose();
+        _title = null;
+        if (_disposed || !_s.HasTitleButton || Bridge.Extensions is not { } extensions) return;
+        var shortcut = Shortcuts.Parse(_s.ToggleKey) is { } key ? $"  {key}" : "";
+        _title = extensions.RegisterTitle(() =>
+        {
+            if (Bridge.FullEditor?.IsComposing != true) Run(Intent.Expand);
+        }, shortcut);
     }
 
     private void HostKeyDown(object? sender, KeyEventArgs args)
     {
-        if (_disposed || args.Handled || !_host.IsVisible || _host.FindControl<ChatInputArea>("ChatInputArea")?.GetVisualDescendants()
-            .OfType<ChatTextEditor>().Any(text => text.IsComposing) == true) return;
+        if (_disposed || args.Handled || !_host.IsVisible || Bridge.FullEditor?.IsComposing == true) return;
         if (Shortcuts.Match(args, _s.ToggleKey)) Run(Intent.Expand);
         else if (Shortcuts.Match(args, _s.FoldKey)) Run(Intent.Fold);
         else return;
@@ -168,10 +138,10 @@ internal sealed partial class ChatSession : IDisposable
             if (name == nameof(_s.UseInlineRequests)) ChatChanged();
             if (name == nameof(_s.ShouldRememberPosition) && !_s.ShouldRememberPosition) _s.SavedPosition = string.Empty;
             if (name is nameof(_s.ToggleKey) or nameof(_s.FoldKey) or nameof(_s.GlobalKey)) Keys.Schedule();
-            if (name is nameof(_s.HasTitleButton) or nameof(_s.ToggleKey)) { Unmount(); Mount(); }
+            if (name is nameof(_s.HasTitleButton) or nameof(_s.ToggleKey)) Mount();
             if (name is nameof(_s.Theme) or nameof(_s.Motion) or nameof(_s.Palette) or nameof(_s.TextSize) or nameof(_s.Density) or
                 nameof(_s.HasMessageMotion) or nameof(_s.HasAttachmentMenu) or nameof(_s.HasAssistantPicker) or nameof(_s.HasTurnActions) or
-                nameof(_s.HasQuickPrompts) or nameof(_s.ShowActivities) or nameof(_s.HasContextMeter) or nameof(_s.HasInlineInsights) or nameof(_s.HasShadow) or nameof(_s.ShowUserText)) _styleDirty = true;
+                nameof(_s.HasQuickPrompts) or nameof(_s.ShowActivities) or nameof(_s.HasContextMeter) or nameof(_s.ShowProjectedTools) or nameof(_s.HasInlineInsights) or nameof(_s.HasShadow) or nameof(_s.ShowUserText)) _styleDirty = true;
             QueueUpdate();
         });
     }
@@ -194,7 +164,7 @@ internal sealed partial class ChatSession : IDisposable
     public void Relocalize()
     {
         if (_disposed) return;
-        Unmount(); Mount();
+        Mount();
         Keys.Schedule();
         _styleDirty = true;
         QueueUpdate();
@@ -321,9 +291,8 @@ internal sealed partial class ChatSession : IDisposable
                 if (!Bridge.OpenInsights() && Bridge.HasInsights) ChatBridge.Navigate(MainViewNavigateMessage.ToMod(ChatBridge.InsightsId));
                 return;
             }
-            var history = _host.FindControl<ToggleButton>("HistoryButton");
-            _host.ViewModel.PersistentState.IsChatWindowHistoryOpened = true;
-            history?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (Bridge.Extensions is { } extensions) extensions.ShowHistory();
+            else _host.ViewModel.PersistentState.IsChatWindowHistoryOpened = true;
         }, DispatcherPriority.Loaded);
     }
 
@@ -393,11 +362,11 @@ internal sealed partial class ChatSession : IDisposable
     {
         // Never call ActivateChatWindow here. AlwaysStartNewChat applies to an external
         // activation, not to a change of presentation of the user's existing conversation.
-        // A fresh Cloak(false) request would also reset the user's in-session pin override.
         // Use the platform helper to resume the window we hid, preserving its own live state.
         if (_returning || _host.IsVisible) _windows.SetCloaked(_host, false);
         else WeakReferenceMessenger.Default.Send(new CloakChatWindowMessage(false));
         _returning = false;
+        if (_host.WindowState == WindowState.Minimized) _host.WindowState = WindowState.Normal;
         if (!_host.IsVisible) _host.Show();
         if (!_host.IsActive) _windows.BringToForeground(_host);
         _host.FindControl<ChatInputArea>("ChatInputArea")?.Focus();
@@ -425,8 +394,6 @@ internal sealed partial class ChatSession : IDisposable
         CancelPending();
         WeakReferenceMessenger.Default.UnregisterAll(this);
         _clientTheme?.Dispose();
-        _host.Opened -= Opened;
-        _host.Loaded -= Loaded;
         _host.PropertyChanged -= Visibility;
         _host.RemoveHandler(InputElement.KeyDownEvent, HostKeyDown);
         _s.PropertyChanged -= SettingsChanged;
@@ -434,7 +401,8 @@ internal sealed partial class ChatSession : IDisposable
         Keys.Dispose();
         _tracker.Dispose();
         _transition.Dispose();
-        Unmount();
+        _title?.Dispose();
+        _title = null;
         var restore = (_shell?.IsOpen == true || _localCapture is not null) && !exiting;
         _shell?.Dispose();
         Completion = Task.WhenAll(_retention, _captureJob, _shell?.Completion ?? Task.CompletedTask);

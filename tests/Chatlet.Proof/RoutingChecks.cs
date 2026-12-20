@@ -301,6 +301,7 @@ internal sealed class RoutingChecks : IDisposable
             "unsubmitted option and free text survive a capsule round trip");
         Click(shell, Find<Button>(shell, "Full")!);
         await Wait(host, () => chat.IsVisible && !shell.IsVisible, "expand to the native question");
+        await Wait(host, () => chat.GetVisualDescendants().OfType<AskQuestionCard>().Any(c => c.IsEffectivelyVisible), "native question card realization");
         var originalCard = chat.GetVisualDescendants().OfType<AskQuestionCard>().Single(c => c.IsEffectivelyVisible);
         check(!question.IsCompleted && originalCard.CurrentQuestion is { FreeformText: "Before sunset", OptionWrappers: [_, { IsSelected: true }] },
             "zooming to the full host carries the unsubmitted choices into its own card");

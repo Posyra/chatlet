@@ -33,9 +33,18 @@ internal sealed partial class BubbleView
 
     private void ConnectMeter()
     {
-        if (_disposed || _meterLease is not null || !_settings.HasContextMeter || _bridge.Insight("meter") is not { } surface) return;
-        _meterLease = surface.Lease;
-        _composer.SetMeter(surface.Visual);
+        if (_disposed || _meterLease is not null || !_settings.HasContextMeter || !_settings.HasInlineInsights || !_bridge.HasInsights) return;
+        var target = new Panel { IsHitTestVisible = false }.Named("ProjectedMeter");
+        if (_bridge.Extensions?.ProjectMeter(target) is { } projection)
+        {
+            _meterLease = projection;
+            _composer.SetMeter(target);
+        }
+        else if (_bridge.Insight("meter") is { } legacy)
+        {
+            _meterLease = legacy.Lease;
+            _composer.SetMeter(legacy.Visual);
+        }
         Reflow();
     }
 

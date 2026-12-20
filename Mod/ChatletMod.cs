@@ -8,6 +8,7 @@ using Everywhere.Messages;
 using Everywhere.ViewModels;
 using Posyra.Chatlet.Views;
 using Everywhere.Modding.Abstractions;
+using Everywhere.Mods.Api;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Posyra.Chatlet.Ui;
@@ -37,7 +38,8 @@ public sealed class ChatletMod : IMod, IAsyncDisposable
             using var framework = AssemblyLoadContext.EnterContextualReflection(null);
             cancellationToken.ThrowIfCancellationRequested();
             var logger = context.Services.GetRequiredService<ILoggerFactory>().CreateLogger(context.ModId);
-            _session = new ChatSession(context.Services, _preferences.Settings, context.Mods.IsAvailable, logger);
+            _session = new ChatSession(context.Services, _preferences.Settings, context.Mods.IsAvailable, logger,
+                EverywhereApi.TryGetChat(out var chat) ? new ChatExtensions(chat) : null);
             _session.Start();
             _desktop = Avalonia.Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime;
             if (_desktop is not null) _desktop.Exit += Exiting;

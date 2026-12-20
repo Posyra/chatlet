@@ -34,6 +34,8 @@ internal sealed partial class BubbleView : Panel, IDisposable
     private readonly ActionsMenu _menu;
     private readonly Transcript _feed;
     private readonly Composer _composer;
+    private readonly ScrollViewer _extensions;
+    private readonly IDisposable? _projection;
     private readonly RequestPanel _requests;
     private readonly ConversationTray _tray;
     private readonly TextBlock _title, _noticeText, _statusText;
@@ -116,7 +118,14 @@ internal sealed partial class BubbleView : Panel, IDisposable
         _requests.SizeChanged += RequestSizeChanged;
         _tray = new ConversationTray(bridge, kit, Reflow, () => _composer.FocusEditor(true));
         _tray.SizeChanged += RequestSizeChanged;
-        _layout = Rows("Auto,*,Auto,Auto,Auto,Auto", 0, Header, _feed, _notice, _tray, _requests, _composer);
+        var above = Col(0).Named("ComposerAbove");
+        var projectedActions = new WrapPanel { ItemSpacing = 3, LineSpacing = 3 }.Named("ComposerActions");
+        _extensions = Scroll(Col(0, above, projectedActions));
+        _extensions.MaxHeight = 82;
+        _extensions.Margin = new Thickness(9, 0);
+        _extensions.SizeChanged += RequestSizeChanged;
+        if (_settings.ShowProjectedTools) _projection = bridge.Extensions?.ProjectComposer(above, projectedActions);
+        _layout = Rows("Auto,*,Auto,Auto,Auto,Auto,Auto", 0, Header, _feed, _notice, _tray, _requests, _extensions, _composer);
         ResizeGrip = new Border
         {
             Width = 16, Height = 16, Background = Brushes.Transparent, Cursor = new Cursor(StandardCursorType.BottomRightCorner),
@@ -145,7 +154,7 @@ internal sealed partial class BubbleView : Panel, IDisposable
     {
         var header = IsMinimal ? 0 : Header.Height + Header.Margin.Top;
         var pending = (_tray.IsVisible ? _tray.DesiredSize.Height : 0) + (_notice.IsVisible ? 38 : 0);
-        _composer.FitDraft(_settings.BubbleHeight - header - pending);
+        _composer.FitDraft(_settings.BubbleHeight - header - pending - _extensions.DesiredSize.Height);
     }
 
     private void Reflow() => SizeRequested?.Invoke();
@@ -154,6 +163,7 @@ internal sealed partial class BubbleView : Panel, IDisposable
     {
         if (_details is not null) return limit;
         var composer = _requests.IsVisible ? Math.Max(118, _requests.DesiredSize.Height) : Math.Max(IsMinimal ? 46 : 69, _composer.DesiredSize.Height);
+        composer += _extensions.DesiredSize.Height;
         if (IsMinimal) return Math.Min(limit, composer + 2);
         var fixedHeight = Header.DesiredSize.Height + _notice.DesiredSize.Height + _tray.DesiredSize.Height + composer + 4;
         if (!_settings.IsAutoHeight) return limit;
@@ -183,6 +193,7 @@ internal sealed partial class BubbleView : Panel, IDisposable
         _requests.Refresh();
         _tray.Refresh();
         _composer.IsVisible = !_requests.IsVisible;
+        _extensions.IsVisible = _projection is not null && !_requests.IsVisible && !_bridge.NeedsFull;
         if (hadRequest != _requests.IsVisible)
         {
             if (hadRequest && _settings.ShouldFocusInput) Dispatcher.UIThread.Post(FocusEditor, DispatcherPriority.Loaded);
@@ -322,6 +333,9 @@ internal sealed partial class BubbleView : Panel, IDisposable
         _requests.Dispose();
         _tray.SizeChanged -= RequestSizeChanged;
         _tray.Dispose();
+        _extensions.SizeChanged -= RequestSizeChanged;
+        _projection?.Dispose();
+        _extensions.Content = null;
         _composer.SizeRequested -= Reflow;
         _composer.Dispose();
     }

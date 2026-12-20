@@ -12,6 +12,9 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Chatlet_OpenBubble" xml:space="preserve"><value>切换至浮语气泡</value></data>
+  <data name="Chatlet_ShowProjectedTools" xml:space="preserve"><value>在气泡中显示聊天扩展</value></data>
+  <data name="Chatlet_ShowProjectedTools_Help" xml:space="preserve"><value>在气泡输入框上方显示支持浮窗的工具和提示。用量圆环可单独设置。</value></data>
   <data name="Chatlet_Title" xml:space="preserve"><value>浮语</value></data>
   <data name="Chatlet_ViewChoice_Full" xml:space="preserve"><value>完整聊天</value></data>
   <data name="Chatlet_ViewChoice_Bubble" xml:space="preserve"><value>聊天气泡</value></data>
@@ -100,7 +103,7 @@
   <data name="Chatlet_ShouldFocusInput" xml:space="preserve"><value>展开时聚焦输入框</value></data>
   <data name="Chatlet_OnEscape" xml:space="preserve"><value>按 Esc 时</value></data>
   <data name="Chatlet_OnDoubleTap" xml:space="preserve"><value>双击气泡标题</value></data>
-  <data name="Chatlet_HasTitleButton" xml:space="preserve"><value>在完整聊天标题栏显示入口</value></data>
+  <data name="Chatlet_HasTitleButton" xml:space="preserve"><value>在完整聊天的扩展区提供浮语入口</value></data>
   <data name="Chatlet_UseInlineRequests" xml:space="preserve"><value>在气泡内回答问题和确认工具调用</value></data>
   <data name="Chatlet_UseInlineRequests_Help" xml:space="preserve"><value>使用 Everywhere 原生卡片。收起时只提示待处理，展开后由你决定。关闭后改用完整聊天。</value></data>
   <data name="Chatlet_Group_Capsule" xml:space="preserve"><value>收起的胶囊</value></data>
