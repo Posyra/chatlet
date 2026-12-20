@@ -17,7 +17,7 @@ internal interface IChatExtensions
     IDisposable RegisterTitle(Action show, string shortcut);
     void ShowHistory();
     bool ActivateInsights();
-    IDisposable ProjectComposer(Panel above, Panel actions);
+    IDisposable ProjectComposer(Panel above, Panel leading, Panel trailing);
     IDisposable? ProjectMeter(Panel target);
 }
 
@@ -56,15 +56,15 @@ internal sealed class ChatExtensions(IChatApi chat) : IChatExtensions
     private ChatSurfaceContext Surface(string name) =>
         new("posyra.chatlet." + name, ChatSurfaceKind.Capsule, chat.Window.ActiveWindow, chat.Window.Morphology);
 
-    public IDisposable ProjectComposer(Panel above, Panel actions)
+    public IDisposable ProjectComposer(Panel above, Panel leading, Panel trailing)
     {
         var leases = new CompositeDisposable();
         try
         {
             var surface = Surface("composer");
             leases.Add(chat.Projector.MountZone(ChatSlotIds.ComposerAbove, surface, above));
-            leases.Add(chat.Projector.MountZone(ChatSlotIds.ComposerLeading, surface, actions));
-            leases.Add(chat.Projector.MountZone(ChatSlotIds.ComposerTrailing, surface, actions));
+            leases.Add(chat.Projector.MountZone(ChatSlotIds.ComposerLeading, surface, leading));
+            leases.Add(chat.Projector.MountZone(ChatSlotIds.ComposerTrailing, surface, trailing));
             return leases;
         }
         catch { leases.Dispose(); throw; }

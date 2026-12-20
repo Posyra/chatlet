@@ -119,12 +119,19 @@ internal sealed partial class BubbleView : Panel, IDisposable
         _tray = new ConversationTray(bridge, kit, Reflow, () => _composer.FocusEditor(true));
         _tray.SizeChanged += RequestSizeChanged;
         var above = Col(0).Named("ComposerAbove");
-        var projectedActions = new WrapPanel { ItemSpacing = 3, LineSpacing = 3 }.Named("ComposerActions");
+        // A live refresh replaces the children of one host zone. Separate targets preserve
+        // leading-before-trailing order when only the leading toolset changes.
+        var leading = new WrapPanel { ItemSpacing = 3, LineSpacing = 3 }.Named("ComposerLeading");
+        var trailing = new WrapPanel { ItemSpacing = 3, LineSpacing = 3 }.Named("ComposerTrailing");
+        var projectedActions = new WrapPanel
+        {
+            ItemSpacing = 3, LineSpacing = 3, Children = { leading, trailing }
+        }.Named("ComposerActions");
         _extensions = Scroll(Col(0, above, projectedActions));
         _extensions.MaxHeight = 82;
         _extensions.Margin = new Thickness(9, 0);
         _extensions.SizeChanged += RequestSizeChanged;
-        if (_settings.ShowProjectedTools) _projection = bridge.Extensions?.ProjectComposer(above, projectedActions);
+        if (_settings.ShowProjectedTools) _projection = bridge.Extensions?.ProjectComposer(above, leading, trailing);
         _layout = Rows("Auto,*,Auto,Auto,Auto,Auto,Auto", 0, Header, _feed, _notice, _tray, _requests, _extensions, _composer);
         ResizeGrip = new Border
         {
