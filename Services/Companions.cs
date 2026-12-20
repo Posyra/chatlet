@@ -83,12 +83,14 @@ internal sealed partial class ChatSession
 
     private void PrepareForFramelet(string intent, Action<IDisposable> accepted)
     {
-        if (intent is not ("framelet.capture" or "framelet.capture.visible") || !Dispatcher.UIThread.CheckAccess() ||
+        if (intent is not ("framelet.capture" or "framelet.capture.visible" or "framelet.history") || !Dispatcher.UIThread.CheckAccess() ||
             _disposed || !Bridge.HasFramelet || _shell is not { IsOpen: true } visible || Bridge.IsPicking) return;
+        // An unrelated desktop history request must never freeze a background bubble.
+        if (intent == "framelet.history" && (visible.Mode != ViewChoice.Bubble || !visible.IsActive)) return;
         _transition.FinishExit();
-        if (intent == "framelet.capture.visible")
+        if (intent is "framelet.capture.visible" or "framelet.history")
         {
-            // The screenshot picker must not count as a click outside the floating view.
+            // A screenshot or history picker must not count as a click outside the floating view.
             // A visible capture never closes/recreates a control or interrupts composition.
             visible.BeginCapture();
             var lease = new ResumeLease(() => OnUi(visible.EndCapture));

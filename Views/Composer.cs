@@ -229,6 +229,11 @@ internal sealed partial class Composer : Border, IDisposable
                         if (!_bridge.FrameAction(action)) _alert(Of("暂时无法使用帧贴，请稍后重试", "Framelet is busy or unavailable"));
                     }, "Framelet." + action);
                     Add(Glyph.PhotoUp, Of("截图提问", "Ask about a screenshot"), "ask");
+                    if (_bridge.FrameAction("can-attach"))
+                    {
+                        Add(Glyph.Paperclip, Of("截图标注后附加", "Capture and attach"), "attach");
+                        Add(Glyph.ArrowsVertical, Of("滚动长截图后附加", "Stitch and attach"), "attach-scroll");
+                    }
                     Add(Glyph.PhotoEdit, Of("截图并标注", "Capture and annotate"), "capture");
                     Add(Glyph.ArrowsVertical, Of("滚动长截图", "Scrolling capture"), "scroll");
                     Add(Glyph.Clipboard, Of("编辑剪贴板内容", "Edit clipboard contents"), "clipboard");
