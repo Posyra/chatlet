@@ -2,6 +2,8 @@
 
 **Ask without losing your place.** An independent community mod by [Posyra](https://github.com/Posyra). Select a sentence and ask from Everywhere’s selection toolbar. Click back in the document and the bubble folds into a capsule while the answer continues.
 
+Use Everywhere Canary 42 (`1.0.0-canary.20261219.42`) or a later 1.x build with the bundled `everywhere.api` enabled.
+
 ## One conversation, three sizes
 
 - **Bubble**　Choose **Open bubble** in the sidebar or click the inward arrows in full chat. A new conversation starts on one line. Drag the kitten or header to move, or the bottom corner to resize. The window snaps to edges by default.
@@ -17,9 +19,15 @@
 - Choose an assistant and model in the composer. Reasoning options follow the model and are also available under **More**. Expand activity to see provider-visible reasoning, tool calls and progress. Answer questions and approve or decline requests yourself.
 - While a reply streams, queue a message. Expand the queue to withdraw, remove or steer. Check the task list when one is available. Scroll up to pause following and use **Latest** to return.
 
+## Title bar, extensions and sidebars
+
+**Switch to Chatlet** starts pinned in the chat title bar. If you unpin it, the action stays available in Everywhere’s extensions menu. Compatible tools and notices appear above the bubble editor. Scroll the area when it fills up or disable **Show chat extensions in the bubble**. The usage meter has its own switch.
+
+Use `Ctrl/⌘+H` to open History on the left in full chat. From the inspector, click the outward arrows to open Context Insight on the right while keeping History as you left it. This also restores a closed inspector tab. When the compact overlay covers the title bar, use `Ctrl+Shift+B` or `⌘⇧B` on Mac to return to the bubble, or collapse the right sidebar first and select the inward arrows.
+
 ## Optional companions
 
-With Framelet 1.4 or later, open `F2` questions and drafts in the bubble or pin a final answer on your desktop. With Context Insight 1.3 or later, click the meter at the lower right of the composer to inspect usage, tools and the timeline. Return to your draft in place. With both mods you can also pin a usage snapshot.
+With Framelet 1.5 or later, open `F2` questions and drafts in the bubble or pin a final answer on your desktop. Use `+` to annotate or stitch an image for the current draft. Open history with `Ctrl+Shift+V` or `⌘⇧V` on Mac. The active bubble stays open while you choose a result for the original field. With Context Insight 1.4 or later, click the meter at the lower right of the composer to inspect usage, tools and the timeline. Return to your draft in place. With both mods you can also pin a usage snapshot.
 
 ## Customize and navigate
 

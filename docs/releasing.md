@@ -72,7 +72,7 @@ If a fix has landed on `main` and the version is still unpublished, use **Run wo
 
 ## Native window and upgrade checks
 
-`./proof.sh --integration --bundle` checks the test host, the packaged gallery and the platform executable in a temporary profile. Set `CHATLET_PROOF_PACKAGE` to point the suite at the exact public ZIP. `./proof.sh --companions` also verifies both companion hashes, starts them together, drives Framelet and the Context Insight drawer, then checks hot deactivation. Pass `--english` to run the second language. These checks use a synthetic image, virtual pickers and an offline transport.
+`./proof.sh --integration --bundle` checks the test host, the packaged gallery and the platform executable in a temporary profile. Set `CHATLET_PROOF_PACKAGE` to point the suite at the exact public ZIP. `./proof.sh --companions` also verifies both companion hashes, starts them together, drives Framelet and the Context Insight drawer, then checks hot deactivation. Pass `--english` to run the second language. The suite exercises live composer contributions, restoration of a closed tab, history paste with a selection and capture to the current draft. It also renders `proof-out/framelet-actions*.png` for the bilingual guides. These checks use a synthetic image, virtual pickers and an offline transport.
 
 `./proof.sh --native-window` runs in a separate process on macOS or Windows. On Linux, use `xvfb-run -a env CHATLET_TEST_XVFB=isolated ./proof.sh --native-window`. The probe opens transparent, non-activating windows, tests reversal and checks the native client area after folding. It never samples the physical display. This complements manual testing with physical monitors, system input methods and different Wayland compositors.
 

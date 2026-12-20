@@ -66,7 +66,7 @@ Click the assistant name to switch models. The brain icon offers reasoning level
 
 ## Install
 
-1. Use [Everywhere desktop](https://github.com/Sylinko/Everywhere) `>=1.0.0-canary.20261219.42` and `<2.0.0`. Keep the bundled `everywhere.api` (Everywhere API) enabled. Set up an assistant in Everywhere.
+1. Use [Everywhere desktop](https://github.com/Sylinko/Everywhere) `>=1.0.0-canary.20261219.42` and `<2.0.0`. Enable the bundled `everywhere.api` and set up an assistant. On Canary 40 or 41, keep [1.1.2](https://github.com/Posyra/chatlet/releases/tag/v1.1.2) until you upgrade Everywhere.
 2. In the [latest release](https://github.com/Posyra/chatlet/releases/latest), download `posyra.chatlet-X.Y.Z.zip` under **Assets**. All three platforms use the same package. The `.sha256` file is for verification. GitHub’s *Source code* archives contain the project sources.
 3. Choose **Mods → More (…) → Import package (.zip)**. Select the ZIP as downloaded and enable Chatlet. To update, check the ID `posyra.chatlet` and import a newer version.
 4. Set your preferences in **Chatlet** in the sidebar or open **Mods → Chatlet → Settings** for every option. Global shortcuts are optional.
@@ -104,11 +104,19 @@ Pick **Bubble**, **Capsule**, **Full** or your last manual choice for each of **
 
 **Keyboard**　The send key follows Everywhere by default. Use `Ctrl/⌘+K` in the editor for quick actions, `Ctrl/⌘+O` for documents and `Ctrl/⌘+Shift+O` for images. Use `Ctrl/⌘+N` for a new chat, `Ctrl/⌘+H` for history, `Ctrl/⌘+D` to pin and `Ctrl/⌘+Alt+Arrows` to nudge. `Shift+F10` opens More. Global launch starts unbound.
 
+## Title bar, extensions and sidebars
+
+**Switch to Chatlet** starts pinned in the chat title bar. If you unpin it, the action stays available in Everywhere’s extensions menu. Compatible tools and notices appear above the bubble editor. Scroll the area when it fills up or disable **Show chat extensions in the bubble**. The usage meter has its own switch.
+
+Use `Ctrl/⌘+H` to open History on the left in full chat. From the inspector, click the outward arrows to open Context Insight on the right while keeping History as you left it. This also restores a closed inspector tab. When the compact overlay covers the title bar, use `Ctrl+Shift+B` or `⌘⇧B` on Mac to return to the bubble, or collapse the right sidebar first and select the inward arrows.
+
 ## With other mods
 
-[**Framelet 1.4+**](https://github.com/Posyra/framelet)　Press `F2` to select, annotate and ask. Open the reply directly in the bubble or deliver a draft first. Framelet can follow Chatlet’s two scene rules or choose one view for both. From `+` you can also ask about a screenshot, annotate, stitch a page, edit the clipboard or repeat a region. Pin the final answer on your desktop without touching the clipboard.
+[**Framelet 1.5+**](https://github.com/Posyra/framelet)　Press `F2` to select, annotate and ask. Open the reply directly in the bubble or deliver a draft first. Framelet can follow Chatlet’s two scene rules or choose one view for both. Choose **Capture and attach** or **Stitch and attach** in the [`+` menu](docs/examples/framelet-actions.png) to add the result to the current unsent draft. Screenshot questions, standalone annotation, clipboard editing and repeat capture are still available. Pin the final answer on your desktop without touching the clipboard.
 
-[**Context Insight 1.3+**](https://github.com/Posyra/context-insight)　Click the live meter at the lower right of the composer or press `Ctrl/⌘+Shift+I`. Check the overview, timeline, browser, activity, agents or diagnostics in place. Choose **Back to chat** to continue. With local commands enabled in Context Insight, `/context timeline` opens that view directly. Add Framelet to pin a usage snapshot.
+While typing in the bubble, open Framelet history with `Ctrl+Shift+V` or `⌘⇧V` on Mac. The bubble stays open while you pick a picture or text. Paste replaces the selected range. A change to the draft, conversation or input position cancels automatic paste.
+
+[**Context Insight 1.4+**](https://github.com/Posyra/context-insight)　Click the live meter at the lower right of the composer or press `Ctrl/⌘+Shift+I`. Check the overview, timeline, browser, activity, agents or diagnostics in place. Choose **Back to chat** to continue. With local commands enabled in Context Insight, `/context timeline` opens that view directly. Add Framelet to pin a usage snapshot.
 
 [![Inspect context usage, sources and remaining headroom in the bubble](docs/examples/insights.png)](docs/examples/insights.png)
 

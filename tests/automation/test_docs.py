@@ -48,14 +48,21 @@ class DocumentationTests(unittest.TestCase):
                          'intro-dark.png', 'releases/latest', '<2.0.0', 'Posyra/context-insight', 'Posyra/framelet'):
                 self.assertIn(word, guide)
             self.assertNotIn('Every' + 'Where', guide)
-            for new in ('Ctrl/⌘+K', 'Ctrl/⌘+O', '1.3+', '1.4+', '85', '428', '496', '275'):
+            for new in ('Ctrl/⌘+K', 'Ctrl/⌘+O', '1.4+', '1.5+', '85', '428', '496', '275'):
                 self.assertIn(new, guide)
             self.assertNotIn('点减号', guide)
             self.assertNotIn('Click minus', guide)
             bundled = (ROOT / 'docs/mod' / f'README{lang}.md').read_text(encoding='utf-8')
             self.assertIn('遥测' if lang else 'telemetry', bundled)
             self.assertIn('1.4', bundled)
-            self.assertIn('1.3', bundled)
+            self.assertIn('1.5', bundled)
+            for doc in (guide, bundled):
+                for label in ('everywhere.api', 'Ctrl/⌘+H', 'Ctrl+Shift+V', '⌘⇧V',
+                              '在气泡中显示聊天扩展' if lang else 'Show chat extensions in the bubble'):
+                    self.assertIn(label, doc)
+            menu = f'docs/examples/framelet-actions{lang}.png'
+            self.assertIn(menu, guide)
+            self.assertGreaterEqual(min(png_size(ROOT / menu)), 480)
             self.assertGreater(len((ROOT / 'docs/mod' / f'README{lang}.md').read_text(encoding='utf-8')), 750)
             for name in GALLERY + ('quick', 'responding', 'activity', 'question', 'quick-actions', 'options', 'insights'):
                 image = f'{name}{lang}.png'

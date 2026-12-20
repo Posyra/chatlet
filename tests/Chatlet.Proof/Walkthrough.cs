@@ -29,7 +29,7 @@ namespace Posyra.Chatlet.Proof;
 internal sealed class Walkthrough(IModTestContext host, string folder, FileStream output, Action<bool,string> check) : IDisposable
 {
     private const int W = 1280, H = 720, Fps = 30;
-    private const double Zoom = 1.12;
+    private const double Zoom = 1.06;
     private static readonly Vector Dpi = new(96,96);
     private readonly ChatWindow _chat = host.Services.GetRequiredService<ChatWindow>();
     private readonly OfflineModel _client = (OfflineModel)host.Services.GetRequiredService<IModelSessionFactory>();
@@ -75,10 +75,12 @@ internal sealed class Walkthrough(IModTestContext host, string folder, FileStrea
         _chat.Show();
         await Pump(host,6);
         _chat.SizeToContent = SizeToContent.Manual;
-        _chat.PlatformImpl!.Resize(new Size(930,530),WindowResizeReason.User);
+        // Show the expanded native workspace. Below the host's threshold an overlay
+        // intentionally covers the title actions while the inspector is open.
+        _chat.PlatformImpl!.Resize(new Size(1100, 555), WindowResizeReason.User);
         await Pump(host,12);
         var monitor = Desktop.For(_chat.Screens, _chat.Position);
-        _chat.Position = new PixelPoint(monitor.Work.Right - 1018, monitor.Work.Bottom - 555);
+        _chat.Position = new PixelPoint(monitor.Work.Right - 1150, monitor.Work.Bottom - 580);
         _chat.Hide();
         await Pump(host,4);
         _clock.Start();
@@ -154,7 +156,10 @@ internal sealed class Walkthrough(IModTestContext host, string folder, FileStrea
         check(_chat.IsVisible && !Bubble.IsVisible && _chat.GetVisualDescendants().OfType<ToggleButton>().Any(t => t.Name == "ContextInsightOpen" && t.IsChecked == true) &&
             model.ChatInputAreaText == draft, "the handoff reveals the real Context Insight drawer and retains the draft");
         Caption(Of("同一段对话，随时变回气泡", "Same conversation, back in the bubble"));
-        await Click(_chat, RoutingChecks.Entry(_chat)!,25);
+        var entry = RoutingChecks.Entry(_chat)!;
+        check(_chat.Morphology == ChatWindowMorphology.Expanded && entry.IsEffectivelyVisible && entry.Bounds.Width > 0,
+            "the expanded title action stays visible beside the active inspector");
+        await Click(_chat, entry, 25);
         await Frames(39);
         check(Bubble.IsVisible && !_chat.IsVisible && chats.Current == chat && Find<ChatTextEditor>(Bubble,"Editor")?.Text == draft && _client.Requests == 2,
             "returning from the full host window preserves both the thread and unsent draft");
@@ -212,9 +217,12 @@ internal sealed class Walkthrough(IModTestContext host, string folder, FileStrea
         _tap = _frame;
         await Frames(4);
         var start = Bubble.Position;
-        await Move(_cursor - new Point(184,35), 32, point => Bubble.MouseMove(ToLocal(Bubble,point),RawInputModifiers.LeftMouseButton));
+        // Stage the actual grip in the lower portion of the recording. A capsule dragged
+        // near the bottom grows upward from its new home, independently of the old bubble.
+        await Move(new Point(916, 554), 32, point => Bubble.MouseMove(ToLocal(Bubble,point),RawInputModifiers.LeftMouseButton));
         Bubble.MouseUp(ToLocal(Bubble,_cursor), MouseButton.Left);
-        check(Bubble.Position.X < start.X-110, "the capsule was moved by a synthetic drag on the actual grip");
+        check(Bubble.Position.Y > start.Y + 180 && Math.Abs(ToStage(Bubble, p).Y - 554) < 8,
+            "the capsule followed the pointer to its new home on the actual grip");
     }
 
     private Rect Frame(Window w)
