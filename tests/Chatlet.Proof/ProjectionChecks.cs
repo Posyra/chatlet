@@ -1,0 +1,115 @@
+using System.Runtime.CompilerServices;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+using CommunityToolkit.Mvvm.Input;
+using Everywhere.I18N;
+using Everywhere.Modding.Testing;
+using Everywhere.Views;
+using static Posyra.Chatlet.Proof.RoutingChecks;
+using static Posyra.Chatlet.Proof.Tools;
+
+namespace Posyra.Chatlet.Proof;
+
+/// <summary>Use the same live API instance as the three packages, never a second copy loaded by the test runner.</summary>
+internal static class ProjectionChecks
+{
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static async Task ProjectAsync(IModTestContext host, ChatWindow chat, Window bubble, Action<bool, string> check)
+    {
+        var api = AppDomain.CurrentDomain.GetAssemblies().Single(a => a.IsCollectible && a.GetName().Name == "Everywhere.Mods.Api");
+        Type Contract(string name) => api.GetType("Everywhere.Mods.Api." + name, throwOnError: true)!;
+        var chatApi = Contract("EverywhereApi").GetProperty("Chat")!.GetValue(null);
+        var registry = Contract("IChatApi").GetProperty("UI")!.GetValue(chatApi);
+        var count = 0;
+        var command = new RelayCommand(() => count++);
+        var actionType = Contract("ChatActionContribution");
+        IDisposable Install(string slot, string id)
+        {
+            var action = Activator.CreateInstance(actionType)!;
+            actionType.GetProperty("Id")!.SetValue(action, "fixture." + id);
+            actionType.GetProperty("TitleKey")!.SetValue(action, new DirectLocaleKey("Fixture"));
+            actionType.GetProperty("Command")!.SetValue(action, command);
+            return (IDisposable)Contract("IChatUIRegistry").GetMethod("Contribute")!.Invoke(registry, [slot, action, null])!;
+        }
+        Button[] Projected(Control target) => target.GetVisualDescendants().OfType<Button>().Where(b => b.Command == command).ToArray();
+        var text = chat.ViewModel.ChatInputAreaText;
+        var editor = Find<ChatTextEditor>(bubble, "Editor");
+        using (Install("composer.above", "notice"))
+        using (Install("composer.leading", "first"))
+        using (Install("composer.trailing", "last"))
+        {
+            await Pump(host, 18);
+            var targets = Projected(bubble);
+            var originals = Projected(chat);
+            check(targets.Length == 3 && originals.Length == 3 && !targets.Intersect(originals).Any() &&
+                targets.All(b => b.IsEffectivelyVisible) && ReferenceEquals(editor, Find<ChatTextEditor>(bubble, "Editor")),
+                $"live contributions get independent controls on all three composer zones ({targets.Length} bubble, {originals.Length} host)");
+            Click(bubble, targets.Last());
+            await Pump(host);
+            check(count == 1 && chat.ViewModel.ChatInputAreaText == text && !chat.IsVisible,
+                $"projecting a command preserves the draft and invokes only the chosen action ({count} calls)");
+            using (Install("composer.leading", "later"))
+            {
+                await Pump(host, 8);
+                var leading = Find<Panel>(bubble, "ComposerLeading")!;
+                var trailing = Find<Panel>(bubble, "ComposerTrailing")!;
+                var tools = Projected(bubble);
+                check(tools.Length == 4 && Projected(leading).Length == 2 && Projected(trailing).Length == 1 &&
+                    tools.Skip(1).Take(2).SequenceEqual(Projected(leading)) && tools.Last() == Projected(trailing).Single(),
+                    "updating one tool group preserves the leading and trailing order of live projections");
+            }
+            var notices = new List<IDisposable>();
+            try
+            {
+                for (var i = 0; i < 5; i++) notices.Add(Install("composer.above", "extra" + i));
+                await Pump(host, 18);
+                var above = Find<Panel>(bubble, "ComposerAbove")!;
+                var view = above.FindAncestorOfType<ScrollViewer>()!;
+                view.ScrollToEnd();
+                await Pump(host, 6);
+                var y = editor?.TranslatePoint(default, bubble)?.Y;
+                check(view.Bounds.Height is > 0 and <= 82 && view.Offset.Y > 0 && y >= 0 && y + editor!.Bounds.Height <= bubble.ClientSize.Height &&
+                    editor.Text == text, "several projected notices scroll in a bounded area without pushing the editor out of the bubble");
+            }
+            finally { foreach (var notice in notices) notice.Dispose(); }
+        }
+        await Pump(host, 15);
+        check(Projected(bubble).Length == 0 && Projected(chat).Length == 0 &&
+            Find<ChatTextEditor>(bubble, "Editor") == editor && editor?.Text == text,
+            "removing live contributions retires both sets of views without replacing the editor");
+    }
+
+    public static async Task SidebarsAsync(IModTestContext host, ChatWindow chat, Window bubble, Action<bool, string> check)
+    {
+        var primary = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
+        var content = chat.FindControl<Border>("RightSidebarContentHost")!;
+        var tabs = chat.FindControl<StackPanel>("RightSidebarTabsPanel")!;
+        var original = chat.ViewModel.ChatContextManager.Current;
+        var text = original.Input.Draft.Text;
+        var tab = tabs.Children.OfType<Button>().Single(b => b.Name == "PART_RightTab_posyra.context-insight.tab.inspector");
+        var close = tab.GetVisualDescendants().OfType<Button>().Single();
+        Click(chat, close);
+        await Pump(host, 16);
+        check(content.Child is null, "closing the inspector leaves its template available to companions");
+        KeyPress(chat, Key.B, primary | KeyModifiers.Shift);
+        await Pump(host, 26);
+        KeyPress(bubble, Key.H, primary);
+        await Pump(host, 28);
+        check(chat.IsVisible && !bubble.IsVisible && chat.FindControl<ShadUI.Drawer>("LeftSidebarDrawer")!.IsOpened &&
+            chat.ViewModel.PersistentState.IsChatWindowHistoryOpened && content.Child is null,
+            "the bubble history shortcut opens the native left sidebar without inventing a right tab");
+        KeyPress(chat, Key.B, primary | KeyModifiers.Shift);
+        await Pump(host, 27);
+        KeyPress(bubble, Key.I, primary | KeyModifiers.Shift);
+        await Pump(host, 24);
+        Click(bubble, Find<Button>(bubble, "Insights.Full")!);
+        await Pump(host, 28);
+        check(chat.IsVisible && !bubble.IsVisible && content.Child is Border { Name: "ContextInsightDrawer" } &&
+            chat.FindControl<ShadUI.Drawer>("LeftSidebarDrawer")!.IsOpened && chat.ViewModel.ChatContextManager.Current == original &&
+            original.Input.Draft.Text == text, "returning from the bubble recreates a closed inspector without disturbing history or input");
+        KeyPress(chat, Key.H, primary);
+        await Pump(host, 20);
+    }
+}

@@ -5,6 +5,7 @@ using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform;
@@ -167,8 +168,9 @@ internal static class CompanionChecks
             await Pump(host, 18);
         }
         var meter = Find<Button>(shell, "Meter");
-        var enhanced = meter is { IsEffectivelyVisible: true, Content: Control { Name: "ContextInsightBubbleMeter" } };
-        check(enhanced, "the installed Context Insight release publishes the versioned meter contract");
+        var enhanced = meter is { IsEffectivelyVisible: true } && Find<Panel>(meter, "ProjectedMeter") is not null &&
+            meter.GetVisualDescendants().OfType<Control>().Count(c => c.Name == "ContextInsightBubbleMeter") == 1;
+        check(enhanced, "the official projector mounts exactly one live Context Insight meter");
         if (enhanced)
         {
             check(meter!.TranslatePoint(default, shell) is { } p && p.X > shell.Bounds.Width * .48 && p.Y > shell.Bounds.Height * .5,
@@ -182,6 +184,9 @@ internal static class CompanionChecks
             editorDraft("Inspect without losing this draft");
             await Pump(host, 10);
             Save((Control)shell.Content!, output, "linked-bubble");
+            await ProjectionChecks.ProjectAsync(host, chat, shell, check);
+            check(probe.FrameAction("can-attach"), "the companion advertises capture-to-draft actions");
+            await HistoryAsync(host, shell, chat, check);
             await PinAsync(host, shell, Find<Button>(shell, "PinReply")!, output, "answer-pin", text => text == OfflineModel.Answer, check);
             Click(shell, meter!);
             await Pump(host, 24);
@@ -217,6 +222,7 @@ internal static class CompanionChecks
             chat.GetVisualDescendants().OfType<Control>().Any(c => c.Name == "ContextInsightDrawer" && c.IsEffectivelyVisible),
             "clicking the bubble mark opens the real Context Insight drawer in the original thread");
         Save((Control)chat.Content!,output,"companions");
+        await ProjectionChecks.SidebarsAsync(host, chat, shell, check);
         KeyPress(chat, Key.B, primary | KeyModifiers.Shift);
         await Pump(host,22);
         var editor = Find<ChatTextEditor>(shell,"Editor")!;
@@ -246,6 +252,7 @@ internal static class CompanionChecks
         }
         editor.Text = "A normal draft";
         await Pump(host);
+        await AttachAsync(host, desktop, shell, chat, output, check);
         KeyPress(shell, Key.B, primary | KeyModifiers.Shift);
         await Pump(host,20);
     }
@@ -268,6 +275,129 @@ internal static class CompanionChecks
             Save((Control)shell.Content!, output, "frozen-" + name);
         }
         finally { hold?.Dispose(); hold?.Dispose(); }
+    }
+
+    // Drive the installed Framelet history window and its public editor route in the isolated
+    // desktop. Only in-memory sample text travels through the headless clipboard.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static async Task HistoryAsync(IModTestContext host, Window shell, ChatWindow chat, Action<bool, string> check)
+    {
+        var main = host.Services.GetRequiredService<MainViewModel>();
+        var assembly = main.Items.Single(i => i.Tag as string == ChatBridge.FrameletId).Route!.GetType().Assembly;
+        Type Get(string name) => assembly.GetType("Posyra.Framelet." + name, true)!;
+        var editor = Find<ChatTextEditor>(shell, "Editor")!;
+        var before = editor.Text!;
+        var manager = chat.ViewModel.ChatContextManager;
+        var source = manager.CaptureNavigationSnapshot();
+        var preferences = Activator.CreateInstance(Get("Services.FrameletSettings"))!;
+        await using var shelf = (IAsyncDisposable)Activator.CreateInstance(Get("Services.ClipboardShelf"),
+            shell.Clipboard!, preferences, new Func<long?>(() => 1), new Func<bool>(() => false), null)!;
+        shelf.GetType().GetMethod("Configure")!.Invoke(shelf, null);
+        var history = shelf.GetType().GetProperty("History")!.GetValue(shelf)!;
+        var sample = Get("Core.Clip").GetMethod("Plain")!.Invoke(null, ["clipboard fixture", null]);
+        history.GetType().GetMethod("Remember")!.Invoke(history, [sample]);
+        shell.Activate();
+        editor.Focus();
+        await Pump(host, 8);
+        editor.GetVisualDescendants().OfType<AvaloniaEdit.TextEditor>().Single().Select(3, 4);
+        using var destination = (IDisposable?)Get("Platform.PasteTarget").GetMethod("ForEditor", BindingFlags.NonPublic | BindingFlags.Static)!
+            .Invoke(null, [shell, shell.FocusManager!.GetFocusedElement(), manager]);
+        check(destination is not null && editor.IsKeyboardFocusWithin,
+            $"the selected bubble owns its native paste target ({shell.FocusManager?.GetFocusedElement()?.GetType().Name})");
+        using var hold = (IDisposable?)Get("Services.ChatletBridge").GetMethod("BeginHistory", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, null);
+        var picker = (Window)Activator.CreateInstance(Get("Views.ClipboardPicker"), shelf, preferences,
+            Enum.Parse(Get("Views.ClipAction"), "Paste"), null, null, null)!;
+        try
+        {
+            picker.Show(shell);
+            await Pump(host, 12);
+            var row = picker.GetVisualDescendants().OfType<Button>().Single(b =>
+                Avalonia.Automation.AutomationProperties.GetAutomationId(b) == "Framelet.HistoryRow.0");
+            Click(picker, row);
+            var result = (Task)picker.GetType().GetProperty("Completion")!.GetValue(picker)!;
+            await result.WaitAsync(TimeSpan.FromSeconds(3));
+            var choice = result.GetType().GetProperty("Result")!.GetValue(result)!;
+            var selected = choice.GetType().GetProperty("Item")!.GetValue(choice)!;
+            check(hold is not null && !picker.IsVisible && shell.IsVisible && !chat.IsVisible && ReferenceEquals(sample, selected) &&
+                ReferenceEquals(editor, Find<ChatTextEditor>(shell, "Editor")) && editor.Text == before,
+                "clicking a real history row leaves the active bubble and composer intact");
+            var write = (Task)shelf.GetType().GetMethod("WriteAsync")!.Invoke(shelf, [selected, CancellationToken.None])!;
+            await write;
+            var receipt = write.GetType().GetProperty("Result")!.GetValue(write)!;
+            bool Current() => (bool)shelf.GetType().GetMethod("IsCurrent")!.Invoke(shelf, [receipt])!;
+            Task<bool> Verify(CancellationToken token) => (Task<bool>)shelf.GetType().GetMethod("MatchesAsync")!.Invoke(shelf, [receipt, token])!;
+            var former = shell.FocusManager?.GetFocusedElement()?.GetType().Name ?? "no field";
+            var sent = destination is not null && await (Task<bool>)destination.GetType().GetMethod("PasteAsync")!.Invoke(destination,
+                [new Func<bool>(Current), new Func<CancellationToken, Task<bool>>(Verify), CancellationToken.None, true])!;
+            await Pump(host, 10);
+            check(sent && manager.CaptureNavigationSnapshot() == source && editor.Text == before[..3] + "clipboard fixture" + before[7..] && manager.Current.Input.ActiveDraft.Text == editor.Text,
+                $"verified history paste replaces only the selected range in the original floating draft (active {shell.IsActive}, {former} → {shell.FocusManager?.GetFocusedElement()?.GetType().Name}, sent {sent}, focus {editor.IsKeyboardFocusWithin})");
+        }
+        finally
+        {
+            if (picker.IsVisible) picker.Close();
+            editor.Text = before;
+        }
+    }
+
+    private static async Task AttachAsync(IModTestContext host, OfflineDesktop desktop, Window shell, ChatWindow chat,
+        string output, Action<bool, string> check)
+    {
+        var draft = chat.ViewModel.ChatContextManager.Current.Input.ActiveDraft;
+        var text = draft.Text;
+        var count = draft.AttachmentsSource.Count;
+        var transport = (OfflineModel)host.Services.GetRequiredService<IModelSessionFactory>();
+        var requests = transport.Requests;
+        Window? editor = null;
+        var commands = new Dictionary<string, Button>();
+        using var loaded = Control.LoadedEvent.AddClassHandler<Button>((button, _) =>
+        {
+            if (Avalonia.Automation.AutomationProperties.GetAutomationId(button) is { } id && id.StartsWith("Chatlet.Menu.Framelet.", StringComparison.Ordinal))
+                commands[id["Chatlet.Menu.Framelet.".Length..]] = button;
+        }, RoutingStrategies.Direct, true);
+        using var watch = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window.GetType().Name == "EditorWindow") editor = window;
+        }, RoutingStrategies.Direct, true);
+        desktop.ComposeScreen = screen =>
+        {
+            var image = new SKBitmap(screen.Width, screen.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
+            image.Erase(new SKColor(30, 130, 115));
+            return image;
+        };
+        try
+        {
+            Click(shell, Find<Button>(shell, "Add")!);
+            await Pump(host, 16);
+            check(new[] { "ask", "capture", "scroll", "attach", "attach-scroll", "clipboard" }.All(commands.ContainsKey),
+                "the bubble offers both attachment commands without replacing Framelet’s existing actions");
+            var menu = commands["attach"].GetVisualAncestors().OfType<Border>().Single(b =>
+                Avalonia.Automation.AutomationProperties.GetAutomationId(b) == "Chatlet.Menu.Frame");
+            Save(menu, output, LocaleManager.CurrentLocale == LocaleName.En ? "framelet-actions" : "framelet-actions.zh-Hans", 2);
+            commands["attach"].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Wait(host, () => editor?.IsVisible == true, "annotation window for the present draft", 9000);
+            await Pump(host, 8);
+            var begin = new Point(120, 104);
+            var end = new Point(510, 384);
+            var crop = editor ?? throw new InvalidOperationException("Missing capture editor");
+            crop.MouseMove(begin);
+            crop.MouseDown(begin, MouseButton.Left);
+            crop.MouseMove(end, RawInputModifiers.LeftMouseButton);
+            crop.MouseUp(end, MouseButton.Left);
+            await Pump(host, 10);
+            check(draft.AttachmentsSource.Count == count && draft.Text == text, "the new crop waits for explicit confirmation");
+            KeyPress(crop, Key.Enter);
+            await Wait(host, () => draft.AttachmentsSource.Count > count, "the confirmed image in the original bubble draft", 9000);
+            await Pump(host, 18);
+            check(!crop.IsVisible && chat.ViewModel.ChatContextManager.Current.Input.ActiveDraft == draft &&
+                draft.Text == text && draft.AttachmentsSource.Count == count + 1 && draft.AttachmentsSource.Items.Last() is FileAttachment { IsImage: true } &&
+                transport.Requests == requests, "confirming the bubble action appends one image to the same unsent draft");
+        }
+        finally
+        {
+            if (editor?.IsVisible == true) editor.Close();
+            desktop.ComposeScreen = null;
+        }
     }
 
     // Composite only the test bubble into the in-memory automation display at
