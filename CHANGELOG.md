@@ -1,5 +1,21 @@
 # 更新日志 / Changelog
 
+## [1.2.0] - 2026-12-20
+
+### 把聊天扩展带进气泡
+
+- 「切换至浮语气泡」接入 Everywhere 的标题栏和扩展菜单，可自行固定。气泡能显示支持浮窗的输入工具和提示，按原顺序排列，内容多时独立滚动。可在「在气泡中显示聊天扩展」中关闭，用量环单独控制。
+- `Ctrl/⌘+H` 打开完整聊天左侧的会话历史。搭配上下文洞察 1.4，点用量环可原位看详情，点向外双箭头可将洞察打开在右侧，已关闭的标签也可恢复。窄窗浮层打开时，按 `Ctrl+Shift+B`（Mac 用 `⌘⇧B`）可直接回到气泡。
+- 搭配帧贴 1.5，可从 `+` 菜单把标注图或滚动长图附加到原草稿。选择剪贴板历史时，正在输入的气泡保持展开，粘贴会替换原选区。保留截图提问、回答贴图、用量快照、场景规则与原有快捷键。
+- **升级要求**　先更新至 Everywhere `1.0.0-canary.20261219.42` 或更新的 1.x 版本，启用内置 `everywhere.api` 后导入 ZIP。Canary 40 或 41 请保留 1.1.2。帧贴与上下文洞察均为可选。
+
+### Bring compatible chat extensions into the bubble
+
+- Pin **Switch to Chatlet** in the Everywhere title bar or open it from Extensions. Compatible tools and notices appear in a scrollable area above the editor. **Show chat extensions in the bubble** and the usage meter have separate switches.
+- `Ctrl/⌘+H` opens History on the left in full chat. With Context Insight 1.4, open the meter in place and use the outward arrows to show the inspector on the right, even if its tab was closed. Use `Ctrl+Shift+B` or `⌘⇧B` on Mac to return while a compact overlay is open.
+- With Framelet 1.5, use `+` to annotate or stitch and attach an image to the current unsent draft. The active bubble stays open when you choose a history item, and paste replaces the original selection. Screenshot questions, answer pins, usage snapshots, scene rules and shortcuts remain available.
+- **Upgrade**　Use Everywhere `1.0.0-canary.20261219.42` or a later 1.x build with the bundled `everywhere.api` enabled. Keep 1.1.2 on Canary 40 or 41. Framelet and Context Insight remain optional.
+
 ## [1.1.2] - 2026-12-17
 
 ### 胶囊回到原位，窗口平滑切换
