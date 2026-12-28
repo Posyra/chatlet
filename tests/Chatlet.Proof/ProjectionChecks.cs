@@ -104,7 +104,7 @@ internal static class ProjectionChecks
             budget is { IsEffectivelyVisible: true }, "both companions share the real starter footer below native strategies");
         budget?.BringIntoView();
         await Pump(host, 24);
-        Save((Control)chat.Content!, output, "linked-starters");
+        Save(chat, output, "linked-starters");
         var view = (SettingsItemsControl)host.Services.GetRequiredService<IModSettingsRegistry>().CreateView(HostChecks.Id)!;
         var options = view.ItemsSource!.OfType<SettingsGroupItem>().SelectMany(g => g.Children ?? []).ToArray();
         async Task Toggle(string key, bool enabled)

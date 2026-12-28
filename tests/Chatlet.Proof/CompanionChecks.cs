@@ -82,13 +82,15 @@ internal static class CompanionChecks
     public static async Task RunAsync(IModTestContext host, OfflineDesktop desktop, string zip, string output, Action<bool,string> check)
     {
         await LoadAsync(host, zip, check);
-        await ExerciseAsync(host, desktop, output, check);
+        var attachments = new List<ModAttachment>();
+        await ExerciseAsync(host, desktop, output, check, attachments);
         await Pump(host,10);
         var stopped = await WithRendering(host.ModManager.SetEnabledAsync(HostChecks.Id, false));
         foreach (var message in stopped.Diagnostics) Console.WriteLine(message);
         await Pump(host);
         check(stopped.Status == ModOperationStatus.Applied && StillMounted(host) && host.Mods.IsAvailable(ChatBridge.FrameletId) && host.Mods.IsAvailable(ChatBridge.InsightsId),
             $"disabling Chatlet leaves both independent mods active and mounted ({stopped.Status})");
+        var saved = await AttachmentRoundTrip.SaveAsync(host, attachments, check);
         foreach (var id in new[] { HostChecks.Id, ChatBridge.FrameletId, ChatBridge.InsightsId })
         {
             var op = await host.ModManager.UninstallAsync(id);
@@ -96,6 +98,7 @@ internal static class CompanionChecks
                 $"{id} uninstalls cleanly after joint usage ({op.Status})");
             foreach (var diagnostic in op.Diagnostics) Console.WriteLine(diagnostic);
         }
+        await saved.VerifyAfterUnloadAsync(host, check);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -106,7 +109,7 @@ internal static class CompanionChecks
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static async Task ExerciseAsync(IModTestContext host, OfflineDesktop desktop, string output, Action<bool,string> check)
+    private static async Task ExerciseAsync(IModTestContext host, OfflineDesktop desktop, string output, Action<bool,string> check, List<ModAttachment> attachments)
     {
         using var opened = new RoutingChecks();
         var chat = host.Services.GetRequiredService<ChatWindow>();
@@ -196,7 +199,7 @@ internal static class CompanionChecks
             await ProjectionChecks.ProjectAsync(host, chat, shell, check);
             check(probe.FrameAction("can-attach"), "the companion advertises capture-to-draft actions");
             await HistoryAsync(host, shell, chat, check);
-            await HistoryAttachmentAsync(host, shell, chat, output, check);
+            attachments.Add(await HistoryAttachmentAsync(host, shell, chat, output, check));
             await PinAsync(host, shell, Find<Button>(shell, "PinReply")!, output, "answer-pin", text => text == OfflineModel.Answer, check);
             Click(shell, meter!);
             await Pump(host, 24);
@@ -221,7 +224,11 @@ internal static class CompanionChecks
             check(snapshot is { TypeId: "posyra.context-insight:usage" } && shell.GetVisualDescendants().OfType<ModAttachmentContentHost>()
                     .Any(c => c.Attachment == snapshot && c.Child != c.FallbackContent) && !chat.IsVisible,
                 "the inspector attaches a numeric snapshot in the bubble without opening full chat");
-            if (snapshot is not null) draftWithUsage.RemoveAttachment(snapshot);
+            if (snapshot is not null)
+            {
+                draftWithUsage.RemoveAttachment(snapshot);
+                attachments.Add(snapshot);
+            }
             await Pump(host, 8);
             check(Find<ChatTextEditor>(shell, "Editor") is { Text: "Inspect without losing this draft", IsEffectivelyVisible: true },
                 "Escape returns from a detail sheet and keeps the draft");
@@ -337,7 +344,7 @@ internal static class CompanionChecks
             await Pump(host, 12);
             var row = picker.GetVisualDescendants().OfType<Button>().Single(b =>
                 Avalonia.Automation.AutomationProperties.GetAutomationId(b) == "Framelet.HistoryRow.0");
-            Click(picker!, row);
+            Click(picker, row);
             var result = (Task)picker.GetType().GetProperty("Completion")!.GetValue(picker)!;
             await result.WaitAsync(TimeSpan.FromSeconds(3));
             var choice = result.GetType().GetProperty("Result")!.GetValue(result)!;
@@ -424,7 +431,7 @@ internal static class CompanionChecks
         }
     }
 
-    private static async Task HistoryAttachmentAsync(IModTestContext host, Window shell, ChatWindow chat,
+    private static async Task<ModAttachment> HistoryAttachmentAsync(IModTestContext host, Window shell, ChatWindow chat,
         string output, Action<bool, string> check)
     {
         var draft = chat.ViewModel.ChatContextManager.Current.Input.ActiveDraft;
@@ -461,6 +468,7 @@ internal static class CompanionChecks
         Save((Control)shell.Content!, output, "linked-history-attachment");
         draft.RemoveAttachment(attachment);
         await Pump(host, 10);
+        return attachment;
     }
 
     // Composite only the test bubble into the in-memory automation display at
