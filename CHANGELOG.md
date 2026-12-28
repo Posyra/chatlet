@@ -1,5 +1,21 @@
 # 更新日志 / Changelog
 
+## [1.3.0] - 2026-12-28
+
+### 在浮语气泡中使用模组附件
+
+- 气泡和完整聊天共用宿主附件。草稿中可以预览和移除，历史中只读。提供附件的模组停用后会显示备用标签，重新启用后恢复卡片。
+- 启用帧贴 1.6，可从 `+` 菜单附加剪贴板历史和收藏。启用上下文洞察 1.5，可从气泡的用量环附加统计快照。两项联动均可选，操作后保留原有草稿并等待你发送。
+- 修复有文字选区时增删附件可能导致光标跳转或编辑器异常的问题。兼容宿主减少动态效果偏好。使用 `everywhere.api` 1.1 时，固定高度的空白气泡显示适用的开场操作。开始输入后自动收起，自动高度下保留单行输入。
+- **升级要求**　请先更新至 Everywhere `1.0.0-canary.20261223.44` 或更新的 1.x 版本并启用内置 `everywhere.api`。Canary 42、43 请保留 v1.2.0。
+
+### Use mod attachments in the bubble
+
+- The bubble and full chat share host-owned attachments. Review or remove a draft chip and read it in history. When its provider is disabled, a fallback label takes its place. Enabling the provider restores its custom view.
+- With Framelet 1.6, open `+` to attach recent clips or favorites. With Context Insight 1.5, open the meter to attach a usage snapshot. Both integrations are optional. Your draft stays in place until you send it.
+- Adding or removing attachments preserves selections without reloading the editor. The bubble follows the host’s reduced motion setting. With `everywhere.api` 1.1, blank fixed-height bubbles show compatible starter actions until you type. Automatic height retains the single-line launcher.
+- **Upgrade**　Use Everywhere `1.0.0-canary.20261223.44` or later in the 1.x series with the bundled `everywhere.api` enabled. Stay on v1.2.0 for Canary 42 or 43.
+
 ## [1.2.0] - 2026-12-20
 
 ### 把聊天扩展带进气泡
