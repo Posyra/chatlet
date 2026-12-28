@@ -51,7 +51,7 @@ internal sealed partial class Composer : Border, IDisposable
     private readonly Func<string, bool> _details;
     private readonly Button _meter;
     private readonly Button _send, _stop, _add, _prompts, _expand, _more;
-    private readonly Grid _rows, _bar;
+    private readonly Grid _rows;
     private readonly SessionButton _session;
     private readonly Button _hide;
     private readonly ActionsMenu _menu;
@@ -112,7 +112,7 @@ internal sealed partial class Composer : Border, IDisposable
         _right.VerticalAlignment = VerticalAlignment.Center;
         Grip = new Border { Child = Brand.Mark(24), Padding = new Thickness(3, 0), Background = Brushes.Transparent,
             Cursor = new Cursor(StandardCursorType.SizeAll) }.Named("ComposerGrip");
-        _bar = Columns("Auto,Auto,*,Auto", 3, Grip, _add, _assistant, _right);
+        _rows = Columns("Auto,Auto,*,Auto", 3, Grip, _add, _assistant, _right);
         _selectionCount = kit.Text(null, 12, kit.Accent, FontWeight.Medium);
         _addElement = kit.Button(Glyph.Focus2, Of("再选一个", "Pick another"), Of("继续从屏幕选择元素", "Pick another element"),
             () => bridge.Run(Intent.Pick), Tone.Soft, 26, 14).Named("Selection.Add");
@@ -128,7 +128,10 @@ internal sealed partial class Composer : Border, IDisposable
         _selection.Margin = new Thickness(7, 0, 6, 3);
         _selection.IsVisible = false;
         _attachmentArea = Col(2, _strip, _selection);
-        _rows = Rows("Auto,Auto", 2, _attachmentArea, _bar);
+        _rows.RowSpacing = 2;
+        Grid.SetColumnSpan(_attachmentArea, 4);
+        _rows.Children.Add(_attachmentArea);
+        _rows.Children.Add(_editor);
         Child = _rows;
         CornerRadius = new CornerRadius(compact ? 14 : 17);
         BorderThickness = new Thickness(1);
@@ -153,27 +156,20 @@ internal sealed partial class Composer : Border, IDisposable
         if (_minimal == minimal) return;
         _minimal = minimal;
         var compact = _bridge.Settings.Density == DensityChoice.Compact;
-        var restoreFocus = _editor.IsKeyboardFocusWithin;
-        if (_editor.Parent is Panel panel) panel.Children.Remove(_editor);
-        if (minimal)
-        {
-            _bar.Children.Add(_editor);
-            Grid.SetRow(_editor, 0);
-            Grid.SetColumn(_editor, 2);
-            _editor.Padding = new Thickness(0, 4);
-            Grid.SetRow(_bar, 1);
-        }
-        else
-        {
-            _rows.Children.Add(_editor);
-            Grid.SetRow(_editor, 0);
-            Grid.SetColumn(_editor, 0);
-            _editor.Padding = compact ? new Thickness(7, 5, 7, 4) : new Thickness(9, 7, 9, 6);
-            Grid.SetRow(_bar, 2);
-        }
+        // Keep the editor in the same visual tree. Reparenting it reloads the host editor,
+        // which moves the selection to the end and can invalidate a non-empty selection.
+        var toolbarRow = minimal ? 1 : 2;
         _rows.RowDefinitions = new RowDefinitions(minimal ? "Auto,Auto" : "Auto,Auto,Auto");
-        Grid.SetRow(_attachmentArea, minimal ? 0 : 1);
-        _bar.ColumnSpacing = minimal ? 4 : 2;
+        _rows.ColumnSpacing = minimal ? 4 : 2;
+        Grid.SetRow(Grip, toolbarRow);
+        Grid.SetRow(_add, toolbarRow);
+        Grid.SetRow(_assistant, toolbarRow);
+        Grid.SetRow(_right, toolbarRow);
+        Grid.SetRow(_attachmentArea, toolbarRow - 1);
+        Grid.SetRow(_editor, minimal ? toolbarRow : 0);
+        Grid.SetColumn(_editor, minimal ? 2 : 0);
+        Grid.SetColumnSpan(_editor, minimal ? 1 : 4);
+        _editor.Padding = minimal ? new Thickness(0, 4) : compact ? new Thickness(7, 5, 7, 4) : new Thickness(9, 7, 9, 6);
         Grip.IsVisible = _session.Control.IsVisible = _hide.IsVisible = _expand.IsVisible = _more.IsVisible = minimal;
         _assistant.IsVisible = !minimal && _bridge.Settings.HasAssistantPicker;
         _add.IsVisible = _bridge.Settings.HasAttachmentMenu;
@@ -181,7 +177,6 @@ internal sealed partial class Composer : Border, IDisposable
         Background = minimal ? Brushes.Transparent : _kit.Field;
         Padding = minimal ? new Thickness(6, 4, 7, 6) : new Thickness(compact ? 4 : 6);
         Outline();
-        if (restoreFocus) FocusEditor();
     }
 
     private void FocusChanged(object? sender, AvaloniaPropertyChangedEventArgs change)
