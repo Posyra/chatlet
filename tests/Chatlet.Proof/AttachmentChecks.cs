@@ -90,6 +90,7 @@ internal static class AttachmentChecks
         await Pump(host, 4);
         check(bridge.Current.Input.Draft.Text == "A drop of text" && model.Requests == count && !native.IsVisible,
             "text drops edit the current draft and dismissal sends nothing");
+        await ModAttachmentChecks.RunAsync(host, floating, bridge, output, check);
         await NarrowAsync(host, bridge, settings, draft.Attachments.ToArray(), output, check);
     }
 

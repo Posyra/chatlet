@@ -151,7 +151,19 @@ internal sealed class AttachmentTile : Border
             labels.VerticalAlignment = VerticalAlignment.Center;
             Padding = new Thickness(6, 4, close is null ? 10 : 5, 4);
             MinHeight = 44;
-            Child = close is null ? Columns("Auto,*", 7, leading, labels) : Columns("Auto,*,Auto", 6, leading, labels, close);
+            Control contents = Columns("Auto,*", 7, leading, labels);
+            if (item is ModAttachment mod)
+            {
+                // Let the same host as full chat own handler discovery, fallback and disposal.
+                // Keep remove outside the contribution, even for unbounded custom content.
+                contents = new ModAttachmentContentHost
+                {
+                    Attachment = mod, IsReadOnly = !editing, FallbackContent = contents,
+                    MaxHeight = 58, MaxWidth = editing ? 172 : 202, ClipToBounds = true,
+                    VerticalAlignment = VerticalAlignment.Center
+                }.Named("Attachment.ModContent");
+            }
+            Child = close is null ? contents : Columns("*,Auto", 6, contents, close);
             HintTip.Set(labels, _title);
         }
     }

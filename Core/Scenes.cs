@@ -18,7 +18,7 @@ internal static class Scenes
         FileAttachment { IsImage: true, HeaderKey: DirectLocaleKey { Key: "Framelet" or "帧贴" } } =>
             submitted ? Scene.FrameletSend : Scene.FrameletDraft,
         FileAttachment { IsImage: true } => Scene.Image,
-        FileAttachment or TextAttachment => Scene.File,
+        FileAttachment or TextAttachment or ModAttachment => Scene.File,
         VisualElementAttachment when capture == CaptureKind.Element => Scene.Element,
         _ => null
     };

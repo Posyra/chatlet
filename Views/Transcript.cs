@@ -157,7 +157,7 @@ internal sealed class Transcript : Panel, IDisposable
         var summary = _kit.Text(Short(help, 185), 12.5, _kit.Muted, wrap: true);
         summary.MaxLines = 2;
         summary.TextTrimming = TextTrimming.CharacterEllipsis;
-        var glyph = attachment is FileAttachment ? Glyph.Photo : attachment is null ? Glyph.Sparkles : Glyph.Quote;
+        var glyph = attachment switch { FileAttachment => Glyph.Photo, ModAttachment mod => mod.Icon, null => Glyph.Sparkles, _ => Glyph.Quote };
         var crest = new Border { CornerRadius = new CornerRadius(13), Background = _kit.Tint, Width = 40, Height = 40,
             Child = _kit.Icon(glyph, 22, _kit.Accent), VerticalAlignment = VerticalAlignment.Center };
         _empty.Child = Columns("Auto,*", 12, crest, Col(3, _kit.Text(title, 15, _kit.Ink, FontWeight.SemiBold), summary));

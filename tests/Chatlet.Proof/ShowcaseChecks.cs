@@ -24,17 +24,7 @@ internal static class ShowcaseChecks
 {
     public static async Task RunAsync(IModTestContext host, string output, Action<bool, string> check)
     {
-        // The SDK test container omits the process-wide locator used by UserProfilePresenter.
-        var field = typeof(MainView).Assembly.GetType("Everywhere.Common.ServiceLocator")?.GetField("_serviceProvider",
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
-        var previous = field?.GetValue(null);
-        MainView view;
-        try
-        {
-            if (previous is null) field?.SetValue(null, host.Services);
-            view = host.Services.GetRequiredService<MainView>();
-        }
-        finally { field?.SetValue(null, previous); }
+        var view = host.Services.GetRequiredService<MainView>();
         var main = host.Services.GetRequiredService<MainViewModel>();
         var parent = new Window { Content = view, Width = 1370, Height = 950 };
         var theme = Application.Current!.RequestedThemeVariant;

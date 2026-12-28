@@ -62,6 +62,7 @@ internal sealed record TurnContent(Guid Id, string Question, IReadOnlyList<ChatA
         FileAttachment { IsImage: true } image when Scenes.Attachment(image, true) == Scene.FrameletSend => Of("帧贴", "Framelet"),
         FileAttachment { IsImage: true } => Of("图片", "Image"),
         FileAttachment => Of("文件", "File"),
+        ModAttachment => Of("模组附件", "Mod attachment"),
         VisualElementAttachment => Of("屏幕元素", "Element"),
         _ => Of("文本", "Text")
     };

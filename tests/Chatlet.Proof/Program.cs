@@ -48,6 +48,7 @@ try
     await ModTestHost.RunAsync(async host =>
     {
         Check(Dispatcher.UIThread.CheckAccess(), "isolated Everywhere UI thread");
+        using var uiServices = HostViewServices.Install(host);
         // The API prewarms ChatWindow. Install the remaining question and IME resources first.
         ChatThemes.Install(Application.Current!);
         await host.ModManager.ImportDirectoryAsync(host.StagedModPaths.Single());
