@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Platform;
 using Avalonia.Media.Imaging;
@@ -32,6 +33,8 @@ namespace Posyra.Chatlet.Proof;
 /// <summary>Opt-in checks against two real, hash-pinned published packages in an empty test profile.</summary>
 internal static class CompanionChecks
 {
+    private const string FavoriteColor = "#146C94";
+
     public static async Task LoadAsync(IModTestContext host, string zip, Action<bool,string> check, bool examples = false)
     {
         var services = host.Services;
@@ -42,8 +45,14 @@ internal static class CompanionChecks
         await File.WriteAllTextAsync(Path.Combine(host.GetModDataDirectory(ChatBridge.InsightsId), "settings.json"),
             """{"Version":"1.0.0","ShowSidebar":true,"AutoOpenSidebar":false,"EnableContextCommand":true}""");
         if (!examples)
+        {
             await File.WriteAllTextAsync(Path.Combine(host.GetModDataDirectory(HostChecks.Id), "settings.json"),
                 """{"Version":"1.0.0","FrameletDraftView":2,"ImageView":0,"FrameletSendView":1}""");
+            // Exercise the standard history picker and a genuine on-disk favorite, with no desktop reads.
+            var saved = Directory.CreateDirectory(Path.Combine(host.GetModDataDirectory(ChatBridge.FrameletId), "clipboard-favorites"));
+            var value = System.Text.Encoding.UTF8.GetBytes(FavoriteColor);
+            await File.WriteAllBytesAsync(Path.Combine(saved.FullName, $"t{Convert.ToHexString(SHA256.HashData(value))}.txt"), value);
+        }
         using var releases = JsonDocument.Parse(await File.ReadAllBytesAsync("tests/fixtures/companions.json"));
         foreach (var pin in releases.RootElement.EnumerateArray())
         {
@@ -187,6 +196,7 @@ internal static class CompanionChecks
             await ProjectionChecks.ProjectAsync(host, chat, shell, check);
             check(probe.FrameAction("can-attach"), "the companion advertises capture-to-draft actions");
             await HistoryAsync(host, shell, chat, check);
+            await HistoryAttachmentAsync(host, shell, chat, output, check);
             await PinAsync(host, shell, Find<Button>(shell, "PinReply")!, output, "answer-pin", text => text == OfflineModel.Answer, check);
             Click(shell, meter!);
             await Pump(host, 24);
@@ -198,8 +208,21 @@ internal static class CompanionChecks
                 Avalonia.Automation.AutomationProperties.GetAutomationId(b) == "ContextInsight.PinUsage" && b.IsEffectivelyVisible);
             await PinAsync(host, shell, usagePin, output, "usage-pin", text => text.Contains("tokens") && !text.Contains("Inspect without") &&
                 !text.Contains(OfflineModel.Answer), check);
+            var addUsage = shell.GetVisualDescendants().OfType<Button>().Single(b =>
+                Avalonia.Automation.AutomationProperties.GetAutomationId(b) == "ContextInsight.AttachUsage");
+            addUsage.BringIntoView();
+            await Pump(host, 12);
+            Click(shell, addUsage);
+            await Pump(host, 10);
             KeyPress(shell, Key.Escape);
             await Pump(host, 22);
+            var draftWithUsage = manager.Current.Input.ActiveDraft;
+            var snapshot = draftWithUsage.Attachments.OfType<ModAttachment>().SingleOrDefault();
+            check(snapshot is { TypeId: "posyra.context-insight:usage" } && shell.GetVisualDescendants().OfType<ModAttachmentContentHost>()
+                    .Any(c => c.Attachment == snapshot && c.Child != c.FallbackContent) && !chat.IsVisible,
+                "the inspector attaches a numeric snapshot in the bubble without opening full chat");
+            if (snapshot is not null) draftWithUsage.RemoveAttachment(snapshot);
+            await Pump(host, 8);
             check(Find<ChatTextEditor>(shell, "Editor") is { Text: "Inspect without losing this draft", IsEffectivelyVisible: true },
                 "Escape returns from a detail sheet and keeps the draft");
             await HoldAsync(host, shell, chat, "Editor", output, check);
@@ -291,7 +314,7 @@ internal static class CompanionChecks
         var source = manager.CaptureNavigationSnapshot();
         var preferences = Activator.CreateInstance(Get("Services.FrameletSettings"))!;
         await using var shelf = (IAsyncDisposable)Activator.CreateInstance(Get("Services.ClipboardShelf"),
-            shell.Clipboard!, preferences, new Func<long?>(() => 1), new Func<bool>(() => false), null)!;
+            shell.Clipboard!, preferences, host.DataDirectory, new Func<long?>(() => 1), new Func<bool>(() => false), null)!;
         shelf.GetType().GetMethod("Configure")!.Invoke(shelf, null);
         var history = shelf.GetType().GetProperty("History")!.GetValue(shelf)!;
         var sample = Get("Core.Clip").GetMethod("Plain")!.Invoke(null, ["clipboard fixture", null]);
@@ -313,7 +336,7 @@ internal static class CompanionChecks
             await Pump(host, 12);
             var row = picker.GetVisualDescendants().OfType<Button>().Single(b =>
                 Avalonia.Automation.AutomationProperties.GetAutomationId(b) == "Framelet.HistoryRow.0");
-            Click(picker, row);
+            Click(picker!, row);
             var result = (Task)picker.GetType().GetProperty("Completion")!.GetValue(picker)!;
             await result.WaitAsync(TimeSpan.FromSeconds(3));
             var choice = result.GetType().GetProperty("Result")!.GetValue(result)!;
@@ -398,6 +421,45 @@ internal static class CompanionChecks
             if (editor?.IsVisible == true) editor.Close();
             desktop.ComposeScreen = null;
         }
+    }
+
+    private static async Task HistoryAttachmentAsync(IModTestContext host, Window shell, ChatWindow chat,
+        string output, Action<bool, string> check)
+    {
+        var draft = chat.ViewModel.ChatContextManager.Current.Input.ActiveDraft;
+        var text = draft.Text;
+        var clipboard = shell.Clipboard!;
+        var before = await clipboard.TryGetTextAsync();
+        var transport = (OfflineModel)host.Services.GetRequiredService<IModelSessionFactory>();
+        var requests = transport.Requests;
+        Window? picker = null;
+        Button? action = null;
+        using var loaded = Control.LoadedEvent.AddClassHandler<Button>((button, _) =>
+        {
+            if (Avalonia.Automation.AutomationProperties.GetAutomationId(button) == "Chatlet.Menu.Framelet.attach-history") action = button;
+        }, RoutingStrategies.Direct, true);
+        using var watch = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+        {
+            if (window.GetType().Name == "ClipboardPicker") picker = window;
+        }, RoutingStrategies.Direct, true);
+        Click(shell, Find<Button>(shell, "Add")!);
+        await Wait(host, () => action is { IsEffectivelyVisible: true }, "history attachment command");
+        action!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await Wait(host, () => picker is { IsVisible: true }, "history picker for the original draft");
+        await Pump(host, 10);
+        var row = picker!.GetVisualDescendants().OfType<Button>().First(b =>
+            Avalonia.Automation.AutomationProperties.GetAutomationId(b) == "Framelet.HistoryRow.0");
+        Click(picker!, row);
+        await Wait(host, () => draft.Attachments.OfType<ModAttachment>().Any(), "the chosen favorite attached to the bubble draft");
+        await Pump(host, 18);
+        var attachment = draft.Attachments.OfType<ModAttachment>().Single();
+        check(attachment is { TypeId: "posyra.framelet:clipboard", FallbackPrompt: FavoriteColor } && shell.IsVisible && !chat.IsVisible &&
+            draft.Text == text && transport.Requests == requests && before == await clipboard.TryGetTextAsync() &&
+            shell.GetVisualDescendants().OfType<ModAttachmentContentHost>().Any(c => c.Attachment == attachment && c.Child != c.FallbackContent),
+            "the bubble renders a saved Framelet color while preserving the draft, request count and clipboard");
+        Save((Control)shell.Content!, output, "linked-history-attachment");
+        draft.RemoveAttachment(attachment);
+        await Pump(host, 10);
     }
 
     // Composite only the test bubble into the in-memory automation display at

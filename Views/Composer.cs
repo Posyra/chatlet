@@ -226,6 +226,8 @@ internal sealed partial class Composer : Border, IDisposable
                     Add(Glyph.PhotoUp, Of("截图提问", "Ask about a screenshot"), "ask");
                     if (_bridge.FrameAction("can-attach"))
                     {
+                        if (_bridge.FrameAction("can-attach-history"))
+                            Add(Glyph.ClipboardText, Of("从剪贴板历史附加", "Attach from history"), "attach-history");
                         Add(Glyph.Paperclip, Of("截图标注后附加", "Capture and attach"), "attach");
                         Add(Glyph.ArrowsVertical, Of("滚动长截图后附加", "Stitch and attach"), "attach-scroll");
                     }
