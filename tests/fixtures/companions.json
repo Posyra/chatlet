@@ -1,12 +1,12 @@
 [
   {
     "id": "posyra.context-insight",
-    "version": "1.4.0",
-    "sha256": "3a496e9e247e1ebc2ab00bbf1b5161affd69185b510960c37bdcf82e9a41bf5a"
+    "version": "1.5.0",
+    "sha256": "e251dca3ba64e5bc7252147bda956429646adc7b6ead210205e70336f873263d"
   },
   {
     "id": "posyra.framelet",
-    "version": "1.5.0",
-    "sha256": "eafdaf468d42c3fc8f99f09e0bd44a893e212e314336e8a4419bee3f5c4a6339"
+    "version": "1.6.0",
+    "sha256": "0b966082cbc07cf21ee7d301f87b4dfb8ecef3c4d6880247bed97dc9596969de"
   }
 ]
