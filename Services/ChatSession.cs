@@ -336,7 +336,12 @@ internal sealed partial class ChatSession : IDisposable
             if (wasOpen && manual)
             {
                 _shell?.PrepareForFullChat();
-                if (motion != MotionChoice.Off) _transition.Mask();
+                if (motion != MotionChoice.Off)
+                {
+                    var empty = Bridge.Current.Data.HasHistory ? null : Bridge.Extensions is { } extensions
+                        ? extensions.EmptyState : _host.FindControl<Control>("ChatEmptyStateView");
+                    _transition.Mask(empty);
+                }
             }
             ShowHost();
             if (wasOpen && manual)

@@ -15,16 +15,20 @@ internal sealed class HostTransition(Window host) : IDisposable
 {
     private readonly FrameClock _clock = new(host, ownsSurface: false);
     private BehaviorSubject<double>? _opacity;
-    private IDisposable? _lease, _zoomLease, _nativeCover;
+    private IDisposable? _lease, _zoomLease, _nativeCover, _emptyMotion;
     private CancellationTokenSource? _paint;
     private Action? _exit;
     private ScaleTransform? _scale;
     private double _baseline;
     private bool _leaving;
 
-    public void Mask()
+    public void Mask(Control? emptyState = null)
     {
         Reset();
+        // Only settle the covered starter grid. Its own compact-to-wide animation can
+        // otherwise outlive the zoom and swap a narrow snapshot for a wide live layout.
+        if (emptyState is not null && MotionPreference.ReducedProperty is { } reduced)
+            _emptyMotion = emptyState.SetValue(reduced, true, BindingPriority.Animation);
         _nativeCover = MacPresentation.Cover(host);
         if (_nativeCover is null) Start(0, false);
     }
@@ -136,6 +140,7 @@ internal sealed class HostTransition(Window host) : IDisposable
         _exit = null;
         CancelPaint();
         _clock.Cancel();
+        _emptyMotion?.Dispose(); _emptyMotion = null;
         _nativeCover?.Dispose(); _nativeCover = null;
         _lease?.Dispose(); _lease = null;
         _opacity?.Dispose(); _opacity = null;

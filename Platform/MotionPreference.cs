@@ -5,9 +5,19 @@ namespace Posyra.Chatlet.Platform;
 
 internal static class MotionPreference
 {
+    // Optional public ShadUI property. Avoid a hard assembly reference to MotionAssist on Canary 44.
+    public static readonly Avalonia.AttachedProperty<bool>? ReducedProperty = typeof(ShadUI.ShadWindow).Assembly
+        .GetType("ShadUI.MotionAssist")?.GetField("IsReducedMotionProperty")?.GetValue(null) as Avalonia.AttachedProperty<bool>;
+
+    // ShadUI introduced this public preference after Canary 44. Read its current value
+    // without subscribing a collectible delegate to a process-wide event.
+    private static readonly Func<bool>? HostReducesMotion = typeof(ShadUI.ShadWindow).Assembly
+        .GetType("ShadUI.MotionAssist")?.GetProperty("IsReducedMotion")?.GetMethod?.CreateDelegate<Func<bool>>();
+
     public static MotionChoice Resolve(MotionChoice value)
     {
         if (value != MotionChoice.System) return value;
+        if (HostReducesMotion?.Invoke() == true) return MotionChoice.Reduced;
         try
         {
             if (OperatingSystem.IsMacOS())

@@ -14,6 +14,7 @@ namespace Posyra.Chatlet;
 /// <summary>Keep the collectible API assembly at the host boundary. Editor and layout code use ordinary controls.</summary>
 internal interface IChatExtensions
 {
+    Control? EmptyState { get; }
     IDisposable RegisterTitle(Action show, string shortcut);
     void ShowHistory();
     bool ActivateInsights();
@@ -23,6 +24,9 @@ internal interface IChatExtensions
 
 internal sealed class ChatExtensions(IChatApi chat) : IChatExtensions
 {
+    // Added in everywhere.api 1.1. The v1.0 registry returns null for this slot.
+    public Control? EmptyState => chat.UI.TryGetSlotControl("builtin.empty-state");
+
     public IDisposable RegisterTitle(Action show, string shortcut)
     {
         var title = new DynamicLocaleKey(I18N.LocaleKey.Chatlet_OpenBubble);
