@@ -19,6 +19,7 @@ internal interface IChatExtensions
     void ShowHistory();
     bool ActivateInsights();
     IDisposable ProjectComposer(Panel above, Panel leading, Panel trailing);
+    IDisposable ProjectStarters(Panel target, bool allowFramelet);
     IDisposable? ProjectMeter(Panel target);
 }
 
@@ -73,6 +74,14 @@ internal sealed class ChatExtensions(IChatApi chat) : IChatExtensions
         }
         catch { leases.Dispose(); throw; }
     }
+
+    public IDisposable ProjectStarters(Panel target, bool allowFramelet) =>
+        chat.Projector.MountZone("empty-state.footer", Surface("starters"), target,
+            new ChatSurfaceProjectionOptions(ConfigureControl: (control, contribution) =>
+            {
+                if (!allowFramelet && contribution.Id.StartsWith("posyra.framelet.", StringComparison.Ordinal))
+                    control.IsVisible = false;
+            }));
 
     public IDisposable? ProjectMeter(Panel target)
     {

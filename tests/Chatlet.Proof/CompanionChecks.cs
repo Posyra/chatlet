@@ -278,6 +278,7 @@ internal static class CompanionChecks
         await AttachAsync(host, desktop, shell, chat, output, check);
         KeyPress(shell, Key.B, primary | KeyModifiers.Shift);
         await Pump(host,20);
+        await ProjectionChecks.StartersAsync(host, chat, shell, output, check);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

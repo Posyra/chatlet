@@ -36,6 +36,8 @@ internal sealed partial class BubbleView : Panel, IDisposable
     private readonly Composer _composer;
     private readonly ScrollViewer _extensions;
     private readonly IDisposable? _projection;
+    private readonly StackPanel _starters = Col(4).Named("EmptyStateFooter");
+    private IDisposable? _starterLease;
     private readonly RequestPanel _requests;
     private readonly ConversationTray _tray;
     private readonly TextBlock _title, _noticeText, _statusText;
@@ -127,7 +129,7 @@ internal sealed partial class BubbleView : Panel, IDisposable
         {
             ItemSpacing = 3, LineSpacing = 3, Children = { leading, trailing }
         }.Named("ComposerActions");
-        _extensions = Scroll(Col(0, above, projectedActions));
+        _extensions = Scroll(Col(0, _starters, above, projectedActions));
         _extensions.MaxHeight = 82;
         _extensions.Margin = new Thickness(9, 0);
         _extensions.SizeChanged += RequestSizeChanged;
@@ -201,6 +203,17 @@ internal sealed partial class BubbleView : Panel, IDisposable
         _tray.Refresh();
         _composer.IsVisible = !_requests.IsVisible;
         _extensions.IsVisible = _projection is not null && !_requests.IsVisible && !_bridge.NeedsFull;
+        // Keep the auto-sized one-line launcher compact. Only a blank fixed-size bubble
+        // has space for starter actions, which cease to apply as soon as editing starts.
+        var showStarters = _extensions.IsVisible && !_settings.IsAutoHeight && !current.Data.HasHistory &&
+            !current.IsBusy && pending == 0 && !current.Input.HasContent && !_bridge.SwitchingSession;
+        if (showStarters && _starterLease is null && _bridge.Extensions is { EmptyState: not null } api)
+            _starterLease = api.ProjectStarters(_starters, _settings.HasFrameletTools);
+        else if (!showStarters && _starterLease is not null)
+        {
+            _starterLease.Dispose();
+            _starterLease = null;
+        }
         if (hadRequest != _requests.IsVisible)
         {
             if (hadRequest && _settings.ShouldFocusInput) Dispatcher.UIThread.Post(FocusEditor, DispatcherPriority.Loaded);
@@ -341,6 +354,8 @@ internal sealed partial class BubbleView : Panel, IDisposable
         _tray.SizeChanged -= RequestSizeChanged;
         _tray.Dispose();
         _extensions.SizeChanged -= RequestSizeChanged;
+        _starterLease?.Dispose();
+        _starterLease = null;
         _projection?.Dispose();
         _extensions.Content = null;
         _composer.SizeRequested -= Reflow;
