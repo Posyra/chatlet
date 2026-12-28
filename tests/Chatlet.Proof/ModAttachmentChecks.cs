@@ -1,3 +1,5 @@
+using Avalonia;
+using Avalonia.Layout;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 using AvaloniaEdit;
@@ -50,11 +52,18 @@ internal static class ModAttachmentChecks
             var remove = Find<Button>(window, "Attachment.Remove")!;
             check(chip.Child is Content { Label: "Draft" } && remove.IsEffectivelyVisible && chip.Bounds.Width <= 172 &&
                 chip.Bounds.Height <= 58 && remove.Bounds.Width > 0, "late handler registration renders a bounded editable chip beside a reachable remove button");
+            var label = chip.GetVisualDescendants().OfType<TextBlock>().Single();
+            check(label.TranslatePoint(default, chip) is { X: >= 0, Y: >= 0 } &&
+                label.TranslatePoint(new Point(label.Bounds.Width, label.Bounds.Height), chip) is { } edge &&
+                edge.X <= chip.Bounds.Width && edge.Y <= chip.Bounds.Height,
+                $"oversized custom controls keep their label readable inside the chip ({label.TranslatePoint(default, chip)}, {label.Bounds.Size})");
+            await Wait(host, () => !window.GetVisualDescendants().OfType<TextBlock>().Any(t => t.IsEffectivelyVisible &&
+                (t.Text?.Contains("会话已切换") is true || t.Text?.Contains("Chat changed") is true)), "the earlier draft-switch notice to retire");
             Save((Control)window.Content!, output, "mod-attachment", 1.5);
         }
         await Pump(host, 5);
-        check(handler.Active == 0 && chip.Child == chip.FallbackContent && draft.Text == text,
-            "unregistering the handler disposes custom content and restores the original draft in place");
+        check(handler.Active == 0 && handler.Restored && chip.Child == chip.FallbackContent && draft.Text == text,
+            "unregistering restores the original size constraints before disposal and preserves the draft");
         Click(window, Find<Button>(window, "Attachment.Remove")!);
         await Pump(host, 5);
         check(draft.Attachments.Count == 0 && draft.Text == text && reloads == 0 && input.SelectionStart == 2 && input.SelectionLength == 4,
@@ -94,6 +103,7 @@ internal static class ModAttachmentChecks
     {
         public string LocalTypeId => "swatch";
         public int Active { get; set; }
+        public bool Restored { get; set; } = true;
         public Control CreateContent(ModAttachment attachment, ModAttachmentViewContext viewContext) =>
             new Content(this, viewContext.IsReadOnly ? "History" : "Draft");
     }
@@ -107,9 +117,15 @@ internal static class ModAttachmentChecks
             _handler = handler;
             handler.Active++;
             Label = label;
-            Width = 800;
-            Child = new TextBlock { Text = label + " · Sky blue" };
+            MinWidth = Width = 800;
+            MinHeight = 80;
+            Child = new TextBlock { Text = label + " · Sky blue", HorizontalAlignment = HorizontalAlignment.Left };
         }
-        public void Dispose() => _handler.Active--;
+        public void Dispose()
+        {
+            _handler.Restored &= Width == 800 && MinWidth == 800 && MinHeight == 80 &&
+                double.IsPositiveInfinity(MaxWidth) && double.IsPositiveInfinity(MaxHeight);
+            _handler.Active--;
+        }
     }
 }

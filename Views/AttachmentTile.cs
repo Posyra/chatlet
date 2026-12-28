@@ -1,8 +1,10 @@
 using System.ComponentModel;
+using System.Reactive.Disposables;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
+using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -156,16 +158,35 @@ internal sealed class AttachmentTile : Border
             {
                 // Let the same host as full chat own handler discovery, fallback and disposal.
                 // Keep remove outside the contribution, even for unbounded custom content.
-                contents = new ModAttachmentContentHost
+                var host = new ModAttachmentContentHost
                 {
                     Attachment = mod, IsReadOnly = !editing, FallbackContent = contents,
                     MaxHeight = 58, MaxWidth = editing ? 172 : 202, ClipToBounds = true,
                     VerticalAlignment = VerticalAlignment.Center
                 }.Named("Attachment.ModContent");
+                ConstrainContent(host);
+                contents = host;
             }
             Child = close is null ? contents : Columns("*,Auto", 6, contents, close);
             HintTip.Set(labels, _title);
         }
+    }
+
+    private static void ConstrainContent(ModAttachmentContentHost host)
+    {
+        // A fixed-width chip can center itself hundreds of pixels outside a compact
+        // presenter. Constrain this view only and restore all bindings before disposal.
+        var sizes = new CompositeDisposable();
+        host.PropertyChanged += (_, change) =>
+        {
+            if (change.Property != ChildProperty) return;
+            sizes.Clear();
+            if (host.Child is not { } view || view == host.FallbackContent) return;
+            if (view.MinWidth > host.MaxWidth) sizes.Add(view.SetValue(MinWidthProperty, host.MaxWidth, BindingPriority.Animation)!);
+            if (view.MinHeight > host.MaxHeight) sizes.Add(view.SetValue(MinHeightProperty, host.MaxHeight, BindingPriority.Animation)!);
+            if (view.MaxWidth > host.MaxWidth) sizes.Add(view.SetValue(MaxWidthProperty, host.MaxWidth, BindingPriority.Animation)!);
+            if (view.MaxHeight > host.MaxHeight) sizes.Add(view.SetValue(MaxHeightProperty, host.MaxHeight, BindingPriority.Animation)!);
+        };
     }
 
     private void Changed(object? sender, PropertyChangedEventArgs args)
