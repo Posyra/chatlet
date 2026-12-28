@@ -66,7 +66,7 @@ Click the assistant name to switch models. The brain icon offers reasoning level
 
 ## Install
 
-1. Use [Everywhere desktop](https://github.com/Sylinko/Everywhere) `>=1.0.0-canary.20261219.42` and `<2.0.0`. Enable the bundled `everywhere.api` and set up an assistant. On Canary 40 or 41, keep [1.1.2](https://github.com/Posyra/chatlet/releases/tag/v1.1.2) until you upgrade Everywhere.
+1. Use [Everywhere desktop](https://github.com/Sylinko/Everywhere) `>=1.0.0-canary.20261223.44` and `<2.0.0`. Enable the bundled `everywhere.api` and set up an assistant. On Canary 40 or 41, keep [1.1.2](https://github.com/Posyra/chatlet/releases/tag/v1.1.2) until you upgrade Everywhere.
 2. In the [latest release](https://github.com/Posyra/chatlet/releases/latest), download `posyra.chatlet-X.Y.Z.zip` under **Assets**. All three platforms use the same package. The `.sha256` file is for verification. GitHub’s *Source code* archives contain the project sources.
 3. Choose **Mods → More (…) → Import package (.zip)**. Select the ZIP as downloaded and enable Chatlet. To update, check the ID `posyra.chatlet` and import a newer version.
 4. Set your preferences in **Chatlet** in the sidebar or open **Mods → Chatlet → Settings** for every option. Global shortcuts are optional.

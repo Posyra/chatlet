@@ -2,7 +2,7 @@
 
 **Ask without losing your place.** An independent community mod by [Posyra](https://github.com/Posyra). Select a sentence and ask from Everywhere’s selection toolbar. Click back in the document and the bubble folds into a capsule while the answer continues.
 
-Use Everywhere Canary 42 (`1.0.0-canary.20261219.42`) or a later 1.x build with the bundled `everywhere.api` enabled.
+Use Everywhere Canary 44 (`1.0.0-canary.20261223.44`) or a later 1.x build with the bundled `everywhere.api` enabled.
 
 ## One conversation, three sizes
 

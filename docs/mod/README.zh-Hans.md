@@ -2,7 +2,7 @@
 
 **读到哪儿，就在哪儿问。** 由 [Posyra](https://github.com/Posyra) 独立制作。试着划选一句话，从 Everywhere 的划词工具栏发起提问。气泡会在原文旁展开，点回原文就收成一枚胶囊。回答仍会继续生成。
 
-需要 Everywhere Canary 42（`1.0.0-canary.20261219.42`）或更新的 1.x 版本，并启用内置 `everywhere.api`。
+需要 Everywhere Canary 44（`1.0.0-canary.20261223.44`）或更新的 1.x 版本，并启用内置 `everywhere.api`。
 
 ## 把同一段对话带在手边
 

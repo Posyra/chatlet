@@ -18,8 +18,8 @@ internal static class PackageChecks
         var api = dependencies.Single(d => !d.GetProperty("isOptional").GetBoolean());
         check(api.GetProperty("id").GetString() == "everywhere.api" &&
             api.GetProperty("assemblies").EnumerateArray().Single().GetString() == "Everywhere.Mods.Api" &&
-            entry.GetProperty("hostVersion").GetString() == "[1.0.0-canary.20261219.42,2.0.0)",
-            "the package requires the built-in chat API and excludes pre-redesign hosts");
+            entry.GetProperty("hostVersion").GetString() == "[1.0.0-canary.20261223.44,2.0.0)",
+            "the package requires the built-in chat API and the Canary 44 attachment contracts");
         check(root.GetProperty("id").GetString() == ModId && root.GetProperty("version").GetString() == version &&
             entry.GetProperty("$type").GetString() == "universal" && entry.GetProperty("type").GetString() == typeof(ChatletMod).FullName,
             "published identity and universal entry point match this build");

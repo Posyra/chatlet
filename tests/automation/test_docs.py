@@ -35,7 +35,7 @@ class DocumentationTests(unittest.TestCase):
 
     def test_manifest_and_examples(self):
         project = ET.parse(ROOT / 'Chatlet.csproj')
-        baseline = '1.0.0-canary.20261219.42'
+        baseline = '1.0.0-canary.20261223.44'
         self.assertEqual(project.findtext('.//EverywhereHostVersion'), f'[{baseline},2.0.0)')
         self.assertGreaterEqual(HOST_VERSION, baseline)
         self.assertEqual(project.findtext('.//EverywhereModId'), MOD_ID)

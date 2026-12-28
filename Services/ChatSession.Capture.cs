@@ -90,11 +90,8 @@ internal sealed partial class ChatSession
                     message = Of("附件已达上限", "Attachment limit reached");
                 else if (draft.AttachmentsSource.Items.OfType<FileAttachment>().Any(f => f.Sha256 == file.Sha256))
                     message = Of("已添加相同的截图", "Screenshot already attached");
-                else
-                {
-                    draft.AttachmentsSource.Add(file);
-                    scene = Scene.Screenshot;
-                }
+                else if (Bridge.Model.TryAddAttachment(file)) scene = Scene.Screenshot;
+                else message = Of("无法添加截图，请检查当前草稿", "Couldn’t attach the screenshot. Check the current draft.");
             }
         }
         catch (OperationCanceledException) { }
