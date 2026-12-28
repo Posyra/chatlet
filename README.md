@@ -66,7 +66,7 @@ Click the assistant name to switch models. The brain icon offers reasoning level
 
 ## Install
 
-1. Use [Everywhere desktop](https://github.com/Sylinko/Everywhere) `>=1.0.0-canary.20261223.44` and `<2.0.0`. Enable the bundled `everywhere.api` and set up an assistant. On Canary 40 or 41, keep [1.1.2](https://github.com/Posyra/chatlet/releases/tag/v1.1.2) until you upgrade Everywhere.
+1. Use [Everywhere desktop](https://github.com/Sylinko/Everywhere) `>=1.0.0-canary.20261223.44` and `<2.0.0`. Enable the bundled `everywhere.api` and set up an assistant. On Canary 40 or 41, keep [1.1.2](https://github.com/Posyra/chatlet/releases/tag/v1.1.2) until you upgrade Everywhere. On Canary 42 or 43, keep [1.2.0](https://github.com/Posyra/chatlet/releases/tag/v1.2.0).
 2. In the [latest release](https://github.com/Posyra/chatlet/releases/latest), download `posyra.chatlet-X.Y.Z.zip` under **Assets**. All three platforms use the same package. The `.sha256` file is for verification. GitHub’s *Source code* archives contain the project sources.
 3. Choose **Mods → More (…) → Import package (.zip)**. Select the ZIP as downloaded and enable Chatlet. To update, check the ID `posyra.chatlet` and import a newer version.
 4. Set your preferences in **Chatlet** in the sidebar or open **Mods → Chatlet → Settings** for every option. Global shortcuts are optional.
@@ -109,6 +109,14 @@ Pick **Bubble**, **Capsule**, **Full** or your last manual choice for each of **
 **Switch to Chatlet** starts pinned in the chat title bar. If you unpin it, the action stays available in Everywhere’s extensions menu. Compatible tools and notices appear above the bubble editor. Scroll the area when it fills up or disable **Show chat extensions in the bubble**. The usage meter has its own switch.
 
 Use `Ctrl/⌘+H` to open History on the left in full chat. From the inspector, click the outward arrows to open Context Insight on the right while keeping History as you left it. This also restores a closed inspector tab. When the compact overlay covers the title bar, use `Ctrl+Shift+B` or `⌘⇧B` on Mac to return to the bubble, or collapse the right sidebar first and select the inward arrows.
+
+## Use mod attachments in the bubble
+
+Open `+` and select **Attach from history** with Framelet 1.6 to add text, a color or an image. Or open the meter and select **Attach usage to draft** in Context Insight 1.5. Both actions keep your existing text and wait for you to send.
+
+The bubble and full chat share the same attachments. Click `×` to remove one from a draft. Sent attachments are read-only. Disabling a provider shows a fallback label. Enabling it restores the custom chip. Everywhere retains the attached content with the draft or conversation.
+
+On hosts with `everywhere.api` 1.1, a blank fixed-height bubble can show compatible starter actions. Start typing to hide them, or clear the draft to bring them back. Automatic height keeps the single-line launcher.
 
 ## With other mods
 

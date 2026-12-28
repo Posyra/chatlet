@@ -23,6 +23,13 @@ def png_size(path):
 
 
 class DocumentationTests(unittest.TestCase):
+    def test_api_rollout(self):
+        for folder in (ROOT, ROOT / 'docs/mod'):
+            for suffix in ('', '.zh-Hans'):
+                guide = (folder / f'README{suffix}.md').read_text(encoding='utf-8')
+                for term in ('1.0.0-canary.20261223.44', '`everywhere.api` 1.1', 'Canary 42', '草稿' if suffix else 'draft'):
+                    self.assertIn(term, guide)
+
     def test_references(self):
         for path in [*ROOT.glob('README*.md'), *(ROOT / 'docs').rglob('*.md')]:
             guide = path.read_text(encoding='utf-8')

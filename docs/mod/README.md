@@ -2,7 +2,7 @@
 
 **Ask without losing your place.** An independent community mod by [Posyra](https://github.com/Posyra). Select a sentence and ask from Everywhere’s selection toolbar. Click back in the document and the bubble folds into a capsule while the answer continues.
 
-Use Everywhere Canary 44 (`1.0.0-canary.20261223.44`) or a later 1.x build with the bundled `everywhere.api` enabled.
+Use Everywhere Canary 44 (`1.0.0-canary.20261223.44`) or a later 1.x build with the bundled `everywhere.api` enabled. Keep 1.2.0 on Canary 42 or 43.
 
 ## One conversation, three sizes
 
@@ -24,6 +24,14 @@ Use Everywhere Canary 44 (`1.0.0-canary.20261223.44`) or a later 1.x build with 
 **Switch to Chatlet** starts pinned in the chat title bar. If you unpin it, the action stays available in Everywhere’s extensions menu. Compatible tools and notices appear above the bubble editor. Scroll the area when it fills up or disable **Show chat extensions in the bubble**. The usage meter has its own switch.
 
 Use `Ctrl/⌘+H` to open History on the left in full chat. From the inspector, click the outward arrows to open Context Insight on the right while keeping History as you left it. This also restores a closed inspector tab. When the compact overlay covers the title bar, use `Ctrl+Shift+B` or `⌘⇧B` on Mac to return to the bubble, or collapse the right sidebar first and select the inward arrows.
+
+## Use mod attachments in the bubble
+
+Open `+` and select **Attach from history** with Framelet 1.6 to add text, a color or an image. Or open the meter and select **Attach usage to draft** in Context Insight 1.5. Both actions keep your existing text and wait for you to send.
+
+The bubble and full chat share the same attachments. Click `×` to remove one from a draft. Sent attachments are read-only. Disabling a provider shows a fallback label. Enabling it restores the custom chip. Everywhere retains the attached content with the draft or conversation.
+
+On hosts with `everywhere.api` 1.1, a blank fixed-height bubble can show compatible starter actions. Start typing to hide them, or clear the draft to bring them back. Automatic height keeps the single-line launcher.
 
 ## Optional companions
 
