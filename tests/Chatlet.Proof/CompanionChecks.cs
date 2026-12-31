@@ -90,6 +90,7 @@ internal static class CompanionChecks
         await Pump(host);
         check(stopped.Status == ModOperationStatus.Applied && StillMounted(host) && host.Mods.IsAvailable(ChatBridge.FrameletId) && host.Mods.IsAvailable(ChatBridge.InsightsId),
             $"disabling Chatlet leaves both independent mods active and mounted ({stopped.Status})");
+        WorkspaceChecks.CheckRemaining(host.Services.GetRequiredService<ChatWindow>(), HostChecks.Id, check);
         var saved = await AttachmentRoundTrip.SaveAsync(host, attachments, check);
         foreach (var id in new[] { HostChecks.Id, ChatBridge.FrameletId, ChatBridge.InsightsId })
         {
@@ -97,6 +98,11 @@ internal static class CompanionChecks
             check(op.Status == ModOperationStatus.Applied && !host.Mods.IsAvailable(id) && !host.ModManager.IsRestartRequired,
                 $"{id} uninstalls cleanly after joint usage ({op.Status})");
             foreach (var diagnostic in op.Diagnostics) Console.WriteLine(diagnostic);
+            if (id != HostChecks.Id)
+            {
+                await Pump(host, 12);
+                WorkspaceChecks.CheckRemaining(host.Services.GetRequiredService<ChatWindow>(), id, check);
+            }
         }
         await saved.VerifyAfterUnloadAsync(host, check);
     }
@@ -286,6 +292,7 @@ internal static class CompanionChecks
         KeyPress(shell, Key.B, primary | KeyModifiers.Shift);
         await Pump(host,20);
         await ProjectionChecks.StartersAsync(host, chat, shell, output, check);
+        await WorkspaceChecks.RunAsync(host, chat, shell, output, check);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

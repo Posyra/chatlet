@@ -87,13 +87,6 @@ internal static class ProjectionChecks
 
     public static async Task StartersAsync(IModTestContext host, ChatWindow chat, Window bubble, string output, Action<bool, string> check)
     {
-        var initial = chat.FindControl<Control>("ChatEmptyStateView");
-        if (initial is null)
-        {
-            check(!chat.GetVisualDescendants().OfType<Button>().Any(b => b.Name is "ContextInsightStart" or "FrameletStartCapture"),
-                "older hosts keep their own blank-chat layout without duplicate starter buttons");
-            return;
-        }
         var fresh = chat.ViewModel.ChatContextManager.CreateChat(true);
         await Pump(host, 32);
         Button? Starter(Window owner, string name) => owner.GetVisualDescendants().OfType<Button>().SingleOrDefault(b => b.Name == name);
