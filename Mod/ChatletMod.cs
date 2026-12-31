@@ -21,6 +21,7 @@ public sealed class ChatletMod : IMod, IAsyncDisposable
     private IModContext? _context;
     private SettingsRegistration? _preferences;
     private ChatSession? _session;
+    private IDisposable? _sidebarInset;
     private IClassicDesktopStyleApplicationLifetime? _desktop;
     private ShowcaseMount? _showcase;
     private Hub? _hub;
@@ -41,6 +42,7 @@ public sealed class ChatletMod : IMod, IAsyncDisposable
             _session = new ChatSession(context.Services, _preferences.Settings, context.Mods.IsAvailable, logger,
                 EverywhereApi.TryGetChat(out var chat) ? new ChatExtensions(chat) : null);
             _session.Start();
+            if (chat is not null) _sidebarInset = SidebarHeaderInset.Attach(chat, ChatExtensions.SidebarId);
             _desktop = Avalonia.Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime;
             if (_desktop is not null) _desktop.Exit += Exiting;
             if (context.Services.GetService<MainViewModel>() is { } main)
@@ -65,6 +67,8 @@ public sealed class ChatletMod : IMod, IAsyncDisposable
     private void Exiting(object? sender, ControlledApplicationLifetimeExitEventArgs args)
     {
         _hub?.Dispose();
+        _sidebarInset?.Dispose();
+        _sidebarInset = null;
         _session?.Stop(true);
     }
 
@@ -83,6 +87,8 @@ public sealed class ChatletMod : IMod, IAsyncDisposable
                     _desktop = null;
                     _hub?.Dispose();
                     _hub = null;
+                    _sidebarInset?.Dispose();
+                    _sidebarInset = null;
                     _session?.Dispose();
                     if (_session is not null) await _session.Completion;
                     _session = null;

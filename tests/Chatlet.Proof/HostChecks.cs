@@ -62,7 +62,9 @@ internal static class HostChecks
               "settings persist normalized defaults and retain future fields");
         var restart = await host.ModManager.SetEnabledAsync(Id, true);
         check(restart.Status == ModOperationStatus.Applied && host.Mods.IsAvailable(Id), "re-enable after cleanup");
+        var header = await SidebarHeaderChecks.OpenAsync(host, check);
         var remove = await host.ModManager.UninstallAsync(Id);
+        header.Dispose();
         check(remove.Status == ModOperationStatus.Applied && !host.ModManager.IsRestartRequired && !host.Mods.IsAvailable(Id), "uninstall releases registrations");
     }
 
