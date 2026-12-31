@@ -23,9 +23,9 @@ internal sealed class ConversationTray : Border, IDisposable
     private readonly ScrollViewer _viewport;
     private readonly StackPanel _items = Col(3);
     private readonly Action _changed, _edit;
-    private Guid _chat;
+    private RootChatContext? _chat;
     private bool _expanded, _disposed;
-    private (Guid Id, bool Steer)[] _pending = [];
+    private (ChatPendingInputItem Item, bool Paused)[] _pending = [];
     private ChatPluginTodoItem[] _tasks = [];
 
     public ConversationTray(ChatBridge bridge, Kit kit, Action changed, Action edit)
@@ -51,25 +51,27 @@ internal sealed class ConversationTray : Border, IDisposable
         IsVisible = false;
     }
 
-    private bool Current => !_disposed && _bridge.Current.Data.Metadata.Id == _chat && !_bridge.HasRequest;
+    private bool Current => !_disposed && _bridge.Current == _chat && !_bridge.HasRequest && !_bridge.NeedsFull &&
+        !_bridge.Manager.CaptureNavigationSnapshot().WasSwitching;
 
     public void Refresh()
     {
         if (_disposed) return;
         var root = _bridge.Current;
-        var changed = _chat != root.Data.Metadata.Id;
+        var changed = _chat != root;
         if (changed)
         {
-            _chat = root.Data.Metadata.Id;
+            _chat = root;
             _expanded = false;
             _viewport.Offset = default;
             _pending = []; _tasks = [];
             _items.Children.Clear();
         }
-        var pending = root.PendingInputs.WaitingItems;
+        var pending = root.PendingInputs.QueuedItems;
+        var paused = root.PendingInputs.IsDrainPaused;
         var tasks = root.UserInterfaceBroker.TodoItems;
         var showTodos = _bridge.Settings.ShowTaskList && tasks.Count > 0;
-        var visible = !_bridge.HasRequest && (pending.Count != 0 || showTodos);
+        var visible = !_bridge.HasRequest && (pending.Count != 0 || showTodos || paused);
         changed |= visible != IsVisible;
         IsVisible = visible;
         if (!visible)
@@ -80,18 +82,19 @@ internal sealed class ConversationTray : Border, IDisposable
             if (changed) _changed();
             return;
         }
-        var paused = root.PendingInputs.IsDrainPaused;
-        var queueText = pending.Count > 0 ? Of($"{pending.Count} 条待处理", $"{pending.Count} pending") : null;
+        var queueText = pending.Count > 0 ? Of($"{pending.Count} 条排队中", $"{pending.Count} queued") : null;
         var todoText = showTodos ? Of($"任务 {tasks.CompletedCount}/{tasks.Count}", $"Tasks {tasks.CompletedCount}/{tasks.Count}") : null;
         _label.Text = string.Join("  ·  ", new[] { queueText, todoText, paused ? Of("已暂停", "Paused") : null }.Where(x => x is not null));
-        _resume.IsVisible = pending.Count > 0 && paused;
+        _resume.IsVisible = paused;
+        _toggle.IsEnabled = pending.Count > 0 || showTodos;
+        if (!_toggle.IsEnabled) _expanded = false;
         _viewport.MaxHeight = Math.Clamp(_bridge.Settings.BubbleHeight * .27, 58, 148);
         _viewport.IsVisible = _expanded;
         var tasksChanged = showTodos ? !_tasks.SequenceEqual(tasks) : _tasks.Length != 0;
-        if (_expanded && (changed || tasksChanged || !_pending.SequenceEqual(pending.Select(i => (i.Id, i.IsSteer)))))
+        if (_expanded && (changed || tasksChanged || !_pending.SequenceEqual(pending.Select(i => (i, i.IsPaused)))))
         {
             _items.Children.Clear();
-            _pending = [.. pending.Select(i => (i.Id, i.IsSteer))];
+            _pending = [.. pending.Select(i => (i, i.IsPaused))];
             _tasks = showTodos ? [.. tasks] : [];
             foreach (var item in pending) AddPending(item);
             foreach (var item in _tasks) AddTodo(item);
@@ -117,14 +120,15 @@ internal sealed class ConversationTray : Border, IDisposable
 
     private void AddPending(ChatPendingInputItem item)
     {
-        bool StillHere() => Current && _bridge.Current.PendingInputs.WaitingItems.Contains(item);
+        bool StillHere() => Current && item.IsQueue && _bridge.Current.PendingInputs.QueuedItems.Contains(item);
         var model = _bridge.Model;
-        var mode = _kit.Button(Glyph.ArrowLeftRight, item.IsSteer ? Of("引导", "Steer") : Of("排队", "Queue"),
-            Of("切换排队与引导", "Toggle queue or steer"), () =>
+        var mode = _kit.Button(Glyph.CornerDownRight, Of("立即引导", "Steer now"),
+            Of("将这条消息用于当前回复", "Steer the current reply with this message"), () =>
             {
-                if (StillHere()) ChatBridge.Execute(model.TogglePendingInputDeliveryModeCommand, item);
+                if (StillHere() && !item.IsPaused) ChatBridge.Execute(model.SteerPendingInputCommand, item);
                 Refresh();
-            }, Tone.Soft, 24, 12).Named("Queue.Toggle");
+            }, Tone.Soft, 24, 12).Named("Queue.Steer");
+        mode.IsEnabled = !item.IsPaused;
         mode.Padding = new Thickness(6, 0);
         var title = string.IsNullOrWhiteSpace(item.PreviewText) ? item.StrategyName ?? Of("附件", "Attachment") : item.PreviewText;
         if (item.HasAttachments) title = $"+{item.AttachmentCount}  {title}";
@@ -159,6 +163,9 @@ internal sealed class ConversationTray : Border, IDisposable
     public void Dispose()
     {
         _disposed = true;
+        _chat = null;
+        _pending = [];
+        _tasks = [];
         _viewport.Content = null;
         _viewport.ClearValue(KeyboardNavigation.TabOnceActiveElementProperty);
         if (_viewport.Parent is Panel parent) parent.Children.Remove(_viewport);

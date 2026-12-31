@@ -9,6 +9,9 @@ internal sealed record TurnContent(Guid Id, string Question, IReadOnlyList<ChatA
     IReadOnlyList<ChatTextBuffer> Replies, IReadOnlyList<FileAttachment> Images, string? Error, bool IsCanceled,
     bool IsBusy, bool HasTools, bool HasReasoning, bool IsIncomplete)
 {
+    public readonly record struct Steer(UserChatMessage Message, int BeforeReply);
+    public IReadOnlyList<Steer> Steers { get; init; } = [];
+
     public static TurnContent Read(ChatTurn turn)
     {
         var user = turn.UserNode is { IsMessageLoaded: true, Message: UserChatMessage { IsHidden: false } message } ? message : null;
@@ -17,6 +20,7 @@ internal sealed record TurnContent(Guid Id, string Question, IReadOnlyList<ChatA
             question = strategy.Strategy.NameKey.ToString() ?? string.Empty;
         var text = new List<ChatTextBuffer>();
         var images = new List<FileAttachment>();
+        List<Steer>? steers = null;
         var hasTools = false;
         var hasReasoning = false;
         var isBusy = false;
@@ -26,6 +30,8 @@ internal sealed record TurnContent(Guid Id, string Question, IReadOnlyList<ChatA
         foreach (var node in turn.SelectedNodes)
         {
             if (!node.IsMessageLoaded) { isIncomplete = true; continue; }
+            if (node != turn.UserNode && node.Message is UserChatMessage { IsHidden: false, DeliveryMode: ChatInputDeliveryMode.Steer } steer)
+                (steers ??= []).Add(new(steer, text.Count));
             if (node.Message is not AssistantChatMessage { IsHidden: false } assistant) continue;
             isBusy |= assistant.IsBusy;
             isCanceled = assistant.IsCanceled;
@@ -42,7 +48,7 @@ internal sealed record TurnContent(Guid Id, string Question, IReadOnlyList<ChatA
             }
         }
         return new(turn.Id, question, user?.Attachments ?? [], text, images, error, isCanceled,
-            isBusy || turn.HasActiveBackgroundJobs, hasTools, hasReasoning, isIncomplete);
+            isBusy || turn.HasActiveBackgroundJobs, hasTools, hasReasoning, isIncomplete) { Steers = steers is null ? [] : steers };
     }
 
     public string Answer() => string.Join("\n\n", Replies.Select(buffer => buffer.ToString()).Where(text => !string.IsNullOrWhiteSpace(text)));

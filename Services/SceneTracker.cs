@@ -50,6 +50,8 @@ internal sealed class SceneTracker : IDisposable
         _chat.Data.Metadata.PropertyChanged += MetadataChanged;
         _chat.ContextUsage.PropertyChanged += OnState;
         _chat.PendingInputs.WaitingItems.CollectionChanged += CollectionChanged;
+        _chat.PendingInputs.QueuedItems.CollectionChanged += CollectionChanged;
+        _chat.PendingInputs.DrainStateChanged += Queue;
         _chat.UserInterfaceBroker.TodoItems.CollectionChanged += CollectionChanged;
         _chat.UserInterfaceBroker.ChatPluginUserInterfaceItems.CollectionChanged += CollectionChanged;
         _chat.PropertyChanged += ChatChanged;
@@ -62,6 +64,8 @@ internal sealed class SceneTracker : IDisposable
         _chat.Data.Metadata.PropertyChanged -= MetadataChanged;
         _chat.ContextUsage.PropertyChanged -= OnState;
         _chat.PendingInputs.WaitingItems.CollectionChanged -= CollectionChanged;
+        _chat.PendingInputs.QueuedItems.CollectionChanged -= CollectionChanged;
+        _chat.PendingInputs.DrainStateChanged -= Queue;
         _chat.UserInterfaceBroker.TodoItems.CollectionChanged -= CollectionChanged;
         _chat.UserInterfaceBroker.ChatPluginUserInterfaceItems.CollectionChanged -= CollectionChanged;
         _chat.PropertyChanged -= ChatChanged;

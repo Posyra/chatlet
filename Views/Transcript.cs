@@ -38,17 +38,20 @@ internal sealed class Transcript : Panel, IDisposable
     private RootChatContext? _chat;
     private ChatPresentation? _presentation;
     private readonly Dictionary<ChatMessageNode, List<ChatPresentationRow>> _projected = [];
+    private readonly List<PendingSteerPresentationRow> _pending = [];
+    private readonly SteerTrail _steers;
     private bool _rowsInvalid;
 
     private bool _follow, _scheduled, _isDisposed;
     private int _queued;
 
-    public Transcript(ChatBridge bridge, Kit kit, Action<string> copy, Action<string> quote)
+    public Transcript(ChatBridge bridge, Kit kit, Action<string> copy, Action<string> quote, Action? edit = null)
     {
         _bridge = bridge;
         _kit = kit;
         _copy = copy;
         _quote = quote;
+        _steers = new SteerTrail(bridge, kit, edit ?? (() => { })) { Spacing = 10 };
         ClipToBounds = true;
         var compact = bridge.Settings.Density == DensityChoice.Compact;
         _stack.Spacing = compact ? 9 : 17;
@@ -78,7 +81,7 @@ internal sealed class Transcript : Panel, IDisposable
             Clear();
             _chat = chat;
             _chat.Data.BranchChanged += Changed;
-            if (_bridge.Settings.ShowActivities && !chat.Data.IsDisposed)
+            if (!chat.Data.IsDisposed)
             {
                 _presentation = chat.Presentation;
                 _presentation.Rows.CollectionChanged += RowsChanged;
@@ -90,10 +93,14 @@ internal sealed class Transcript : Panel, IDisposable
         {
             _rowsInvalid = false;
             _projected.Clear();
+            _pending.Clear();
             foreach (var row in _presentation.Rows)
             {
-                if (row is TurnFooterPresentationRow or ChatMessagePresentationRow or PendingAssistantPresentationRow ||
+                if (row is PendingSteerPresentationRow pending) { _pending.Add(pending); continue; }
+                if (!_bridge.Settings.ShowActivities || row is TurnFooterPresentationRow or PendingAssistantPresentationRow ||
                     _presentation.GetUserTurnNode(row) is not { } node) continue;
+                if (row is ChatMessagePresentationRow message && (!_bridge.Settings.ShowUserText || message.Node == node ||
+                    message.State is not ChatUserState { IsSteered: true })) continue;
                 if (!_projected.TryGetValue(node, out var group)) _projected[node] = group = [];
                 group.Add(row);
             }
@@ -130,8 +137,11 @@ internal sealed class Transcript : Panel, IDisposable
             }
             view.Display(turn, index == count - 1 && chat.IsBusy, _projected.GetValueOrDefault(turn.UserNode));
         }
-        _empty.IsVisible = count == 0;
-        if (count == 0) ShowEmpty(chat);
+        _steers.Refresh(chat, _pending, _views.Values);
+        if (_steers.Children.Count == 0) _stack.Children.Remove(_steers);
+        else if (_steers.Parent is null) _stack.Children.Add(_steers);
+        _empty.IsVisible = count == 0 && _steers.Children.Count == 0;
+        if (_empty.IsVisible) ShowEmpty(chat);
         if (initial || added && _follow) ScheduleEnd();
     }
 
@@ -218,6 +228,8 @@ internal sealed class Transcript : Panel, IDisposable
         if (_chat is not null) _chat.Data.BranchChanged -= Changed;
         if (_presentation is not null) _presentation.Rows.CollectionChanged -= RowsChanged;
         _presentation = null;
+        _pending.Clear();
+        _steers.Clear();
         _projected.Clear();
         _chat = null;
         foreach (var (turn, view) in _views)
@@ -265,6 +277,7 @@ internal sealed class TurnView : StackPanel, IDisposable
     private readonly Signal _signal;
     private readonly TextBlock _state;
     private readonly List<BufferedMarkdownRenderer> _renderers = [];
+    private readonly List<Control> _plainSteers = [];
     private TurnContent? _content;
     private ActivityFeed? _activity;
     private long _version = -1;
@@ -276,11 +289,7 @@ internal sealed class TurnView : StackPanel, IDisposable
         _kit = kit;
         var compact = bridge.Settings.Density == DensityChoice.Compact;
         Spacing = compact ? 5 : 9;
-        _question.HorizontalAlignment = HorizontalAlignment.Right;
-        _question.Background = kit.Tint;
         _question.Named("Question");
-        _question.Margin = new Thickness(24, 0, 0, 0);
-        _question.CornerRadius = new CornerRadius(15, 15, 6, 15);
         _copy = kit.Button(Glyph.Copy, null, Of("复制回答", "Copy reply"), () => copy(_content?.Answer() ?? ""), height: 26, iconSize: 15).Named("Copy");
         _quote = kit.Button(Glyph.Quote, null, Of("引用到草稿", "Quote in draft"), () => quote(_content?.Answer() ?? ""), height: 26, iconSize: 15).Named("Quote");
         _details = kit.Button(Glyph.ArrowUpRight, Of("查看详情", "Details"), Of("展开查看完整记录", "Show full conversation"),
@@ -364,7 +373,23 @@ internal sealed class TurnView : StackPanel, IDisposable
             _replies.Children.Remove(last);
             _renderers.RemoveAt(_renderers.Count - 1);
         }
-        _replies.IsVisible = _renderers.Count > 0;
+        // Without the native activity timeline, place each intervention between the original
+        // answer spans. It must never become part of Copy, Quote or Pin reply.
+        if (!rich && _bridge.Settings.ShowUserText && next.Steers.Count > 0)
+        {
+            if (_plainSteers.Count == 0 || _content is null || !_content.Steers.SequenceEqual(next.Steers))
+            {
+                ClearSteers();
+                foreach (var steer in next.Steers)
+                {
+                    var item = SteerTrail.Message(_bridge, _kit, steer.Message, Of("已引导", "Steered")).Named("Steer.Delivered");
+                    _replies.Children.Insert(steer.BeforeReply + _plainSteers.Count, item);
+                    _plainSteers.Add(item);
+                }
+            }
+        }
+        else ClearSteers();
+        _replies.IsVisible = _replies.Children.Count > 0;
         var busy = live || next.IsBusy;
         var hasError = !string.IsNullOrEmpty(next.Error);
         _state.Text = hasError ? next.Error : next.IsCanceled ? Of("已停止", "Stopped") : next.IsIncomplete ? Of("完整聊天中可载入这段记录", "Open full chat to load this turn") :
@@ -402,15 +427,29 @@ internal sealed class TurnView : StackPanel, IDisposable
         _actions.IsVisible = _copy.IsVisible || _details.IsVisible || _choices.IsVisible;
     }
 
-    private void MakeQuestion(TurnContent content)
+    public bool ShowsSteer(UserChatMessage message) => _activity is not null ? _activity.ShowsSteer(message) :
+        _plainSteers.Count != 0 && _content?.Steers.Any(steer => ReferenceEquals(steer.Message, message)) == true;
+
+    private void ClearSteers()
     {
-        _question.IsVisible = _bridge.Settings.ShowUserText && (content.Question.Length > 0 || content.Attachments.Count > 0);
-        if (!_question.IsVisible) { _question.Child = null; return; }
-        var compact = _bridge.Settings.Density == DensityChoice.Compact;
+        foreach (var item in _plainSteers) _replies.Children.Remove(item);
+        _plainSteers.Clear();
+    }
+
+    private void MakeQuestion(TurnContent content) => FillQuestion(_question, _bridge.Settings, _kit, content.Question, content.Attachments);
+
+    internal static void FillQuestion(Border question, ChatletSettings settings, Kit kit, string text, IReadOnlyList<ChatAttachment> attachments)
+    {
+        question.IsVisible = settings.ShowUserText && (text.Length > 0 || attachments.Count > 0);
+        if (!question.IsVisible) { question.Child = null; return; }
+        question.HorizontalAlignment = HorizontalAlignment.Right;
+        question.Background = kit.Tint;
+        question.Margin = new Thickness(24, 0, 0, 0);
+        question.CornerRadius = new CornerRadius(15, 15, 6, 15);
+        var compact = settings.Density == DensityChoice.Compact;
         var body = Col(compact ? 5 : 7);
-        var attachments = content.Attachments;
         var singleImage = attachments is [FileAttachment { IsImage: true }];
-        _question.Padding = attachments.Count == 0 ? compact ? new Thickness(11, 6) : new Thickness(13, 8) : new Thickness(5);
+        question.Padding = attachments.Count == 0 ? compact ? new Thickness(11, 6) : new Thickness(13, 8) : new Thickness(5);
         if (attachments.Count > 0)
         {
             var items = new WrapPanel { ItemSpacing = 5, LineSpacing = 5, HorizontalAlignment = HorizontalAlignment.Right };
@@ -418,26 +457,26 @@ internal sealed class TurnView : StackPanel, IDisposable
             {
                 items.Children.Clear();
                 foreach (var attachment in attachments.Take(all ? attachments.Count : 3))
-                    items.Children.Add(new AttachmentTile(_kit, attachment, large: singleImage));
+                    items.Children.Add(new AttachmentTile(kit, attachment, large: singleImage));
                 if (attachments.Count <= 3) return;
                 var rest = all ? Of("收起", "Less") : $"+{attachments.Count - 3}";
-                items.Children.Add(_kit.Button(null, rest, all ? Of("收起附件", "Collapse attachments") : Of("查看全部附件", "Show all attachments"),
+                items.Children.Add(kit.Button(null, rest, all ? Of("收起附件", "Collapse attachments") : Of("查看全部附件", "Show all attachments"),
                     () => AddTiles(!all), Tone.Soft, 34).Named("Message.MoreAttachments"));
             }
             AddTiles(false);
             body.Children.Add(items);
         }
-        if (content.Question.Length > 0)
+        if (text.Length > 0)
         {
-            var size = Math.Max(13, _bridge.Settings.TextSize - 1);
-            var prompt = _kit.Text(Transcript.Short(content.Question, 800), size, _kit.Ink, wrap: true);
+            var size = Math.Max(13, settings.TextSize - 1);
+            var prompt = kit.Text(Transcript.Short(text, 800), size, kit.Ink, wrap: true);
             prompt.LineHeight = Math.Ceiling(size * 1.42);
             if (attachments.Count != 0) prompt.Margin = new Thickness(6, 0, 6, compact ? 2 : 4);
             prompt.MaxLines = 5;
             prompt.TextTrimming = TextTrimming.CharacterEllipsis;
             body.Children.Add(prompt);
         }
-        _question.Child = body;
+        question.Child = body;
     }
 
     public void Dispose()

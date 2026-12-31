@@ -62,7 +62,7 @@ internal sealed partial class BubbleView : Panel, IDisposable
         _menu = new ActionsMenu(kit);
         _composer = new Composer(bridge, kit, _menu, OpenMenu, Notify, OpenDetails);
         _composer.SizeRequested += Reflow;
-        _feed = new Transcript(bridge, kit, Copy, text => _composer.Append(text, true));
+        _feed = new Transcript(bridge, kit, Copy, text => _composer.Append(text, true), () => _composer.FocusEditor(true));
         _feed.ExtentChanged += Reflow;
         _signal = new Signal(kit) { IsVisible = false };
         _title = kit.Text(null, _compact ? 13.5 : 14.5, kit.Ink, FontWeight.SemiBold).Named("Topic");

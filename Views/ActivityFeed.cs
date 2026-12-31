@@ -22,6 +22,9 @@ internal sealed class ActivityFeed : Border, IDisposable
 
     internal ActivityFeed(ChatBridge bridge)
     {
+        // Native user-message templates resolve local focus targets through their parent scope.
+        // The bubble is constructed in C# and has no AXAML root to supply one.
+        NameScope.SetNameScope(this, new NameScope());
         _items = new ChatMessageItemsControl
         {
             ChatContextManager = bridge.Manager,
@@ -54,6 +57,9 @@ internal sealed class ActivityFeed : Border, IDisposable
         while (_rows.Count > first + tail) _rows.RemoveAt(first);
         for (var i = first; i < rows.Count - tail; i++) _rows.Insert(i, rows[i]);
     }
+
+    public bool ShowsSteer(UserChatMessage message) => _rows.Any(row => row is ChatMessagePresentationRow { Node.IsMessageLoaded: true } chat &&
+        ReferenceEquals(chat.Node.Message, message));
 
     public void Dispose()
     {

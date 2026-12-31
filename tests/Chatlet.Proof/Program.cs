@@ -53,6 +53,12 @@ try
         ChatThemes.Install(Application.Current!);
         await host.ModManager.ImportDirectoryAsync(host.StagedModPaths.Single());
         Check(host.Mods.IsAvailable("everywhere.api"), "the SDK stages and activates the bundled Everywhere API");
+        if (args.Contains("--queue"))
+        {
+            LocaleManager.CurrentLocale = args.Contains("--english") ? LocaleName.En : LocaleName.ZhHans;
+            await QueueChecks.RunAsync(host, output, Check);
+            return;
+        }
         if (args.Contains("--scenes"))
         {
             await SceneChecks.RunAsync(host, Check);
