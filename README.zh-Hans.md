@@ -66,7 +66,7 @@
 
 ## 安装
 
-1. 使用 [Everywhere 桌面版](https://github.com/Sylinko/Everywhere) `>=1.0.0-canary.20261223.44` 且 `<2.0.0`。请启用随客户端提供的 `everywhere.api`（Everywhere 标准扩展 API），配置一个可用的助手。使用 Canary 40 或 41 时，请保留 [1.1.2](https://github.com/Posyra/chatlet/releases/tag/v1.1.2)，升级客户端后再更新浮语。Canary 42 或 43 请保留 [1.2.0](https://github.com/Posyra/chatlet/releases/tag/v1.2.0)。
+1. 使用 [Everywhere 桌面版](https://github.com/Sylinko/Everywhere) `>=1.0.0-canary.20261231.46` 且 `<2.0.0`。请启用随客户端提供的 `everywhere.api` 1.2 或更高的 1.x 版本，配置一个可用的助手。使用 Canary 40 或 41 时，请保留 [1.1.2](https://github.com/Posyra/chatlet/releases/tag/v1.1.2)，升级客户端后再更新浮语。Canary 42 或 43 请保留 [1.2.0](https://github.com/Posyra/chatlet/releases/tag/v1.2.0)。Canary 44 或 45 请保留 [1.3.0](https://github.com/Posyra/chatlet/releases/tag/v1.3.0)。
 2. 从 [Releases](https://github.com/Posyra/chatlet/releases/latest) 的 **Assets** 下载 `posyra.chatlet-X.Y.Z.zip`。三个桌面平台使用同一份安装包。`.sha256` 用于校验，GitHub 的 `Source code` 是项目源码。
 3. 在 **模组 → 更多操作 (…) → 导入模组包 (.zip)** 里直接选择 ZIP，启用浮语。升级时核对标识 `posyra.chatlet`，导入新版本即可。
 4. 在 **浮语** 侧栏调整常用项，或通过 **模组 → 浮语 → 设置** 打开全部选项。未绑定全局快捷键也能使用所有入口。
@@ -116,7 +116,7 @@
 
 浮语与完整聊天使用同一个附件。草稿中点 `×` 可移除，已发送的附件只读。提供附件的模组停用后显示备用标签，重新启用后恢复原有卡片。已附加的内容由 Everywhere 随草稿或对话保存。
 
-在提供 `everywhere.api` 1.1 的客户端，固定高度的空白气泡可显示兼容的开场操作。输入文字后这些操作会收起，清空草稿后恢复。使用自动高度时，空白气泡仍保留单行输入。
+固定高度的空白气泡可显示兼容的开场操作。输入文字后这些操作会收起，清空草稿后恢复。使用自动高度时，空白气泡仍保留单行输入。
 
 ## 与另外两个模组一起用
 

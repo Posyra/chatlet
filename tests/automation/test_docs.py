@@ -23,11 +23,21 @@ def png_size(path):
 
 
 class DocumentationTests(unittest.TestCase):
+    def test_production_and_proof_target_the_same_host_and_chat_api(self):
+        for path in ('Chatlet.csproj', 'tests/Chatlet.Proof/Chatlet.Proof.csproj'):
+            with self.subTest(path=path):
+                project = ET.parse(ROOT / path)
+                self.assertEqual(project.findtext('.//EverywhereHostVersion'), f'[{HOST_VERSION},2.0.0)')
+                api, = project.findall('.//EverywhereModDependency[@Include="everywhere.api"]')
+                self.assertEqual(api.get('Version'), '[1.2.0,2.0.0-0)')
+                self.assertNotEqual(api.get('Optional', 'false').lower(), 'true')
+
     def test_api_rollout(self):
         for folder in (ROOT, ROOT / 'docs/mod'):
             for suffix in ('', '.zh-Hans'):
                 guide = (folder / f'README{suffix}.md').read_text(encoding='utf-8')
-                for term in ('1.0.0-canary.20261223.44', '`everywhere.api` 1.1', 'Canary 42', '草稿' if suffix else 'draft'):
+                for term in ('1.0.0-canary.20261231.46', '`everywhere.api` 1.2', 'Canary 42', 'Canary 44',
+                             '1.3.0', '草稿' if suffix else 'draft'):
                     self.assertIn(term, guide)
 
     def test_references(self):
@@ -42,9 +52,8 @@ class DocumentationTests(unittest.TestCase):
 
     def test_manifest_and_examples(self):
         project = ET.parse(ROOT / 'Chatlet.csproj')
-        baseline = '1.0.0-canary.20261223.44'
+        baseline = '1.0.0-canary.20261231.46'
         self.assertEqual(project.findtext('.//EverywhereHostVersion'), f'[{baseline},2.0.0)')
-        self.assertGreaterEqual(HOST_VERSION, baseline)
         self.assertEqual(project.findtext('.//EverywhereModId'), MOD_ID)
         self.assertEqual(project.findtext('.//RepositoryUrl'), 'https://github.com/' + REPO)
         wanted = {'intro.png', 'intro-dark.png'}
@@ -99,7 +108,7 @@ class DocumentationTests(unittest.TestCase):
         project = ET.parse(ROOT / 'Chatlet.csproj')
         deps = {dep.attrib['Include']: dep.attrib for dep in project.findall('.//EverywhereModDependency')}
         pins = json.loads((ROOT / 'tests/fixtures/companions.json').read_text(encoding='utf-8'))
-        self.assertEqual(deps.pop('everywhere.api'), {'Include': 'everywhere.api'})
+        deps.pop('everywhere.api')
         self.assertEqual({p['id'] for p in pins}, deps.keys())
         for pin in pins:
             self.assertEqual(deps[pin['id']]['Optional'], 'true')

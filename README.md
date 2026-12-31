@@ -66,7 +66,7 @@ Click the assistant name to switch models. The brain icon offers reasoning level
 
 ## Install
 
-1. Use [Everywhere desktop](https://github.com/Sylinko/Everywhere) `>=1.0.0-canary.20261223.44` and `<2.0.0`. Enable the bundled `everywhere.api` and set up an assistant. On Canary 40 or 41, keep [1.1.2](https://github.com/Posyra/chatlet/releases/tag/v1.1.2) until you upgrade Everywhere. On Canary 42 or 43, keep [1.2.0](https://github.com/Posyra/chatlet/releases/tag/v1.2.0).
+1. Use [Everywhere desktop](https://github.com/Sylinko/Everywhere) `>=1.0.0-canary.20261231.46` and `<2.0.0`. Enable the bundled `everywhere.api` 1.2 or newer within 1.x and set up an assistant. On Canary 40 or 41, keep [1.1.2](https://github.com/Posyra/chatlet/releases/tag/v1.1.2) until you upgrade Everywhere. On Canary 42 or 43, keep [1.2.0](https://github.com/Posyra/chatlet/releases/tag/v1.2.0). On Canary 44 or 45, keep [1.3.0](https://github.com/Posyra/chatlet/releases/tag/v1.3.0).
 2. In the [latest release](https://github.com/Posyra/chatlet/releases/latest), download `posyra.chatlet-X.Y.Z.zip` under **Assets**. All three platforms use the same package. The `.sha256` file is for verification. GitHub’s *Source code* archives contain the project sources.
 3. Choose **Mods → More (…) → Import package (.zip)**. Select the ZIP as downloaded and enable Chatlet. To update, check the ID `posyra.chatlet` and import a newer version.
 4. Set your preferences in **Chatlet** in the sidebar or open **Mods → Chatlet → Settings** for every option. Global shortcuts are optional.
@@ -116,7 +116,7 @@ Open `+` and select **Attach from history** with Framelet 1.6 to add text, a col
 
 The bubble and full chat share the same attachments. Click `×` to remove one from a draft. Sent attachments are read-only. Disabling a provider shows a fallback label. Enabling it restores the custom chip. Everywhere retains the attached content with the draft or conversation.
 
-On hosts with `everywhere.api` 1.1, a blank fixed-height bubble can show compatible starter actions. Start typing to hide them, or clear the draft to bring them back. Automatic height keeps the single-line launcher.
+A blank fixed-height bubble can show compatible starter actions. Start typing to hide them, or clear the draft to bring them back. Automatic height keeps the single-line launcher.
 
 ## With other mods
 

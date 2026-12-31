@@ -2,7 +2,7 @@
 
 **Ask without losing your place.** An independent community mod by [Posyra](https://github.com/Posyra). Select a sentence and ask from Everywhere’s selection toolbar. Click back in the document and the bubble folds into a capsule while the answer continues.
 
-Use Everywhere Canary 44 (`1.0.0-canary.20261223.44`) or a later 1.x build with the bundled `everywhere.api` enabled. Keep 1.2.0 on Canary 42 or 43.
+Use Everywhere Canary 46 (`1.0.0-canary.20261231.46`) or a later 1.x build. Enable the bundled `everywhere.api` 1.2 or newer within 1.x. Keep 1.2.0 on Canary 42 or 43. On Canary 44 or 45, keep 1.3.0.
 
 ## One conversation, three sizes
 
@@ -31,7 +31,7 @@ Open `+` and select **Attach from history** with Framelet 1.6 to add text, a col
 
 The bubble and full chat share the same attachments. Click `×` to remove one from a draft. Sent attachments are read-only. Disabling a provider shows a fallback label. Enabling it restores the custom chip. Everywhere retains the attached content with the draft or conversation.
 
-On hosts with `everywhere.api` 1.1, a blank fixed-height bubble can show compatible starter actions. Start typing to hide them, or clear the draft to bring them back. Automatic height keeps the single-line launcher.
+A blank fixed-height bubble can show compatible starter actions. Start typing to hide them, or clear the draft to bring them back. Automatic height keeps the single-line launcher.
 
 ## Optional companions
 
