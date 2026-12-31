@@ -42,7 +42,7 @@ public sealed class ChatletMod : IMod, IAsyncDisposable
             _session = new ChatSession(context.Services, _preferences.Settings, context.Mods.IsAvailable, logger,
                 EverywhereApi.TryGetChat(out var chat) ? new ChatExtensions(chat) : null);
             _session.Start();
-            if (chat is not null) _sidebarInset = SidebarHeaderInset.Attach(chat, ChatExtensions.SidebarId);
+            if (chat is not null) _sidebarInset = SidebarHeaderInset.Attach(chat);
             _desktop = Avalonia.Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime;
             if (_desktop is not null) _desktop.Exit += Exiting;
             if (context.Services.GetService<MainViewModel>() is { } main)

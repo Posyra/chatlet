@@ -157,7 +157,11 @@ internal static class WorkspaceChecks
             "the bubble's inspector reopens both child turns in the host while preserving the parent branch, draft and assistant");
         Save(chat, output, "workspace-agent", 1.5);
         draft.RemoveAttachment(draft.Attachments.Single());
+        foreach (var tab in sidebar.Tabs.Where(t => t.Id != Agents).ToArray()) sidebar.CloseTab(tab.Id);
         await Resize(400);
+        check(sidebar.Tabs.Count() == 1 && sidebar.ActiveTabId == Agents, "the native subagent tab can stand alone");
+        CheckHeader(chat, check, Agents);
+        Save(chat, output, "workspace-agent-minimum", 2);
         await ShowTiles();
         CheckHeader(chat, check);
     }
@@ -208,7 +212,7 @@ internal static class WorkspaceChecks
         CheckHeader(chat, check);
     }
 
-    private static void CheckHeader(ChatWindow chat, Action<bool, string> check)
+    private static void CheckHeader(ChatWindow chat, Action<bool, string> check, string expected = Start)
     {
         var history = chat.FindControl<Control>("HistoryButton")!;
         var viewport = chat.FindControl<ScrollViewer>("RightSidebarTabsScrollViewer")!;
@@ -218,7 +222,7 @@ internal static class WorkspaceChecks
         var add = plus.TranslatePoint(default, chat)!.Value.X;
         var title = chat.FindControl<Border>("RightSidebarTitleBarBorder")!;
         var origin = Math.Max(end, chat.ClientSize.Width - title.Bounds.Width);
-        check(chat.RightSidebar is { IsOpened: true, ActiveTabId: Start } && start > end && start <= origin + 12 &&
+        check(chat.RightSidebar.IsOpened && chat.RightSidebar.ActiveTabId == expected && start > end && start <= origin + 12 &&
             viewport.Bounds.Width >= 64 && start + viewport.Bounds.Width <= add + 1,
             $"compact history, scroll strip and plus share one clearance ({end:0} < {start:0} < {add:0})");
     }
