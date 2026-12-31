@@ -57,16 +57,9 @@ internal sealed class ShowcaseMount : IAsyncDisposable
         pane.DataContextChanged += ContextChanged;
     }
 
-    // Canary .41 moved the nested detail types out of ModPageViewModel, changing
-    // even the return type of get_ActiveDetail. Read only the two public values
-    // common to both hosts. A missing or foreign template keeps its native README.
-    private bool OwnsOverview(ModDetailPage page, object? state)
-    {
-        if (state is null || state.GetType().Assembly != typeof(ModPageViewModel).Assembly) return false;
-        var active = typeof(ModPageViewModel).GetProperty("ActiveDetail")?.GetValue(page.ViewModel);
-        return ReferenceEquals(active, state) && state.GetType().GetProperty("TargetModId")?.GetValue(state) is string id &&
-            id == _context.ModId;
-    }
+    // Only enrich the active detail belonging to this mod. Other templates retain their README.
+    private bool OwnsOverview(ModDetailPage page, object? state) => state is ModDetailState detail &&
+        ReferenceEquals(detail, page.ViewModel.ActiveDetail) && detail.TargetModId == _context.ModId;
 
     public void Relocalize()
     {
