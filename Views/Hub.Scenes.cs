@@ -24,7 +24,9 @@ internal sealed partial class Hub
         var active = Id(_k.Button(Glyph.Check, Of("自动切换", "Automatic"), Of("启用或暂停场景规则", "Enable or pause scene rules"),
             () => _s.IsAutomatic = !_s.IsAutomatic, Tone.Accent, 29, 14), "Automatic");
         var title = Heading(Glyph.Route, Of("场景", "Scenes"), active);
-        var lanes = Narrow ? "*,36,36,36,36" : IsChinese ? "*,54,54,54,54" : "*,57,57,57,57";
+        // A 260-DIP drawer needs room to distinguish Framelet questions from drafts even
+        // in English. Keep the four actions aligned and let scene names use another line.
+        var lanes = _breakpoint < 0 ? "*,31,31,31,31" : Narrow ? "*,36,36,36,36" : IsChinese ? "*,54,54,54,54" : "*,57,57,57,57";
         string[] labels = [Of("气泡", "Bubble"), Of("胶囊", "Capsule"), Of("完整", "Full"), Of("上次", "Last")];
         Glyph[] icons = [Glyph.MessageCircle, Glyph.CapsuleHorizontal, Glyph.ArrowsDiagonal, Glyph.History];
         var cells = Modes.Select((mode, i) =>
@@ -40,7 +42,8 @@ internal sealed partial class Hub
         {
             if (scene is Scene.FrameletSend or Scene.Image or Scene.Activation) table.Children.Add(_k.Divider().Margin(3, 2));
             var name = Scenes.Label(scene);
-            var label = _k.Text(name, 12.5, _k.Ink);
+            var label = _k.Text(name, 12.5, _k.Ink, wrap: _sidebar && Narrow);
+            if (_sidebar && Narrow) label.LineHeight = 16;
             HintTip.Set(label, name);
             Control source = Narrow ? label : Columns("Auto,*", 7, _k.Icon(SceneIcon(scene), 15, _k.Muted), label);
             source.Margin = new Thickness(5,0,5,0);

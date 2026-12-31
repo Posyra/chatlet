@@ -83,7 +83,7 @@ internal sealed partial class Hub : Border, IMainViewNavigationTopLevelItem, IDi
         _root.Children.Clear();
     }
 
-    private static int Breakpoint(double width) => width switch { < 490 => 0, < 810 => 1, _ => 2 };
+    private int Breakpoint(double width) => width switch { < 310 when _sidebar => -1, < 490 => 0, < 810 => 1, _ => 2 };
     private void Resized(object? sender, SizeChangedEventArgs e)
     {
         if (Breakpoint(e.NewSize.Width) != _breakpoint) Queue();

@@ -11,6 +11,7 @@ using Everywhere.Modding;
 using Everywhere.Modding.Testing;
 using Everywhere.Views;
 using Microsoft.Extensions.DependencyInjection;
+using Posyra.Chatlet.Core;
 using static Posyra.Chatlet.Core.Tr;
 using static Posyra.Chatlet.Proof.RoutingChecks;
 using static Posyra.Chatlet.Proof.Tools;
@@ -84,6 +85,10 @@ internal static class SidebarControlsChecks
                     Find<Button>(view, key) is { IsEffectivelyVisible: true, Bounds.Width: > 20 } item &&
                     item.TranslatePoint(new Point(item.Bounds.Width, 0), view) is { X: > 0 } point && point.X <= view.Bounds.Width + 1),
                 $"controls fit the narrowest native sidebar ({view.Bounds.Width:0} DIP)");
+            var labels = view.GetVisualDescendants().OfType<TextBlock>().ToArray();
+            check(Enum.GetValues<Scene>().All(scene => labels.Any(label => label.Text == Scenes.Label(scene) &&
+                label.Bounds.Width > 0 && label.TextLayout.TextLines.All(line => !line.HasCollapsed))),
+                "every scene name is readable at minimum width, including both Framelet actions");
             Save(view, output, "controls-narrow", 1.5);
             Click(chat, automatic);
             await Pump(host, 6);
