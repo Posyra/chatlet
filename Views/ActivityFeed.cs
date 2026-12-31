@@ -3,7 +3,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Templates;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.VisualTree;
 using Everywhere.Chat;
 using Everywhere.Views;
 using Posyra.Chatlet.Services;
@@ -17,6 +19,7 @@ namespace Posyra.Chatlet.Views;
 /// </summary>
 internal sealed class ActivityFeed : Border, IDisposable
 {
+    private readonly ChatBridge _bridge;
     private readonly ChatMessageItemsControl _items;
     private readonly ObservableCollection<ChatPresentationRow> _rows = [];
 
@@ -24,6 +27,7 @@ internal sealed class ActivityFeed : Border, IDisposable
     {
         // Native user-message templates resolve local focus targets through their parent scope.
         // The bubble is constructed in C# and has no AXAML root to supply one.
+        _bridge = bridge;
         NameScope.SetNameScope(this, new NameScope());
         _items = new ChatMessageItemsControl
         {
@@ -41,6 +45,7 @@ internal sealed class ActivityFeed : Border, IDisposable
         _items.SetViewportActive(false);
         _items.ChatContext = bridge.Current;
         _items.ItemsSource = _rows;
+        _items.AddHandler(Button.ClickEvent, OpenSubagent, RoutingStrategies.Bubble);
         Child = _items;
         Margin = new Thickness(0, 1, 0, 1);
         this.Named("Activity");
@@ -58,11 +63,25 @@ internal sealed class ActivityFeed : Border, IDisposable
         for (var i = first; i < rows.Count - tail; i++) _rows.Insert(i, rows[i]);
     }
 
+    // Everywhere's built-in link intentionally requires a ChatWindow top level. This projection
+    // lives in a different window, so route just that link through the owning chat instead.
+    private void OpenSubagent(object? sender, RoutedEventArgs e)
+    {
+        if (e.Source is not Button { CommandParameter: ChatMetadata agent } link ||
+            !ReferenceEquals(link.Command, _items.OpenSubagentCommand) ||
+            link.FindAncestorOfType<ChatPresentationRowPresenter>()?.Content is not FunctionCallActivityItemPresentationRow call ||
+            !ReferenceEquals(call.State.ActivityPreview, link.DataContext) || call.FunctionCall.Owner is not { } owner ||
+            _items.ChatContext is not RootChatContext root || root != _bridge.Current || !root.Data.SelectedNodes.Contains(owner)) return;
+        e.Handled = true;
+        _bridge.OpenSubagent(agent.Id);
+    }
+
     public bool ShowsSteer(UserChatMessage message) => _rows.Any(row => row is ChatMessagePresentationRow { Node.IsMessageLoaded: true } chat &&
         ReferenceEquals(chat.Node.Message, message));
 
     public void Dispose()
     {
+        _items.RemoveHandler(Button.ClickEvent, OpenSubagent);
         _items.ChatContext = null;
         _items.ItemsSource = null;
         _items.ChatContextManager = null;

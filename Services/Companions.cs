@@ -12,6 +12,7 @@ internal static class Companions
 {
     public const string Insights = "posyra.context-insight/surface/v1";
     public const string Framelet = "posyra.framelet/actions/v1";
+    public const string OpenSubagent = "posyra.chatlet/open-subagent/v1";
     public const string Present = "posyra.chatlet/present/v1";
     public const string Conceal = "posyra.chatlet/conceal/v1";
 
@@ -43,12 +44,39 @@ internal static class Companions
 
 internal sealed partial class ChatSession
 {
+    private (Guid Chat, long Navigation, long Branch)? _insightPath;
+
     private void RegisterCompanions()
     {
+        WeakReferenceMessenger.Default.Register<ChatSession, Tuple<ChatWindow, Guid, Guid, Action>, string>(this, Companions.OpenSubagent,
+            static (session, message) => session.OpenInsightSubagent(message.Item1, message.Item2, message.Item3, message.Item4));
         WeakReferenceMessenger.Default.Register<ChatSession, Tuple<Guid, string, Action>, string>(this, Companions.Present,
             static (session, message) => session.FrameletReady(message.Item1, message.Item2, message.Item3));
         WeakReferenceMessenger.Default.Register<ChatSession, Tuple<string, Action<IDisposable>>, string>(this, Companions.Conceal,
             static (session, message) => session.PrepareForFramelet(message.Item1, message.Item2));
+    }
+
+    // An inline inspector can outlive a branch change. A feature query captures the path
+    // on which it offered the link, without retaining another mod's view or callbacks.
+    private void OpenInsightSubagent(ChatWindow host, Guid chatId, Guid agentId, Action accepted)
+    {
+        if (!Dispatcher.UIThread.CheckAccess() || _disposed || host != _host || !Bridge.HasInsights || !_s.HasInlineInsights ||
+            _shell is not { IsOpen: true, Mode: ViewChoice.Bubble, IsComposing: false } || Bridge.HasRequest || Bridge.IsPicking ||
+            Bridge.SwitchingSession || _tracker.Capture != CaptureKind.None) return;
+        var navigation = Bridge.Manager.CaptureNavigationSnapshot();
+        var root = navigation.Context;
+        if (navigation.WasSwitching || !root.HasSubagents || root.Data.IsDisposed || root.Data.Metadata.Id != chatId) return;
+        var path = (chatId, navigation.Version, root.Data.BranchRevision);
+        if (agentId == Guid.Empty)
+        {
+            _insightPath = path;
+            accepted();
+            return;
+        }
+        if (_insightPath != path) return;
+        _insightPath = null;
+        using var framework = AssemblyLoadContext.EnterContextualReflection(null);
+        if (Bridge.OpenSubagent(agentId)) accepted();
     }
 
     private void FrameletReady(Guid chat, string intent, Action accepted)

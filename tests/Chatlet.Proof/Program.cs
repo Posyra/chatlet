@@ -53,6 +53,12 @@ try
         ChatThemes.Install(Application.Current!);
         await host.ModManager.ImportDirectoryAsync(host.StagedModPaths.Single());
         Check(host.Mods.IsAvailable("everywhere.api"), "the SDK stages and activates the bundled Everywhere API");
+        if (args.Contains("--subagents"))
+        {
+            LocaleManager.CurrentLocale = args.Contains("--english") ? LocaleName.En : LocaleName.ZhHans;
+            await SubagentChecks.RunAsync(host, output, Check);
+            return;
+        }
         if (args.Contains("--assistants"))
         {
             LocaleManager.CurrentLocale = args.Contains("--english") ? LocaleName.En : LocaleName.ZhHans;
@@ -112,6 +118,7 @@ try
         CoreChecks.Run(Check);
         await TranscriptChecks.RunAsync(host, output, Check);
         await ActivityChecks.RunAsync(host, output, Check);
+        await SubagentChecks.RunAsync(host, output, Check);
         await AttachmentChecks.RunAsync(host, output, Check);
         await ActionsChecks.RunAsync(host, output, Check);
         await ConversationAssistantChecks.RunAsync(host, Check);

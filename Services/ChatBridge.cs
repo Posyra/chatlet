@@ -95,6 +95,18 @@ internal sealed class ChatBridge(ChatWindow host, ChatletSettings settings, Func
         Execute(Model.PrimaryComposerActionCommand);
     }
 
+    public bool OpenSubagent(Guid agentId)
+    {
+        var root = Current;
+        if (agentId == Guid.Empty || !root.HasSubagents || root.Data.IsDisposed || Manager.CaptureNavigationSnapshot().WasSwitching) return false;
+        // Let the host validate branch membership before switching windows. A missing or
+        // retired child should not dismiss the bubble that made the request.
+        Host.OpenSubagent(agentId);
+        if (root != Current || Host.RightSidebar is not { IsOpened: true, ActiveTabId: "everywhere.tab.subagents" }) return false;
+        Run(Intent.Full);
+        return Host.IsVisible && root == Current;
+    }
+
     public bool OpenInsights()
     {
         if (!HasInsights) return false;
