@@ -76,6 +76,8 @@ Expand activity and click a subagent’s name to read its conversation in the ri
 
 ## Install
 
+Each mod works on its own. For all three integrations on Canary 46, use Context Insight 1.6.0, Framelet 1.8.0 and Chatlet 1.4.0 together.
+
 1. Use [Everywhere desktop](https://github.com/Sylinko/Everywhere) `>=1.0.0-canary.20261231.46` and `<2.0.0`. Enable the bundled `everywhere.api` 1.2 or newer within 1.x and set up an assistant. On Canary 40 or 41, keep [1.1.2](https://github.com/Posyra/chatlet/releases/tag/v1.1.2) until you upgrade Everywhere. On Canary 42 or 43, keep [1.2.0](https://github.com/Posyra/chatlet/releases/tag/v1.2.0). On Canary 44 or 45, keep [1.3.0](https://github.com/Posyra/chatlet/releases/tag/v1.3.0).
 2. In the [latest release](https://github.com/Posyra/chatlet/releases/latest), download `posyra.chatlet-X.Y.Z.zip` under **Assets**. All three platforms use the same package. The `.sha256` file is for verification. GitHub’s *Source code* archives contain the project sources.
 3. Choose **Mods → More (…) → Import package (.zip)**. Select the ZIP as downloaded and enable Chatlet. To update, check the ID `posyra.chatlet` and import a newer version.

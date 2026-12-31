@@ -76,6 +76,8 @@
 
 ## 安装
 
+三款模组可独立使用。若需联动，在 Canary 46 上推荐搭配上下文洞察 1.6.0、帧贴 1.8.0 和浮语 1.4.0。
+
 1. 使用 [Everywhere 桌面版](https://github.com/Sylinko/Everywhere) `>=1.0.0-canary.20261231.46` 且 `<2.0.0`。请启用随客户端提供的 `everywhere.api` 1.2 或更高的 1.x 版本，配置一个可用的助手。使用 Canary 40 或 41 时，请保留 [1.1.2](https://github.com/Posyra/chatlet/releases/tag/v1.1.2)，升级客户端后再更新浮语。Canary 42 或 43 请保留 [1.2.0](https://github.com/Posyra/chatlet/releases/tag/v1.2.0)。Canary 44 或 45 请保留 [1.3.0](https://github.com/Posyra/chatlet/releases/tag/v1.3.0)。
 2. 从 [Releases](https://github.com/Posyra/chatlet/releases/latest) 的 **Assets** 下载 `posyra.chatlet-X.Y.Z.zip`。三个桌面平台使用同一份安装包。`.sha256` 用于校验，GitHub 的 `Source code` 是项目源码。
 3. 在 **模组 → 更多操作 (…) → 导入模组包 (.zip)** 里直接选择 ZIP，启用浮语。升级时核对标识 `posyra.chatlet`，导入新版本即可。

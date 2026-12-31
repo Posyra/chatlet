@@ -4,6 +4,8 @@
 
 Use Everywhere Canary 46 (`1.0.0-canary.20261231.46`) or a later 1.x build. Enable the bundled `everywhere.api` 1.2 or newer within 1.x. Keep 1.2.0 on Canary 42 or 43. On Canary 44 or 45, keep 1.3.0.
 
+Each mod works on its own. For all three integrations on Canary 46, use Context Insight 1.6.0, Framelet 1.8.0 and Chatlet 1.4.0 together.
+
 ## One conversation, three sizes
 
 - **Bubble**　Choose **Open bubble** in the sidebar or click the inward arrows in full chat. A new conversation starts on one line. Drag the kitten or header to move, or the bottom corner to resize. The window snaps to edges by default.
