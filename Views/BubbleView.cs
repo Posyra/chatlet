@@ -248,6 +248,7 @@ internal sealed partial class BubbleView : Panel, IDisposable
     public void SaveCursor() { _requests.Save(); _composer.SaveCursor(); }
     public void RestoreCursor() => _composer.RestoreCursor();
     public void FocusEditor() => _composer.FocusEditor();
+    public Action? CaptureHistoryFocus(Window owner) => _composer.CaptureHistoryFocus(owner);
     public void CloseMenu() => _menu.Hide();
     public void ShowMenu() => ShowMenu(false);
     public void ShowMenu(bool keyboard) => OpenMenu(IsMinimal ? _composer.MenuAnchor : _more, keyboard);

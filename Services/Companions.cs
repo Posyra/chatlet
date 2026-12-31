@@ -120,8 +120,10 @@ internal sealed partial class ChatSession
         {
             // A screenshot or history picker must not count as a click outside the floating view.
             // A visible capture never closes/recreates a control or interrupts composition.
-            visible.BeginCapture();
-            var lease = new ResumeLease(() => OnUi(visible.EndCapture));
+            Action finish;
+            if (intent == "framelet.history") finish = visible.BeginHistory();
+            else { visible.BeginCapture(); finish = visible.EndCapture; }
+            var lease = new ResumeLease(() => OnUi(finish));
             try { accepted(lease); }
             catch { lease.Dispose(); throw; }
             return;

@@ -222,6 +222,9 @@ internal sealed partial class Composer : Border, IDisposable
                     rows.Caption(Of("帧贴", "Framelet"));
                     void Add(Glyph glyph, string title, string action) => rows.Add(glyph, title, () =>
                     {
+                        // The attachment menu was a separate, focused window. Make this draft
+                        // the input target again before Framelet acquires its history lease.
+                        if (action == "attach-history" && CanEditCurrentDraft) FocusEditor();
                         if (!_bridge.FrameAction(action)) _alert(Of("暂时无法使用帧贴，请稍后重试", "Framelet is busy or unavailable"));
                     }, "Framelet." + action);
                     Add(Glyph.PhotoUp, Of("截图提问", "Ask about a screenshot"), "ask");
@@ -263,6 +266,26 @@ internal sealed partial class Composer : Border, IDisposable
         }
         Refresh();
         FocusEditor(true);
+    }
+
+    public Action? CaptureHistoryFocus(Window owner)
+    {
+        if (!CanEditCurrentDraft || !_editor.IsKeyboardFocusWithin || _draft is not { } draft) return null;
+        var navigation = _bridge.Manager.CaptureNavigationSnapshot();
+        var text = draft.Text;
+        var cursor = new DraftCursor();
+        cursor.Save(draft, _editor);
+        return () =>
+        {
+            // A picker may leave its original window active with no logical focus. A different
+            // field, an edited draft or a changed selection belongs to the user or paste target.
+            if (!owner.IsActive || owner.FocusManager?.GetFocusedElement() is not null || !CanEditCurrentDraft ||
+                !_editor.IsEffectivelyEnabled || !_editor.IsEffectivelyVisible || _draft != draft || draft.Text != text ||
+                _bridge.Manager.CaptureNavigationSnapshot() != navigation || TopLevel.GetTopLevel(_editor) != owner) return;
+            FocusEditor();
+            if (_editor.IsKeyboardFocusWithin && _editor.GetVisualDescendants().OfType<TextEditor>().FirstOrDefault()?.SelectionLength == 0)
+                cursor.Restore(draft, _editor);
+        };
     }
 
     public void FocusEditor(bool end = false)

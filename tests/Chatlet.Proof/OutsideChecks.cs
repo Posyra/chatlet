@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using Everywhere.Interop;
 using Everywhere.Modding.Testing;
 using Everywhere.Views;
@@ -61,6 +62,50 @@ internal static class OutsideChecks
             "the frozen view ignores a queued outside click, nested capture and settings refresh without replacing the editor");
         floating.EndCapture();
         check(watcher.Active == 1 && !native.IsVisible, "the last capture release arms exactly one outside watcher without raising full chat");
+        floating.Activate();
+        editor.Focus();
+        await Pump(host, 8);
+        var field = editor.GetVisualDescendants().OfType<AvaloniaEdit.TextEditor>().Single();
+        field.Select(2, 3);
+        var finish = floating.BeginHistory();
+        floating.FocusManager!.Focus(null);
+        field.Select(5, 0);
+        finish();
+        await Pump(host, 6);
+        check(editor.IsKeyboardFocusWithin && field.SelectionStart == 2 && field.SelectionLength == 3,
+            "releasing a history picker repairs a selection collapsed on blur");
+        finish = floating.BeginHistory();
+        var button = Find<Button>(floating, "Add")!;
+        button.Focus();
+        finish();
+        await Pump(host, 6);
+        check(button.IsKeyboardFocusWithin && !editor.IsKeyboardFocusWithin,
+            "history never takes focus back from another field in the bubble");
+        editor.Focus();
+        finish = floating.BeginHistory();
+        floating.FocusManager.Focus(null);
+        chat.Input.Draft.Text = "Edited elsewhere";
+        finish();
+        await Pump(host, 6);
+        check(!editor.IsKeyboardFocusWithin && chat.Input.Draft.Text == "Edited elsewhere",
+            "an intervening draft edit invalidates a delayed history return");
+        chat.Input.Draft.Text = "Only this draft";
+        editor.Focus();
+        finish = floating.BeginHistory();
+        var otherInput = new TextBox();
+        var other = new Window { Content = otherInput };
+        try
+        {
+            other.Show();
+            other.Activate();
+            otherInput.Focus();
+            await Pump(host, 6);
+            finish();
+            await Pump(host, 6);
+            check(other.IsActive && otherInput.IsKeyboardFocusWithin && !editor.IsKeyboardFocusWithin,
+                "an outside window keeps keyboard focus when the history picker closes");
+        }
+        finally { other.Close(); }
         s.IsPinned = true; floating.UpdateSettings();
         watcher.ClickAt(outside); await Pump(host);
         check(watcher.Active == 0 && actions.Count == 0, "pinning disarms the outside watch");

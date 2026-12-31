@@ -20,6 +20,22 @@ internal sealed partial class FloatingChat
 
     private int _captureHolds;
 
+    public Action BeginHistory()
+    {
+        var presentation = _presentation;
+        var resume = _bubble?.CaptureHistoryFocus(this);
+        BeginCapture();
+        return () =>
+        {
+            EndCapture();
+            if (resume is null) return;
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (!_disposed && IsOpen && _presentation == presentation && _captureHolds == 0 && !Interacting) resume();
+            }, DispatcherPriority.Input);
+        };
+    }
+
     public void BeginCapture()
     {
         if (_disposed || ++_captureHolds != 1) return;

@@ -316,7 +316,7 @@ internal static class CompanionChecks
     }
 
     // Drive the installed Framelet history window and its public editor route in the isolated
-    // desktop. Only in-memory sample text travels through the headless clipboard.
+    // desktop. Only synthetic text and pixels travel through the headless clipboard.
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static async Task HistoryAsync(IModTestContext host, Window shell, ChatWindow chat, Action<bool, string> check)
     {
@@ -332,50 +332,74 @@ internal static class CompanionChecks
             shell.Clipboard!, preferences, host.DataDirectory, new Func<long?>(() => 1), new Func<bool>(() => false), null)!;
         shelf.GetType().GetMethod("Configure")!.Invoke(shelf, null);
         var history = shelf.GetType().GetProperty("History")!.GetValue(shelf)!;
-        var sample = Get("Core.Clip").GetMethod("Plain")!.Invoke(null, ["clipboard fixture", null]);
-        history.GetType().GetMethod("Remember")!.Invoke(history, [sample]);
-        shell.Activate();
-        editor.Focus();
-        await Pump(host, 8);
-        editor.GetVisualDescendants().OfType<AvaloniaEdit.TextEditor>().Single().Select(3, 4);
-        using var destination = (IDisposable?)Get("Platform.PasteTarget").GetMethod("ForEditor", BindingFlags.NonPublic | BindingFlags.Static)!
-            .Invoke(null, [shell, shell.FocusManager!.GetFocusedElement(), manager]);
-        check(destination is not null && editor.IsKeyboardFocusWithin,
-            $"the selected bubble owns its native paste target ({shell.FocusManager?.GetFocusedElement()?.GetType().Name})");
-        using var hold = (IDisposable?)Get("Services.ChatletBridge").GetMethod("BeginHistory", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, null);
-        var picker = (Window)Activator.CreateInstance(Get("Views.ClipboardPicker"), shelf, preferences,
-            Enum.Parse(Get("Views.ClipAction"), "Paste"), null, null, null)!;
+        var field = editor.GetVisualDescendants().OfType<AvaloniaEdit.TextEditor>().Single();
+        var draft = manager.Current.Input.ActiveDraft;
+        var attachments = draft.Attachments.ToArray();
+        async Task<bool> ChooseAsync(object sample)
+        {
+            history.GetType().GetMethod("Remember")!.Invoke(history, [sample]);
+            shell.Activate();
+            editor.Focus();
+            await Pump(host, 8);
+            field.Select(3, 4);
+            using var destination = (IDisposable?)Get("Platform.PasteTarget").GetMethod("ForEditor", BindingFlags.NonPublic | BindingFlags.Static)!
+                .Invoke(null, [shell, shell.FocusManager!.GetFocusedElement(), manager]);
+            check(destination is not null && editor.IsKeyboardFocusWithin,
+                $"the selected bubble owns its native paste target ({shell.FocusManager?.GetFocusedElement()?.GetType().Name})");
+            using var hold = (IDisposable?)Get("Services.ChatletBridge").GetMethod("BeginHistory", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, null);
+            var picker = (Window)Activator.CreateInstance(Get("Views.ClipboardPicker"), shelf, preferences,
+                Enum.Parse(Get("Views.ClipAction"), "Paste"), null, null, null)!;
+            try
+            {
+                picker.Show(shell);
+                await Pump(host, 12);
+                var row = picker.GetVisualDescendants().OfType<Button>().Single(b =>
+                    Avalonia.Automation.AutomationProperties.GetAutomationId(b) == "Framelet.HistoryRow.0");
+                Click(picker, row);
+                var result = (Task)picker.GetType().GetProperty("Completion")!.GetValue(picker)!;
+                await result.WaitAsync(TimeSpan.FromSeconds(3));
+                var choice = result.GetType().GetProperty("Result")!.GetValue(result)!;
+                var selected = choice.GetType().GetProperty("Item")!.GetValue(choice)!;
+                check(hold is not null && !picker.IsVisible && shell.IsVisible && !chat.IsVisible && ReferenceEquals(sample, selected) &&
+                    ReferenceEquals(editor, Find<ChatTextEditor>(shell, "Editor")) && editor.Text == before,
+                    "clicking a real history row leaves the active bubble and composer intact");
+                var write = (Task)shelf.GetType().GetMethod("WriteAsync")!.Invoke(shelf, [selected, CancellationToken.None])!;
+                await write;
+                var receipt = write.GetType().GetProperty("Result")!.GetValue(write)!;
+                bool Current() => (bool)shelf.GetType().GetMethod("IsCurrent")!.Invoke(shelf, [receipt])!;
+                Task<bool> Verify(CancellationToken token) => (Task<bool>)shelf.GetType().GetMethod("MatchesAsync")!.Invoke(shelf, [receipt, token])!;
+                return destination is not null && await (Task<bool>)destination.GetType().GetMethod("PasteAsync")!.Invoke(destination,
+                    [new Func<bool>(Current), new Func<CancellationToken, Task<bool>>(Verify), CancellationToken.None, true, selected, host.Services])!;
+            }
+            finally { if (picker.IsVisible) picker.Close(); }
+        }
+
         try
         {
-            picker.Show(shell);
-            await Pump(host, 12);
-            var row = picker.GetVisualDescendants().OfType<Button>().Single(b =>
-                Avalonia.Automation.AutomationProperties.GetAutomationId(b) == "Framelet.HistoryRow.0");
-            Click(picker, row);
-            var result = (Task)picker.GetType().GetProperty("Completion")!.GetValue(picker)!;
-            await result.WaitAsync(TimeSpan.FromSeconds(3));
-            var choice = result.GetType().GetProperty("Result")!.GetValue(result)!;
-            var selected = choice.GetType().GetProperty("Item")!.GetValue(choice)!;
-            check(hold is not null && !picker.IsVisible && shell.IsVisible && !chat.IsVisible && ReferenceEquals(sample, selected) &&
-                ReferenceEquals(editor, Find<ChatTextEditor>(shell, "Editor")) && editor.Text == before,
-                "clicking a real history row leaves the active bubble and composer intact");
-            var write = (Task)shelf.GetType().GetMethod("WriteAsync")!.Invoke(shelf, [selected, CancellationToken.None])!;
-            await write;
-            var receipt = write.GetType().GetProperty("Result")!.GetValue(write)!;
-            bool Current() => (bool)shelf.GetType().GetMethod("IsCurrent")!.Invoke(shelf, [receipt])!;
-            Task<bool> Verify(CancellationToken token) => (Task<bool>)shelf.GetType().GetMethod("MatchesAsync")!.Invoke(shelf, [receipt, token])!;
-            var former = shell.FocusManager?.GetFocusedElement()?.GetType().Name ?? "no field";
-            var sent = destination is not null && await (Task<bool>)destination.GetType().GetMethod("PasteAsync")!.Invoke(destination,
-                [new Func<bool>(Current), new Func<CancellationToken, Task<bool>>(Verify), CancellationToken.None, true])!;
+            var sample = Get("Core.Clip").GetMethod("Plain")!.Invoke(null, ["clipboard fixture", null])!;
+            var sent = await ChooseAsync(sample);
             await Pump(host, 10);
-            check(sent && manager.CaptureNavigationSnapshot() == source && editor.Text == before[..3] + "clipboard fixture" + before[7..] && manager.Current.Input.ActiveDraft.Text == editor.Text,
-                $"verified history paste replaces only the selected range in the original floating draft (active {shell.IsActive}, {former} → {shell.FocusManager?.GetFocusedElement()?.GetType().Name}, sent {sent}, focus {editor.IsKeyboardFocusWithin})");
+            check(sent && manager.CaptureNavigationSnapshot() == source && editor.Text == before[..3] + "clipboard fixture" + before[7..] &&
+                draft.Text == editor.Text && editor.IsKeyboardFocusWithin, "verified paste replaces only the selected text in the original floating draft");
+            editor.Text = before;
+            using var pixels = new SKBitmap(90, 61);
+            pixels.Erase(new SKColor(24, 151, 168));
+            var picture = Get("Core.Clip").GetMethod("Picture")!.Invoke(null, [pixels, null, CancellationToken.None])!;
+            var pasted = await ChooseAsync(picture);
+            check(pasted && draft.AttachmentsSource.Count == attachments.Length + 1 && draft.AttachmentsSource.Items.Last() is FileAttachment { IsImage: true },
+                "a selected picture is already attached once when the single paste operation returns");
+            await Pump(host, 14);
+            check(manager.CaptureNavigationSnapshot() == source && draft.Text == before && draft.AttachmentsSource.Count == attachments.Length + 1 &&
+                editor.IsKeyboardFocusWithin && field.SelectionStart == 3 && field.SelectionLength == 4,
+                "image paste retains the selection and draft without a delayed second attachment");
         }
         finally
         {
-            if (picker.IsVisible) picker.Close();
+            foreach (var image in draft.AttachmentsSource.Items.OfType<FileAttachment>().Where(a => !attachments.Contains(a)).ToArray())
+                draft.RemoveAttachment(image);
             editor.Text = before;
         }
+        await Pump(host, 8);
     }
 
     private static async Task AttachAsync(IModTestContext host, OfflineDesktop desktop, Window shell, ChatWindow chat,
@@ -457,6 +481,12 @@ internal static class CompanionChecks
         {
             if (window.GetType().Name == "ClipboardPicker") picker = window;
         }, RoutingStrategies.Direct, true);
+        var editor = Find<ChatTextEditor>(shell, "Editor")!;
+        var field = editor.GetVisualDescendants().OfType<AvaloniaEdit.TextEditor>().Single();
+        shell.Activate();
+        editor.Focus();
+        await Pump(host, 8);
+        field.Select(2, 3);
         Click(shell, Find<Button>(shell, "Add")!);
         await Wait(host, () => action is { IsEffectivelyVisible: true }, "history attachment command");
         action!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -472,6 +502,8 @@ internal static class CompanionChecks
             draft.Text == text && transport.Requests == requests && before == await clipboard.TryGetTextAsync() &&
             shell.GetVisualDescendants().OfType<ModAttachmentContentHost>().Any(c => c.Attachment == attachment && c.Child != c.FallbackContent),
             "the bubble renders a saved Framelet color while preserving the draft, request count and clipboard");
+        check(shell.IsActive && editor.IsKeyboardFocusWithin && field.SelectionStart == 2 && field.SelectionLength == 3,
+            "attaching a favorite returns keyboard focus and the original selection to the bubble");
         Save((Control)shell.Content!, output, "linked-history-attachment");
         draft.RemoveAttachment(attachment);
         await Pump(host, 10);
