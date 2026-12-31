@@ -99,10 +99,13 @@ internal sealed class ChatBridge(ChatWindow host, ChatletSettings settings, Func
     {
         var root = Current;
         if (agentId == Guid.Empty || !root.HasSubagents || root.Data.IsDisposed || Manager.CaptureNavigationSnapshot().WasSwitching) return false;
-        // Let the host validate branch membership before switching windows. A missing or
-        // retired child should not dismiss the bubble that made the request.
+        // OpenSubagent silently ignores a missing child and can leave a previous tab open.
+        // Confirm the host actually selected this child before dismissing the bubble.
         Host.OpenSubagent(agentId);
-        if (root != Current || Host.RightSidebar is not { IsOpened: true, ActiveTabId: "everywhere.tab.subagents" }) return false;
+        if (root != Current || Host.RightSidebar is not { IsOpened: true, ActiveTabId: "everywhere.tab.subagents" } ||
+            Host.FindControl<Border>("RightSidebarContentHost")?.Child is not ChatSubagentSidebar sidebar || sidebar.ChatContext != root ||
+            sidebar.FindControl<Control>("Detail") is not { IsVisible: true, DataContext: NestedChatContext child } ||
+            child.Root != root || child.Data.IsDisposed || child.Data.Metadata.Id != agentId) return false;
         Run(Intent.Full);
         return Host.IsVisible && root == Current;
     }

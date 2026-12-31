@@ -131,9 +131,14 @@ internal static class SubagentChecks
                 tideChat.SelectedNodes[^1] == childTail && model.Requests == requests,
                 "following a child never changes the selected branch, drafts, or model traffic");
             Save(sidebar, output, "subagent-sidebar", 1.5);
-            native.RightSidebar.CloseTab("everywhere.tab.subagents");
             bridge.Run(Intent.Expand);
             await Pump(host, 16);
+            check(native.RightSidebar.ActiveTabId == "everywhere.tab.subagents" && Request(id, Guid.Empty) && !Request(id, Guid.NewGuid()),
+                "an already open agent tab cannot acknowledge a different, unavailable child");
+            await Pump(host, 16);
+            check(!native.IsVisible && shell.IsVisible && root.Input.Draft.Text == draft && model.Requests == requests,
+                "stale child navigation leaves the bubble and its draft in place");
+            native.RightSidebar.CloseTab("everywhere.tab.subagents");
             check(Request(id, Guid.Empty), "the inspector can query a fresh child entry after switching surfaces");
             var extra = await root.DispatchAsync(() => root.Data.StartTurn(new UserChatMessage("Check the second route", [])));
             await Pump(host, 8);
