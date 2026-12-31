@@ -103,42 +103,35 @@ internal static class ActionsChecks
         await Pump(host);
         check(selected.OpenAIResponsesOptions.SelectedReasoningEffort == "high" && offline.Requests == count,
             "the bubble applies only a reasoning value advertised by the active host model");
-        check(!EffortChoices.TryApply(selected.OpenAIResponsesOptions, selected.Configuration, "unsupported", EffortToggle.On) &&
-            !EffortChoices.TryApply(selected.OpenAIResponsesOptions, selected.Configuration, null, EffortToggle.Off) &&
+        check(!EffortChoices.TryApply(selected.OpenAIResponsesOptions, selected.Configuration, "unsupported", ReasoningToggleState.On) &&
+            !EffortChoices.TryApply(selected.OpenAIResponsesOptions, selected.Configuration, null, ReasoningToggleState.Off) &&
             selected.OpenAIResponsesOptions.SelectedReasoningEffort == "high", "out-of-range and unsupported toggle changes are rejected");
         await Show("Effort", "Effort.1", "menu-effort-current");
         var staleOption = popups["Effort.1"];
-        model.Settings.Model.SelectedCustomAssistant = first;
+        model.SelectedCustomAssistant = first;
         staleOption.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         await Pump(host, 5);
-        check(selected.OpenAIResponsesOptions.SelectedReasoningEffort == "high" && model.Settings.Model.SelectedCustomAssistant == first,
+        check(selected.OpenAIResponsesOptions.SelectedReasoningEffort == "high" && model.SelectedCustomAssistant == first && model.Settings.Model.SelectedCustomAssistant == selected,
             "switching models invalidates an open reasoning picker");
-        model.Settings.Model.SelectedCustomAssistant = selected;
-        if (selected.Configuration.GetType().GetProperty("DefaultReasoningCapabilities") is { CanWrite: true } capabilities)
-        {
-            selected.Configuration.Schema = ModelProviderSchema.OpenAI;
-            selected.OpenAIOptions.ReasoningEffort = null;
-            var values = capabilities.PropertyType.GetProperty("EffortValues")!.PropertyType;
-            capabilities.SetValue(selected.Configuration, Activator.CreateInstance(capabilities.PropertyType, true, Activator.CreateInstance(values)));
-            shell.Refresh();
-            await Pump(host, 8);
-            await Show("Effort", "Effort.Off", "menu-toggle");
-            popups["Effort.Off"].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            await Pump(host, 4);
-            check(EffortChoices.Read(selected.OpenAIOptions, selected.Configuration) is { Mode: EffortMode.Disabled, CanToggle: true, EffortValues.Count: 0 },
-                "a toggle-only assistant honors Off without synthetic effort levels");
-            await Show("Effort", "Effort.On", "menu-toggle-on");
-            popups["Effort.On"].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            await Pump(host, 3);
-            check(EffortChoices.Read(selected.OpenAIOptions, selected.Configuration).Mode == EffortMode.Enabled,
-                "the native reasoning switch can be enabled again from the bubble");
-        }
-        else
-        {
-            selected.OpenAIResponsesOptions.ReasoningEffort = "  low ｜ high ";
-            check(EffortChoices.Read(selected.OpenAIResponsesOptions, selected.Configuration) is { CanToggle: false, EffectiveEffort: "high", EffortValues.Count: 2 },
-                "older effort-only hosts resolve full-width separators without showing a fictitious switch");
-        }
+        model.SelectedCustomAssistant = selected;
+        selected.OpenAIResponsesOptions.ReasoningEffort = "  low ｜ high ";
+        check(selected.OpenAIResponsesOptions.ResolveReasoning(selected.Configuration) is { CanToggle: false, EffectiveEffort: "high", EffortValues.Count: 2 },
+            "effort-only providers resolve full-width separators without showing a fictitious switch");
+        selected.Configuration.Schema = ModelProviderSchema.OpenAI;
+        selected.OpenAIOptions.ReasoningEffort = null;
+        selected.Configuration.DefaultReasoningCapabilities = new(true, default);
+        shell.Refresh();
+        await Pump(host, 8);
+        await Show("Effort", "Effort.Off", "menu-toggle");
+        popups["Effort.Off"].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await Pump(host, 4);
+        check(selected.OpenAIOptions.ResolveReasoning(selected.Configuration) is { Mode: ReasoningMode.Disabled, CanToggle: true, EffortValues.Count: 0 },
+            "a toggle-only assistant honors Off without synthetic effort levels");
+        await Show("Effort", "Effort.On", "menu-toggle-on");
+        popups["Effort.On"].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await Pump(host, 3);
+        check(selected.OpenAIOptions.ResolveReasoning(selected.Configuration).Mode == ReasoningMode.Enabled,
+            "the native reasoning switch can be enabled again from the bubble");
         shell.Refresh();
         await Pump(host, 6);
         await Show("More", "Models", "menu-expanded");
@@ -147,8 +140,10 @@ internal static class ActionsChecks
         var target = model.Settings.Model.CustomAssistants.IndexOf(first) + 1;
         popups["Model" + target].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         await Pump(host, 8);
-        check(model.Settings.Model.SelectedCustomAssistant == first && Find<ChatCustomAssistantSelector>(shell, "Assistant")?.SelectedItem == first,
-            "the More menu and the native chat assistant selector share one selection");
+        await Wait(host, () => root.Data.Metadata.CustomAssistantId == first.Id, "the menu updates local conversation metadata");
+        check(model.SelectedCustomAssistant == first && model.Settings.Model.SelectedCustomAssistant == selected &&
+            Find<ChatCustomAssistantSelector>(shell, "Assistant")?.SelectedItem == first,
+            "the More menu and the native selector share this conversation's assistant without changing the default");
         check(root.Input.Draft.Text == "保留草稿" && offline.Requests == count && !native.IsVisible,
             "using the menus never submitted or replaced the draft or exposed the hidden window");
         check(!popups.ContainsKey("SendStrategy1"), "the model menu has no immediate shortcut");

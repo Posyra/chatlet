@@ -15,6 +15,7 @@ namespace Posyra.Chatlet.Proof;
 internal sealed class OfflineModel : IModelSessionFactory
 {
     public int Requests { get; private set; }
+    public string? ModelId { get; private set; }
     public bool Hold { get => Volatile.Read(ref _hold); set => Volatile.Write(ref _hold, value); }
     private bool _hold;
     public bool Fail { get; set; }
@@ -23,7 +24,7 @@ internal sealed class OfflineModel : IModelSessionFactory
     public string? Reasoning { get; set; }
     public int StreamDelay { get; set; }
     public const string Answer = "The lighthouse is at the eastern end of the bay.";
-    public ModelSession Create(Assistant assistant) => new Session(assistant.Configuration, new LocalClient(this));
+    public ModelSession Create(Assistant assistant) => new Session(assistant.Configuration, new LocalClient(this, assistant.Configuration.ModelId));
 
     private sealed class Session(AssistantConfiguration config, AI.IChatClient client) : ModelSession(config,
         new ModelConnection(config.Schema, "https://chatlet.invalid/", null, new HttpClient(new NoNetwork()), null, 0))
@@ -36,7 +37,7 @@ internal sealed class OfflineModel : IModelSessionFactory
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token) =>
             throw new InvalidOperationException("The offline vision test cannot access a provider.");
     }
-    private sealed class LocalClient(OfflineModel owner) : AI.IChatClient
+    private sealed class LocalClient(OfflineModel owner, string? modelId) : AI.IChatClient
     {
         public object? GetService(Type serviceType, object? serviceKey = null) => serviceKey is null && serviceType.IsInstanceOfType(this) ? this : null;
         public void Dispose() { }
@@ -46,6 +47,7 @@ internal sealed class OfflineModel : IModelSessionFactory
             AI.ChatOptions? options = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            owner.ModelId = modelId;
             owner.Requests++;
             owner.Received = messages.Last(m => m.Role == AI.ChatRole.User);
             while (owner.Hold) await Task.Delay(10, cancellationToken);

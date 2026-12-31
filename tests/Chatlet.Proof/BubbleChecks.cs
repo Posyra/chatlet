@@ -100,8 +100,10 @@ internal static class BubbleChecks
                     win.GetVisualDescendants().OfType<BufferedMarkdownRenderer>().Any(r => r.DocumentUpdate is not null), "expanded bubble retains unsent text and renders Markdown");
                 var picker = Find<ChatCustomAssistantSelector>(win,"Assistant")!;
                 picker.SelectedItem = firstAssistant;
-                check(settings.Model.SelectedCustomAssistant == firstAssistant, "changing the native assistant selector updates host selection");
-                settings.Model.SelectedCustomAssistant = second;
+                await Wait(host, () => root.Data.Metadata.CustomAssistantId == firstAssistant.Id, "native selector updates this chat");
+                check(native.ViewModel.SelectedCustomAssistant == firstAssistant && settings.Model.SelectedCustomAssistant == second,
+                    "changing the native assistant selector preserves the next chat's default");
+                native.ViewModel.SelectedCustomAssistant = second;
                 await Pump(host);
                 check(picker.SelectedItem == second, "assistant changes made outside the bubble propagate back");
                 Find<Button>(win, "Full")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

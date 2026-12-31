@@ -9,6 +9,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using AvaloniaEdit;
+using Everywhere.AI;
 using Everywhere.Chat;
 using Everywhere.Configuration;
 using Everywhere.StrategyEngine;
@@ -94,7 +95,7 @@ internal sealed partial class Composer : Border, IDisposable
         _assistant = new ChatCustomAssistantSelector { MaxWidth = 194, HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Center, ItemsSource = _model.Settings.Model.CustomAssistants }.Named("Assistant");
         _assistant.PropertyChanged += AssistantChanged;
-        _model.Settings.Model.PropertyChanged += ModelChanged;
+        _model.PropertyChanged += ModelChanged;
         var buttonSize = compact ? 29 : 33;
         _add = kit.Button(Glyph.Plus, null, Of("添加附件", "Add an attachment"), ShowAttachments, height: buttonSize, iconSize: 18).Named("Add");
         _screen = kit.Button(Glyph.Focus2, null, Of("从屏幕选择元素", "Pick a screen element"), () => bridge.Run(Intent.Pick), height: buttonSize, iconSize: 18).Named("Screen");
@@ -296,7 +297,7 @@ internal sealed partial class Composer : Border, IDisposable
                 _selectionCount.Text = Of($"已选 {n} 个元素", $"{n} selected");
                 _addElement.IsEnabled = draft.Attachments.Count < _model.PersistentState.MaxChatAttachmentCount && _model.PickVisualElementCommand.CanExecute(null);
             }
-            _assistant.SelectedItem = _model.Settings.Model.SelectedCustomAssistant;
+            _assistant.SelectedItem = _model.SelectedCustomAssistant;
             _editor.PlaceholderText = _model.IsBusy ? Of("继续输入，排队或引导…", "Queue or steer…") :
                 _bridge.Current.Data.HasHistory ? Of("接着问…", "Ask a follow-up…") : Of("问问 Everywhere…", "Ask Everywhere…");
             _stop.IsVisible = _model.IsBusy;
@@ -330,15 +331,23 @@ internal sealed partial class Composer : Border, IDisposable
 
     private void ModelChanged(object? sender, PropertyChangedEventArgs args)
     {
-        if (args.PropertyName == nameof(ModelSettings.SelectedCustomAssistant))
+        if (args.PropertyName == nameof(ChatWindowViewModel.SelectedCustomAssistant))
             Avalonia.Threading.Dispatcher.UIThread.Post(Refresh);
     }
 
     private void AssistantChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
     {
-        if (!_disposed && !_updating && args.Property == ChatCustomAssistantSelector.SelectedItemProperty &&
-            _assistant.SelectedItem is { } selection && _model.Settings.Model.CustomAssistants.Contains(selection))
-            _model.Settings.Model.SelectedCustomAssistant = selection;
+        if (_disposed || _updating || args.Property != ChatCustomAssistantSelector.SelectedItemProperty) return;
+        if (_assistant.SelectedItem is not { } selection || !TrySelectAssistant(selection)) Refresh();
+    }
+
+    // The host owns the choice of updating one conversation or the default for a new chat.
+    private bool TrySelectAssistant(CustomAssistant selection)
+    {
+        if (_disposed || !_bridge.Settings.HasAssistantPicker || !CanEditCurrentDraft || _bridge.SwitchingSession ||
+            _bridge.Current.Data.IsDisposed || !_model.Settings.Model.CustomAssistants.Contains(selection)) return false;
+        _model.SelectedCustomAssistant = selection;
+        return true;
     }
 
     private void EditorChanged(object? sender, AvaloniaPropertyChangedEventArgs change)
@@ -370,10 +379,7 @@ internal sealed partial class Composer : Border, IDisposable
         {
             var index = args.Key == Key.D0 ? 9 : args.Key - Key.D1;
             if (index < _model.Settings.Model.CustomAssistants.Count)
-            {
-                _model.Settings.Model.SelectedCustomAssistant = _model.Settings.Model.CustomAssistants[index];
-                args.Handled = true;
-            }
+                args.Handled = TrySelectAssistant(_model.Settings.Model.CustomAssistants[index]);
             return;
         }
         if (args.KeyModifiers == (OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control) && args.Key == Key.K && _prompts.IsVisible)
@@ -398,7 +404,7 @@ internal sealed partial class Composer : Border, IDisposable
     public void Dispose()
     {
         _disposed = true;
-        _model.Settings.Model.PropertyChanged -= ModelChanged;
+        _model.PropertyChanged -= ModelChanged;
         _editor.PropertyChanged -= EditorChanged;
         _editor.PropertyChanged -= FocusChanged;
         _editor.RemoveHandler(KeyDownEvent, EditorKeyDown);
