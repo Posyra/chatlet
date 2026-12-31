@@ -91,9 +91,12 @@ def run(host: Path, candidate: str | None) -> None:
             del env[key]
     suite = ['dotnet', PROOF / 'bin/Debug/net11.0/Chatlet.Proof.dll', 'proof-out']
     subprocess.run([*suite, '--integration', '--bundle'], env=env, check=True)
-    if sys.platform == 'linux' and os.getenv('GITHUB_ACTIONS') == 'true':
+    if os.getenv('GITHUB_ACTIONS') == 'true':
+        # Check the exact promoted archive alongside both public ZIPs on every native host.
+        # Windows runners need not have a CJK font installed.
         prepare_companions()
-        subprocess.run([*suite, '--companions'], env=env, check=True, timeout=150)
+        language = ['--english'] if sys.platform == 'win32' else []
+        subprocess.run([*suite, '--companions', *language], env=env, check=True, timeout=240)
     # The platform checks run in a separate process, only on the disposable GitHub-hosted desktops.
     if os.getenv('GITHUB_ACTIONS') == 'true' and os.getenv('RUNNER_ENVIRONMENT') == 'github-hosted':
         for mode in ('--native-window',):
