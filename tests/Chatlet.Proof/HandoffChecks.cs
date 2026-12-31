@@ -11,7 +11,6 @@ using Everywhere.Views;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Posyra.Chatlet.Services;
-using Posyra.Chatlet.Platform;
 using Posyra.Chatlet.Ui;
 using Posyra.Chatlet.Views;
 using static Posyra.Chatlet.Proof.Tools;
@@ -80,12 +79,11 @@ internal static class HandoffChecks
         shell.PropertyChanged += ObserveShell;
         try
         {
-            var starter = native.FindControl<Control>("ChatEmptyStateView");
-            var reduced = MotionPreference.ReducedProperty;
-            var beforeMotion = starter is not null && reduced is not null && starter.GetValue(reduced);
+            var starter = native.FindControl<Control>("ChatEmptyStateView")!;
+            var reduced = ShadUI.MotionAssist.IsReducedMotionProperty;
+            var beforeMotion = starter.GetValue(reduced);
             bridge.Run(Intent.Full);
-            if (starter is not null && reduced is not null)
-                check(starter.GetValue(reduced), "only the covered starter view settles immediately during the shared zoom");
+            check(starter.GetValue(reduced), "only the covered starter view settles immediately during the shared zoom");
             var image = Find<FullPreview.PreviewSurface>(shell, "Transition.Full");
             check(maskedOnOpen && native.IsVisible && native.Opacity == 0 && shell.IsVisible && image is { Source: null },
                 "cover the real chat before Show and start zoom without capturing the transient drawer overlay");
@@ -100,8 +98,7 @@ internal static class HandoffChecks
                     $"the covered and live templates have the same background luminance ({sample:F1} and {final:F1})");
                 after.Visual.Source!.Save(Path.Combine(output, "handoff-after.png"), PngBitmapEncoderOptions.Default);
             }
-            if (starter is not null && reduced is not null)
-                check(starter.GetValue(reduced) == beforeMotion, "revealing the chat restores the original starter motion preference");
+            check(starter.GetValue(reduced) == beforeMotion, "revealing the chat restores the original starter motion preference");
             check(!hiddenFirst && overlap && image?.Source is null,
                 "the real chat is visible under the seated preview before it retires, without a gap or retained snapshot");
             bridge.Run(Intent.Expand);

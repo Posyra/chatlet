@@ -8,6 +8,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Everywhere.Chat.Links;
 using Posyra.Chatlet.Core;
+using Posyra.Chatlet.Platform;
 using Posyra.Chatlet.Services;
 using Posyra.Chatlet.Ui;
 using static Posyra.Chatlet.Core.Tr;
@@ -73,6 +74,7 @@ internal sealed partial class FloatingChat : Window, IDisposable
     private void Configure()
     {
         RequestedThemeVariant = _kit.Theme;
+        MotionPreference.Apply(this, _s.Motion);
         Topmost = _s.IsAlwaysOnTop;
         _stage.Style(_kit, _s.HasShadow);
     }

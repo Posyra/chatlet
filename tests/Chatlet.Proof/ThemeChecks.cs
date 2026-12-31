@@ -4,7 +4,12 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Everywhere.Modding.Testing;
 using Everywhere.Views;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Posyra.Chatlet.Platform;
 using Posyra.Chatlet.Services;
+using ShadUI;
+using static Posyra.Chatlet.Proof.Tools;
 using Posyra.Chatlet.Ui;
 
 namespace Posyra.Chatlet.Proof;
@@ -13,6 +18,7 @@ internal static class ThemeChecks
 {
     public static async Task RunAsync(IModTestContext host, Action<bool, string> check)
     {
+        await MotionAsync(host, check);
         var app = Application.Current!;
         var requested = app.RequestedThemeVariant;
         var appearance = AppearanceManager.Shared;
@@ -79,6 +85,44 @@ internal static class ThemeChecks
             app.RequestedThemeVariant = requested;
             await Settle();
         }
+    }
+
+    private static async Task MotionAsync(IModTestContext host, Action<bool, string> check)
+    {
+        var saved = MotionAssist.IsReducedMotion;
+        var settings = new ChatletSettings { Motion = MotionChoice.System };
+        var logger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Chatlet.Motion");
+        try
+        {
+            MotionAssist.IsReducedMotion = false;
+            using var windows = new RoutingChecks();
+            using var session = new ChatSession(host.Services, settings, _ => false, logger);
+            session.Start();
+            var root = session.Bridge.Manager.CreateChat(true);
+            root.Input.Draft.Text = "Draft across motion changes";
+            session.Bridge.Run(Intent.Expand);
+            await Pump(host, 22);
+            var shell = windows.Bubble!;
+            var before = Find<ChatTextEditor>(shell, "Editor")!;
+            check(MotionPreference.Resolve(MotionChoice.System) == MotionChoice.Full && !MotionAssist.GetIsReducedMotion(before),
+                "an explicit host motion override takes precedence over a second OS lookup");
+            MotionAssist.IsReducedMotion = true;
+            await Pump(host, 12);
+            var after = Find<ChatTextEditor>(shell, "Editor")!;
+            check(MotionPreference.Resolve(MotionChoice.System) == MotionChoice.Reduced && MotionAssist.GetIsReducedMotion(after) &&
+                after.Text == root.Input.Draft.Text && !ReferenceEquals(before, after),
+                "a live host preference reaches an open bubble and native editor without losing its draft");
+            settings.Motion = MotionChoice.Off;
+            await Pump(host, 12);
+            var still = Find<ChatTextEditor>(shell, "Editor")!;
+            MotionAssist.IsReducedMotion = false;
+            await Pump(host, 8);
+            check(MotionPreference.Resolve(settings.Motion) == MotionChoice.Off && MotionAssist.GetIsReducedMotion(still) &&
+                Find<ChatTextEditor>(shell, "Editor") == still && !MotionAssist.IsReducedMotion,
+                "the local Off preference stays scoped to Chatlet when the host resumes animations");
+            session.Bridge.Run(Intent.Hide);
+        }
+        finally { MotionAssist.IsReducedMotion = saved; }
     }
 
     private static double Ratio(Color a, Color b)

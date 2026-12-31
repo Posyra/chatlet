@@ -2,6 +2,7 @@
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Posyra.Chatlet.Platform;
 using Posyra.Chatlet.Services;
 
 namespace Posyra.Chatlet.Ui;
@@ -53,7 +54,8 @@ internal sealed partial class Kit
     public Motion Motion { get; }
     public ThemeVariant Theme => SourceTheme == ThemeChoice.System ? ThemeVariant.Default : IsDark ? ThemeVariant.Dark : ThemeVariant.Light;
     public static Kit For(ChatletSettings settings) => new(ClientTheme.Dark, settings.Palette, settings.Motion, settings.Theme);
-    public bool Matches(ChatletSettings settings) => SourceTheme == settings.Theme && _palette == settings.Palette && _motion == settings.Motion;
+    public bool Matches(ChatletSettings settings) => SourceTheme == settings.Theme && _palette == settings.Palette &&
+        _motion == settings.Motion && Motion.Mode == MotionPreference.Resolve(settings.Motion);
 
     public Kit(bool isDark, PaletteChoice palette, MotionChoice motion, ThemeChoice? theme = null)
     {

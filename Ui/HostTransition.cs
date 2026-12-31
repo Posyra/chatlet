@@ -27,8 +27,8 @@ internal sealed class HostTransition(Window host) : IDisposable
         Reset();
         // Only settle the covered starter grid. Its own compact-to-wide animation can
         // otherwise outlive the zoom and swap a narrow snapshot for a wide live layout.
-        if (emptyState is not null && MotionPreference.ReducedProperty is { } reduced)
-            _emptyMotion = emptyState.SetValue(reduced, true, BindingPriority.Animation);
+        if (emptyState is not null)
+            _emptyMotion = emptyState.SetValue(ShadUI.MotionAssist.IsReducedMotionProperty, true, BindingPriority.Animation);
         _nativeCover = MacPresentation.Cover(host);
         if (_nativeCover is null) Start(0, false);
     }

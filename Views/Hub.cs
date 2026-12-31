@@ -9,6 +9,7 @@ using Avalonia.VisualTree;
 using Everywhere.I18N;
 using Everywhere.Views;
 using Posyra.Chatlet.Core;
+using Posyra.Chatlet.Platform;
 using Posyra.Chatlet.Services;
 using Posyra.Chatlet.Ui;
 using static Posyra.Chatlet.Core.Tr;
@@ -126,6 +127,7 @@ internal sealed partial class Hub : Border, IMainViewNavigationTopLevelItem, IDi
             _framelet = _session.Bridge.HasFramelet;
             _keyLabel = KeyLabel();
             _k = Kit.For(_s);
+            MotionPreference.Apply(this, _s.Motion);
             _menu = new(_k);
             Background = _k.Ground;
             _root.Margin = Narrow ? new Thickness(12, 15) : new Thickness(22, 18, 22, 16);

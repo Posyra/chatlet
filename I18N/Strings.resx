@@ -37,7 +37,7 @@
   <data name="Chatlet_EscapeChoice_Fold" xml:space="preserve"><value>Fold, then hide</value></data>
   <data name="Chatlet_EscapeChoice_Hide" xml:space="preserve"><value>Hide immediately</value></data>
   <data name="Chatlet_EscapeChoice_Full" xml:space="preserve"><value>Return to full chat</value></data>
-  <data name="Chatlet_MotionChoice_System" xml:space="preserve"><value>System</value></data>
+  <data name="Chatlet_MotionChoice_System" xml:space="preserve"><value>Follow Everywhere</value></data>
   <data name="Chatlet_MotionChoice_Full" xml:space="preserve"><value>Full motion</value></data>
   <data name="Chatlet_MotionChoice_Reduced" xml:space="preserve"><value>Gentle fades</value></data>
   <data name="Chatlet_MotionChoice_Off" xml:space="preserve"><value>Off</value></data>

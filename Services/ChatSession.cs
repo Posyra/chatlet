@@ -82,6 +82,7 @@ internal sealed partial class ChatSession : IDisposable
         _host.PropertyChanged += Visibility;
         _host.AddHandler(InputElement.KeyDownEvent, HostKeyDown, RoutingStrategies.Tunnel);
         _s.PropertyChanged += SettingsChanged;
+        ShadUI.MotionAssist.IsReducedMotionChanged += MotionChanged;
         _clientTheme = new ClientTheme();
         WeakReferenceMessenger.Default.Register<ChatSession, CloakChatWindowMessage>(this,
             static (session, e) => session.OnUi(() => session.Cloaked(e.IsCloaked)));
@@ -129,6 +130,13 @@ internal sealed partial class ChatSession : IDisposable
         if (_disposed || _shell?.IsComposing == true) return;
         Run(_shell is { IsOpen: true, Mode: ViewChoice.Bubble, IsActive: true } ? Intent.Fold : Intent.Expand);
     }
+
+    private void MotionChanged(object? sender, bool reduced) => OnUi(() =>
+    {
+        if (_s.Motion != MotionChoice.System) return;
+        _styleDirty = true;
+        QueueUpdate();
+    });
 
     private void SettingsChanged(object? sender, PropertyChangedEventArgs args)
     {
@@ -404,6 +412,7 @@ internal sealed partial class ChatSession : IDisposable
         _host.PropertyChanged -= Visibility;
         _host.RemoveHandler(InputElement.KeyDownEvent, HostKeyDown);
         _s.PropertyChanged -= SettingsChanged;
+        ShadUI.MotionAssist.IsReducedMotionChanged -= MotionChanged;
         Keys.Changed -= Notify;
         Keys.Dispose();
         _tracker.Dispose();
