@@ -80,6 +80,7 @@ internal sealed class RoutingChecks : IDisposable
         var original = chat.ClientSize;
         var initialPin = chat.IsWindowPinned;
         check(chat.IsVisible && Entry(chat) is { IsEffectivelyVisible: true }, "full chat retains all native controls and mounts one title-bar action");
+        await SidebarControlsChecks.RunAsync(host, chat, this, output, check);
         var nativeText = chat.FindControl<ChatInputArea>("ChatInputArea")!.GetVisualDescendants().OfType<AvaloniaEdit.TextEditor>().First();
         nativeText.Select(2, 5);
         Click(chat, Entry(chat)!);

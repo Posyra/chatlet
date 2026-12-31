@@ -7,6 +7,8 @@ using Everywhere.Mods.Api;
 using Everywhere.Views;
 using Posyra.Chatlet.Core;
 using Posyra.Chatlet.Services;
+using Posyra.Chatlet.Ui;
+using Posyra.Chatlet.Views;
 using Tabler.Avalonia;
 
 namespace Posyra.Chatlet;
@@ -16,6 +18,7 @@ internal interface IChatExtensions
 {
     Control? EmptyState { get; }
     IDisposable RegisterTitle(Action show, string shortcut);
+    IDisposable RegisterSidebar(ChatSession session);
     void ShowHistory();
     bool ActivateInsights();
     IDisposable ProjectComposer(Panel above, Panel leading, Panel trailing);
@@ -25,8 +28,22 @@ internal interface IChatExtensions
 
 internal sealed class ChatExtensions(IChatApi chat) : IChatExtensions
 {
-    // Added in everywhere.api 1.1. The v1.0 registry returns null for this slot.
-    public Control? EmptyState => chat.UI.TryGetSlotControl("builtin.empty-state");
+    internal const string SidebarId = "posyra.chatlet.tab.controls";
+
+    public Control? EmptyState => chat.UI.TryGetSlotControl(ChatSlotIds.BuiltInEmptyState);
+
+    public IDisposable RegisterSidebar(ChatSession session)
+    {
+        var title = new DynamicLocaleKey(I18N.LocaleKey.Chatlet_Title);
+        // Only register a launcher. The host creates one tab on demand and owns its lease.
+        return chat.RightSidebar.RegisterTabTemplate(new ChatRightSidebarTabTemplate(SidebarId, title,
+            () => new ChatRightSidebarTabDescriptor(SidebarId, title, _ =>
+            {
+                var view = new Hub(SidebarId, session, () => session.Bridge.Run(Intent.Settings), sidebar: true).Named("Sidebar");
+                return new ChatSurfaceViewLease(view, view);
+            }, IconFactory: _ => Brand.Mark(16), Order: 140),
+            IconFactory: _ => Brand.Mark(22), Order: 140));
+    }
 
     public IDisposable RegisterTitle(Action show, string shortcut)
     {
@@ -76,7 +93,7 @@ internal sealed class ChatExtensions(IChatApi chat) : IChatExtensions
     }
 
     public IDisposable ProjectStarters(Panel target, bool allowFramelet) =>
-        chat.Projector.MountZone("empty-state.footer", Surface("starters"), target,
+        chat.Projector.MountZone(ChatSlotIds.EmptyStateFooter, Surface("starters"), target,
             new ChatSurfaceProjectionOptions(ConfigureControl: (control, contribution) =>
             {
                 if (!allowFramelet && contribution.Id.StartsWith("posyra.framelet.", StringComparison.Ordinal))

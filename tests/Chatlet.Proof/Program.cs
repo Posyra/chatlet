@@ -53,6 +53,12 @@ try
         ChatThemes.Install(Application.Current!);
         await host.ModManager.ImportDirectoryAsync(host.StagedModPaths.Single());
         Check(host.Mods.IsAvailable("everywhere.api"), "the SDK stages and activates the bundled Everywhere API");
+        if (args.Contains("--sidebar"))
+        {
+            LocaleManager.CurrentLocale = args.Contains("--english") ? LocaleName.En : LocaleName.ZhHans;
+            await SidebarControlsChecks.PackageAsync(host, zip, output, Check);
+            return;
+        }
         if (args.Contains("--subagents"))
         {
             LocaleManager.CurrentLocale = args.Contains("--english") ? LocaleName.En : LocaleName.ZhHans;

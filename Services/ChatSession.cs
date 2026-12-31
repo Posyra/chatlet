@@ -38,7 +38,7 @@ internal sealed partial class ChatSession : IDisposable
     private ClientTheme? _clientTheme;
     private readonly HostTransition _transition;
     private readonly bool _isolated;
-    private IDisposable? _title;
+    private IDisposable? _title, _sidebar;
     private FloatingChat? _shell;
     private bool _disposed, _internal, _queued, _explicit, _updatePosted, _styleDirty;
     private long _activationUntil;
@@ -78,6 +78,7 @@ internal sealed partial class ChatSession : IDisposable
     public void Start()
     {
         RegisterCompanions();
+        _sidebar = Bridge.Extensions?.RegisterSidebar(this);
         _host.PropertyChanged += Visibility;
         _host.AddHandler(InputElement.KeyDownEvent, HostKeyDown, RoutingStrategies.Tunnel);
         _s.PropertyChanged += SettingsChanged;
@@ -409,6 +410,8 @@ internal sealed partial class ChatSession : IDisposable
         _transition.Dispose();
         _title?.Dispose();
         _title = null;
+        _sidebar?.Dispose();
+        _sidebar = null;
         var restore = (_shell?.IsOpen == true || _localCapture is not null) && !exiting;
         _shell?.Dispose();
         Completion = Task.WhenAll(_retention, _captureJob, _shell?.Completion ?? Task.CompletedTask);

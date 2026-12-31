@@ -28,6 +28,7 @@ internal sealed partial class Hub : Border, IMainViewNavigationTopLevelItem, IDi
     private readonly ChatSession _session;
     private readonly ChatletSettings _s;
     private readonly Action _settings;
+    private readonly bool _sidebar;
     private readonly StackPanel _root = Col(15);
     private readonly ScrollViewer _scroll;
     private readonly Dictionary<string, Button> _buttons = [];
@@ -36,15 +37,16 @@ internal sealed partial class Hub : Border, IMainViewNavigationTopLevelItem, IDi
     private ActionsMenu? _menu;
     private bool _disposed, _attached, _queued, _busy;
     private int _breakpoint;
-    private bool _insights, _framelet;
+    private bool _insights, _framelet, _chinese;
     private string _keyLabel = string.Empty;
     private bool Narrow => _breakpoint < 1;
     private bool Stacked => _breakpoint < 2;
 
-    public Hub(string route, ChatSession session, Action openSettings)
+    public Hub(string route, ChatSession session, Action openSettings, bool sidebar = false)
     {
         RouteKey = route;
-        Name = "ChatletHub";
+        _sidebar = sidebar;
+        Name = sidebar ? "ChatletSidebar" : "ChatletHub";
         _session = session;
         _s = session.Bridge.Settings;
         _settings = openSettings;
@@ -95,7 +97,7 @@ internal sealed partial class Hub : Border, IMainViewNavigationTopLevelItem, IDi
         {
             _queued = false;
             if (_disposed || !_attached) return;
-            if (!_k.Matches(_s) || Breakpoint(Bounds.Width) != _breakpoint || _insights != _session.Bridge.HasInsights ||
+            if (_chinese != IsChinese || !_k.Matches(_s) || Breakpoint(Bounds.Width) != _breakpoint || _insights != _session.Bridge.HasInsights ||
                 _framelet != _session.Bridge.HasFramelet || _keyLabel != KeyLabel()) Rebuild();
             else Refresh();
         }, DispatcherPriority.Background);
@@ -118,6 +120,7 @@ internal sealed partial class Hub : Border, IMainViewNavigationTopLevelItem, IDi
             var key = _buttons.FirstOrDefault(entry => ReferenceEquals(entry.Value, focus)).Key;
             var offset = _scroll.Offset;
             Clear();
+            _chinese = IsChinese;
             _breakpoint = Breakpoint(Bounds.Width);
             _insights = _session.Bridge.HasInsights;
             _framelet = _session.Bridge.HasFramelet;
@@ -146,21 +149,26 @@ internal sealed partial class Hub : Border, IMainViewNavigationTopLevelItem, IDi
 
     private Control Header()
     {
-        var title = Col(2, _k.Text(Title, 22, weight: FontWeight.Bold),
-            _k.Text(Of("选择对话在哪里打开，随时接着聊。", "Choose where a chat opens and pick up where you left off."), 12.5, _k.Muted, wrap: true));
+        var summary = _sidebar ? Of("切换视图时保留当前对话和草稿。", "Switch views and keep your chat and draft.") :
+            Of("选择对话在哪里打开，随时接着聊。", "Choose where a chat opens and pick up where you left off.");
+        var title = Col(2, _k.Text(Title, _sidebar ? 19 : 22, weight: FontWeight.Bold),
+            _k.Text(summary, 12.5, _k.Muted, wrap: true));
         var settings = Of("全部设置", "All settings");
         var options = Id(_k.Button(Glyph.AdjustmentsHorizontal, Narrow ? null : settings, settings, _settings, Tone.Key, 32), "Settings");
         var brand = Columns("Auto,*,Auto", 11, Brand.Mark(Narrow ? 36 : 43), title, options);
         var actions = new WrapPanel { ItemSpacing = 7, LineSpacing = 6 };
         void Launch(Glyph icon, string title, Intent intent, Tone tone)
         {
-            var button = Id(_k.Button(icon, title, title, () => _session.Bridge.Run(intent), tone, 34), "Launch." + intent);
+            var button = Id(_k.Button(icon, title, title, () =>
+            {
+                if (_attached && !_disposed && _session.Bridge.FullEditor?.IsComposing != true) _session.Bridge.Run(intent);
+            }, tone, 34), "Launch." + intent);
             button.CornerRadius = new CornerRadius(11);
             actions.Children.Add(button);
         }
         Launch(Glyph.MessageCircle, Of("打开气泡", "Open bubble"), Intent.Expand, Tone.Solid);
         Launch(Glyph.CapsuleHorizontal, Of("胶囊", "Capsule"), Intent.Fold, Tone.Accent);
-        Launch(Glyph.ArrowsDiagonal, Of("完整聊天", "Full chat"), Intent.Full, Tone.Soft);
+        if (!_sidebar) Launch(Glyph.ArrowsDiagonal, Of("完整聊天", "Full chat"), Intent.Full, Tone.Soft);
         if (!Narrow) Launch(Glyph.Focus2, Of("找回位置", "Recenter"), Intent.Reset, Tone.Soft);
         return Col(14, brand, actions);
     }
