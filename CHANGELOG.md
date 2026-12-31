@@ -1,5 +1,23 @@
 # 更新日志 / Changelog
 
+## [1.4.0] - 2027-01-01
+
+### 在气泡中引导回复，从侧栏调整浮语
+
+- 在聊天右侧栏点 `+`，选择 **浮语**，即可查看和调整场景与视图。窄窗口也能看清入口和标签，调整设置不会切走当前对话。
+- 回复生成期间，排队消息留在队列里。点 **立即引导** 后，消息会进入对话。尚未处理的引导可改回排队、撤回到草稿或移除。折叠过程不再藏起引导消息。
+- 气泡与完整聊天共用当前会话的助手选择和推理选项。点开子助手活动或上下文洞察 1.6.0 的编队卡片，可在原生侧栏查看多轮记录。目标已失效时保留气泡和草稿。
+- 与帧贴 1.8.0 搭配时，从历史粘贴或添加附件后可在原选区继续输入。图片只添加一次。切换窗口、移动焦点或修改草稿后不会抢回输入位置。动画实时跟随宿主偏好。
+- **升级**　需要 Everywhere `1.0.0-canary.20261231.46` 或更新的 1.x 版本，并启用内置 `everywhere.api` 1.2 或更新的 1.x 版本。Canary 44、45 请保留 v1.3.0。帧贴与上下文洞察均为可选联动。
+
+### Steer replies in the bubble and manage Chatlet from the sidebar
+
+- Select `+` in the chat sidebar, then **Chatlet**. Adjust scenes and views without switching conversations. Controls and titles remain accessible in narrow windows.
+- Queued messages stay in the tray. **Steer now** moves a message into the conversation, where it stays visible even when activity is collapsed. Pending instructions can return to the queue, move back to the draft or be removed.
+- The bubble follows the assistant and reasoning options for this chat. Open a subagent’s conversation from activity or the Agents view in Context Insight 1.6.0. A stale link leaves the bubble and draft in place.
+- With Framelet 1.8.0, paste or attach from history and resume typing with the original selection. Images are attached once. Switching windows, moving focus or editing the draft prevents unwanted refocusing. Animations follow the host preference.
+- **Upgrade**　Use Everywhere `1.0.0-canary.20261231.46` or a newer 1.x build with the bundled `everywhere.api` 1.2 or later in the 1.x series enabled. Keep v1.3.0 on Canary 44 or 45. Framelet and Context Insight are optional.
+
 ## [1.3.0] - 2026-12-28
 
 ### 在浮语气泡中使用模组附件
