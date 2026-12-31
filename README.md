@@ -56,13 +56,23 @@ Get help, summarize or identify what you picked. The other actions adapt to your
 
 [![Quick actions with a separate send arrow next to each action](docs/examples/quick-actions.png)](docs/examples/quick-actions.png)
 
-Click the assistant name to switch models. The brain icon offers reasoning levels supported by the current model. Some models offer only an on/off choice. The control stays hidden when there are no options. **More** also contains model, reasoning, usage and placement controls. Use arrow keys to navigate and `Esc` to return.
+Click the assistant name to switch models. Everywhere remembers your choice for each existing conversation and restores it with the draft. Choosing an assistant in a blank chat sets the default for future chats. If you delete an assistant, Chatlet falls back to the current default.
+
+The brain icon offers reasoning levels supported by the current model. Some models offer only an on/off choice. The control stays hidden when there are no options. **More** also contains model, reasoning, usage and placement controls. Use arrow keys to navigate and `Esc` to return.
 
 [![Dark bubble with the grouped More menu, selected model, reasoning and usage](docs/examples/options.png)](docs/examples/options.png)
 
 | [![Expand provider-visible reasoning and tool activity](docs/examples/activity.png)](docs/examples/activity.png) | [![An unanswered question in the bubble](docs/examples/question.png)](docs/examples/question.png) |
 | --- | --- |
 | **Follow the work** · Expand Everywhere’s own activity cards for the reasoning content and tool results made available by the model and host. | **Stay in control** · Answer questions and review permissions in place. The capsule shows a pending request and leaves it for you to decide. |
+
+## Guide a reply in progress
+
+While a reply streams, expand the queue and click **Steer now** to add a correction. The message moves below the current reply. While it says **Waiting to steer**, choose **Queue** to defer it, click the pencil to return the text and attachments to your draft, or click × to remove it. If the queue is paused, choose **Resume**.
+
+[![Tide forecast subagent and a pending correction in the bubble](docs/examples/steering.png)](docs/examples/steering.png)
+
+Expand activity and click a subagent’s name to read its conversation in the right sidebar of full chat. Repeated calls to the same subagent appear together. You can also choose **Open agent chat** under **Agents** in the inline Context Insight view. Your original branch and draft stay in place.
 
 ## Install
 
@@ -98,13 +108,17 @@ Pick **Bubble**, **Capsule**, **Full** or your last manual choice for each of **
 
 **Style and behavior**　There are 85 options in seven groups. New installations start compact at 428 logical pixels wide and up to 496 high. The 194-wide capsule can show title and status, status alone or a small orb. Light, dark and accent changes follow Everywhere live by default. Override them with a fixed theme or one of six accents, then adjust spacing, type size, corners, opacity and shadow. Resizing sets a fixed height. Re-enable **Shorten for small conversations** to fit content. The old default of automatic brightness with Mint migrates once. Select Mint again to keep it.
 
-**Motion and docking**　Zoom takes 275 ms by default, adjustable from 100 to 550 ms. Follow reduced motion on Mac and Windows, choose gentle motion or turn it off. Large or cross-display transitions can use a lighter effect. Choose separate anchors for automatic and manual launch, including the pointer, last position, chat, corners or center.
+**Motion and docking**　Zoom takes 275 ms by default, adjustable from 100 to 550 ms. With **Follow Everywhere**, changes to the host’s motion settings take effect immediately. Select **Gentle fades** or **Off** for a separate Chatlet preference. Large or cross-display transitions can use a lighter effect. Choose separate anchors for automatic and manual launch, including the pointer, last position, chat, corners or center.
 
 **Pinning**　Outside clicks and other focus changes have separate rules. Folding starts immediately and returns to the capsule’s original spot. A bubble opened first folds to its own top-left corner. Drag the capsule to move its return point. The bubble can move independently. You can also fold after inactivity or hide on focus loss. Pin open, keep on top and lock position are independent controls. Menus, file picking, dragging and input method composition suspend folding.
 
 **Keyboard**　The send key follows Everywhere by default. Use `Ctrl/⌘+K` in the editor for quick actions, `Ctrl/⌘+O` for documents and `Ctrl/⌘+Shift+O` for images. Use `Ctrl/⌘+N` for a new chat, `Ctrl/⌘+H` for history, `Ctrl/⌘+D` to pin and `Ctrl/⌘+Alt+Arrows` to nudge. `Shift+F10` opens More. Global launch starts unbound.
 
 ## Title bar, extensions and sidebars
+
+In full chat, click `+` in the right sidebar and choose **Chatlet**. Adjust how selections, screenshots and Framelet open, or pause **Automatic**. Choose **Open bubble** or **Capsule** to switch views with your current draft.
+
+[![Chatlet scene preferences alongside an existing conversation](docs/examples/sidebar.png)](docs/examples/sidebar.png)
 
 **Switch to Chatlet** starts pinned in the chat title bar. If you unpin it, the action stays available in Everywhere’s extensions menu. Compatible tools and notices appear above the bubble editor. Scroll the area when it fills up or disable **Show chat extensions in the bubble**. The usage meter has its own switch.
 
@@ -122,7 +136,7 @@ A blank fixed-height bubble can show compatible starter actions. Start typing to
 
 [**Framelet 1.5+**](https://github.com/Posyra/framelet)　Press `F2` to select, annotate and ask. Open the reply directly in the bubble or deliver a draft first. Framelet can follow Chatlet’s two scene rules or choose one view for both. Choose **Capture and attach** or **Stitch and attach** in the [`+` menu](docs/examples/framelet-actions.png) to add the result to the current unsent draft. Screenshot questions, standalone annotation, clipboard editing and repeat capture are still available. Pin the final answer on your desktop without touching the clipboard.
 
-While typing in the bubble, open Framelet history with `Ctrl+Shift+V` or `⌘⇧V` on Mac. The bubble stays open while you pick a picture or text. Paste replaces the selected range. A change to the draft, conversation or input position cancels automatic paste.
+While typing in the bubble, open Framelet history with `Ctrl+Shift+V` or `⌘⇧V` on Mac. The bubble stays open. Choosing text replaces your selection. Hover over a picture for a larger preview. Selecting it adds an attachment and leaves the text and selection intact. After attaching an item from the `+` menu, keep typing in the same field. Chatlet leaves focus alone if you switched fields, changed chats or edited the draft. Moving the insertion point cancels automatic paste.
 
 [**Context Insight 1.4+**](https://github.com/Posyra/context-insight)　Click the live meter at the lower right of the composer or press `Ctrl/⌘+Shift+I`. Check the overview, timeline, browser, activity, agents or diagnostics in place. Choose **Back to chat** to continue. With local commands enabled in Context Insight, `/context timeline` opens that view directly. Add Framelet to pin a usage snapshot.
 

@@ -66,7 +66,7 @@ internal sealed class Gallery(IModTestContext host, string output, Action<bool,s
             check(Find<Button>(page,"Framelet")?.IsEffectivelyEnabled == true && Find<Button>(page,"Insights")?.IsEffectivelyEnabled == true,
                 "the workbench screenshot reflects the two installed companions");
             Save(page, Images, "home" + Suffix, 1.5);
-            var guide = Chat.Settings.Model.SelectedCustomAssistant!;
+            var guide = Chat.SelectedCustomAssistant!;
             guide.Configuration.ModelId = "Coast Guide";
             guide.Configuration.Schema = ModelProviderSchema.OpenAIResponses;
             guide.OpenAIResponsesOptions.ReasoningEffort = "low|medium|high";
@@ -127,9 +127,11 @@ internal sealed class Gallery(IModTestContext host, string output, Action<bool,s
             _native.MouseMove(new Point(_native.ClientSize.Width * .5, 12));
             await Settle(20);
             Save(_native, Images, "full" + Suffix, 1.5);
+            await SidebarAsync();
             await SelectTextAsync(page);
             await ImageAsync(page);
             await MoreExamplesAsync();
+            await SteeringAsync();
         }
         finally
         {
@@ -139,6 +141,57 @@ internal sealed class Gallery(IModTestContext host, string output, Action<bool,s
                 KeyPress(window, Key.W, OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control);
             await Settle(16);
         }
+    }
+
+    private async Task SidebarAsync()
+    {
+        var chat = Current;
+        var draft = chat.Input.Draft.Text;
+        var sidebar = _native.RightSidebar;
+        var inspector = sidebar.ActiveTabId;
+        Click(_native, _native.FindControl<Button>("RightSidebarNewTabButton")!);
+        await Settle(21);
+        var tile = _native.FindControl<Border>("RightSidebarContentHost")!.GetVisualDescendants().OfType<Button>()
+            .Single(b => b.DataContext is ChatRightSidebarTemplate { Id: ChatExtensions.SidebarId } && b.Classes.Contains("Launcher"));
+        tile.BringIntoView();
+        await Settle(10);
+        Click(_native, tile);
+        await Wait(host, () => sidebar.ActiveTabId == ChatExtensions.SidebarId, "the native Chatlet controls");
+        _native.MouseMove(new Point(_native.ClientSize.Width * .5, 12));
+        await Settle(25);
+        check(_native.IsVisible && Current == chat && chat.Input.Draft.Text == draft &&
+            Find<Button>(_native, "Launch.Expand")?.IsEffectivelyVisible == true, "opening controls keeps the draft in full chat");
+        Save(_native, Extras, "sidebar" + Suffix, 1.5);
+        sidebar.CloseTab(ChatExtensions.SidebarId);
+        await Settle(20);
+        check(sidebar.ActiveTabId == inspector, "closing the controls returns to the original inspector");
+    }
+
+    private async Task SteeringAsync()
+    {
+        var chat = Chat.ChatContextManager.CreateChat(false);
+        await chat.DispatchAsync(() =>
+        {
+            chat.Data.Metadata.Rename(Of("灯塔潮汐", "Tides at the lighthouse"));
+            chat.Data.StartTurn(new UserChatMessage(Of("明天几点可以走海堤？", "When can I walk the seawall tomorrow?"), []));
+            var turn = chat.Data.Append(new AssistantChatMessage { IsBusy = true });
+            var tide = SubagentChecks.AddChild(chat, turn, Of("潮汐预报", "Tide forecast"));
+            SubagentChecks.AddCall(turn, tide, Of("查一下低潮时间。", "Check low tide."), Of("傍晚六点是低潮。", "Low tide is at six."));
+        });
+        await Settle(24);
+        foreach (var group in chat.Presentation.Rows.OfType<ActivityGroupPresentationRow>().ToArray()) group.IsExpanded = true;
+        var item = chat.PendingInputs.Enqueue(new UserChatMessage(Of("请按日落时间倒推。", "Work back from sunset, please."), []),
+            ChatInputDeliveryMode.Queue, Chat.SelectedCustomAssistant);
+        await Settle(24);
+        Click(Shell, B("Tray"));
+        await Settle(12);
+        Click(Shell, B("Queue.Steer"));
+        await Settle(26);
+        Shell.MouseMove(new Point(4, 4));
+        await Settle(10);
+        check(item.IsSteer && B("Steer.Queue").IsEffectivelyVisible && Shell.GetVisualDescendants().OfType<Button>()
+            .Any(b => b.CommandParameter is ChatMetadata && b.IsEffectivelyVisible), "the inline correction follows an accessible child conversation");
+        Capture("steering", 738, 568, 1.5, extra: true);
     }
 
     private async Task UsageAsync()
@@ -242,7 +295,7 @@ internal sealed class Gallery(IModTestContext host, string output, Action<bool,s
         _model.Response = Of("这里的 **turned** 指潮水改变了方向。整句可以译作「我们到达码头时，潮水恰好转向」。\n\n只看这句话，无法确定是开始涨潮还是退潮。",
             "It means **the tide changed direction** just as they arrived. It could have started coming in or going out.\n\nThe sentence alone doesn’t say which.");
         var question = new UserChatMessage(Of("这里的 turned 是什么意思？", "Does this mean the tide went out?"), [selected]);
-        var accepted = await Chat.SendTextSelectionMessageAsync(question, Chat.Settings.Model.SelectedCustomAssistant);
+        var accepted = await Chat.SendTextSelectionMessageAsync(question, Chat.SelectedCustomAssistant);
         WeakReferenceMessenger.Default.Send(new CloakChatWindowMessage(false));
         await Wait(host, () => !Current.IsBusy && Shell.IsVisible, "selection reply", 16000);
         await Current.DispatchAsync(() => Current.Data.Metadata.Rename(Of("读懂这句英文", "Reading by the sea")));

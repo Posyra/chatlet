@@ -26,6 +26,8 @@ The [gallery](../tests/Chatlet.Proof/Gallery.cs) drives an installed Chatlet pac
 
 The [quick actions](examples/quick-actions.png) and [More](examples/options.png) scenes display two live surfaces side by side so the menu and composer stay readable. The popup actually positions itself relative to its button and the available screen area. The [activity](examples/activity.png), [question](examples/question.png) and [usage](examples/insights.png) examples exercise native activity rows, a pending form and the companion view. The question remains unanswered during capture. The local estimate can vary slightly between host runs.
 
+The [right sidebar](examples/sidebar.png) opens from the native `+` launcher over the same unsent draft as [full chat](images/full.png). The [steering example](examples/steering.png) shows a fictional subagent and a queued message after a click on **Steer now**. Both scenes use the installed controls and an offline test profile.
+
 The [recorder](../tests/Chatlet.Proof/Walkthrough.cs) captures the actual chat surfaces in action, including a real click on a second test window during streaming, dragging the capsule, reopening the bubble, visiting the inline inspector and zooming both ways with a live draft. The note and its highlight, pointer and captions are staged for the demo. The selection toolbar itself is outside the recording. The fixture enters through Everywhere’s text selection API. Model replies are illustrative. Playback duration does not measure provider performance.
 
 ```sh
